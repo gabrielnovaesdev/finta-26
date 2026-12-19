@@ -1,22 +1,15 @@
 /* LOGIC SYSTEM - FINTA 26 CHARACTER CREATOR */
 
 // 1. CONFIGURAÇÕES E ESTADO DO AVATAR
-const CATEGORIES = [
-    { id: 'body', label: 'Pinturas', folder: 'body', prefix: 'body', count: 10 },
-    { id: 'hair', label: 'Cabelos', folder: 'hair', prefix: 'hair', count: 10 },
-    { id: 'eyes', label: 'Óculos', folder: 'eyes', prefix: 'eyes', count: 10 },
-    { id: 'mouth', label: 'Bocas', folder: 'mouth', prefix: 'mouth', count: 10 },
-    { id: 'clothes', label: 'Camisas', folder: 'clothes', prefix: 'clothes', count: 10 },
-    { id: 'shoes', label: 'Chuteiras', folder: 'shoes', prefix: 'shoes', count: 10 }
-];
+
 
 let avatarState = {
     nome: "HERO",
-    wings: 0,
+    skin: 0, gaze: 0, shorts: 0,
     body: 1,
     hair: 1,
     hairColor: "#ffd700",
-    eyes: 1,
+    eyes: 0,
     mouth: 1,
     clothes: 1,
     shoes: 1,
@@ -27,7 +20,7 @@ let avatarState = {
 
 let activeCategoryIndex = 0;
 let isEditMode = false;
-let activeView = "front"; // Vista do avatar: 'front', 'side', 'back'
+let activeView = "quarter"; // Vista do avatar: 'front', 'side', 'back'
 
 // 2. ELEMENTOS DO DOM
 const DOM = {
@@ -36,12 +29,6 @@ const DOM = {
     screenMenu: document.getElementById('screen-menu'),
     screenCreator: document.getElementById('screen-creator'),
     screenSaves: document.getElementById('screen-saves'),
-    
-    // SFX
-    sfxClick: document.getElementById('sfx-click'),
-    sfxSuccess: document.getElementById('sfx-success'),
-    sfxRandom: document.getElementById('sfx-random'),
-    sfxReset: document.getElementById('sfx-reset'),
     
     // Loading
     loadingBar: document.getElementById('loading-bar'),
@@ -105,12 +92,7 @@ const DOM = {
 };
 
 // 3. EXECUÇÃO DE SFX
-function playSFX(audioElement) {
-    if (audioElement) {
-        audioElement.currentTime = 0;
-        audioElement.play().catch(e => console.log("Audio play blocked by browser policies"));
-    }
-}
+
 
 // 4. SISTEMA DE TRANSIÇÃO DE TELAS (FADE EFECTS)
 function showScreen(screenToShow) {
@@ -167,7 +149,7 @@ function checkExistingSave() {
 
 // 6. EVENTOS DE MENU
 DOM.btnNewCharacter.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     isEditMode = false;
     resetAvatarState();
     openCreator();
@@ -175,19 +157,19 @@ DOM.btnNewCharacter.addEventListener('click', () => {
 
 DOM.btnContinue.addEventListener('click', () => {
     if (checkExistingSave()) {
-        playSFX(DOM.sfxClick);
+        AudioSynth.play('tap');
         openSaveGallery();
     }
 });
 
 DOM.btnSavesBack.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     showScreen(DOM.screenMenu);
     checkExistingSave();
 });
 
 DOM.btnCreateFirst.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     isEditMode = false;
     resetAvatarState();
     openCreator();
@@ -195,12 +177,15 @@ DOM.btnCreateFirst.addEventListener('click', () => {
 
 // 7. ABERTURA E CONFIGURAÇÃO DA CABINE DE CUSTOMIZAÇÃO
 function openCreator() {
+    fitLook(avatarState);
+    updateViewSelectorUI();
     activeCategoryIndex = 0;
     DOM.charNameInput.value = avatarState.nome;
     renderCategoriesTabs();
     selectCategory(0);
     updateAvatarPreview();
     showScreen(DOM.screenCreator);
+    setTimeout(()=>{if(DOM.screenCreator.classList.contains("active"))updateAvatarPreview()},80);
     
     // Zoom reset
     if (DOM.previewZoom) {
@@ -219,11 +204,11 @@ function openCreator() {
 function resetAvatarState() {
     avatarState = {
         nome: "HERO",
-        wings: 0,
+        skin: 0, gaze: 0, shorts: 0,
         body: 1,
         hair: 1,
         hairColor: "#ffd700",
-        eyes: 1,
+        eyes: 0,
         mouth: 1,
         clothes: 1,
         shoes: 1,
@@ -231,7 +216,7 @@ function resetAvatarState() {
         createdAt: new Date().toISOString().split('T')[0],
         updatedAt: new Date().toISOString().split('T')[0]
     };
-    activeView = "front";
+    activeView = "quarter";
     updateViewSelectorUI();
     DOM.charNameInput.value = "HERO";
 }
@@ -254,7 +239,7 @@ function renderCategoriesTabs() {
         btn.className = `tab-btn ${index === activeCategoryIndex ? 'active' : ''}`;
         btn.innerText = cat.label.toUpperCase();
         btn.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            AudioSynth.play('tap');
             selectCategory(index);
         });
         DOM.categoriesTabs.appendChild(btn);
@@ -263,7 +248,7 @@ function renderCategoriesTabs() {
 
 function selectCategory(index) {
     activeCategoryIndex = index;
-    DOM.itemsGrid.parentElement.scrollTop = 0;
+    DOM.itemsGrid.parentElement.scrollTop = DOM.itemsGrid.scrollTop = 0;
     
     // Atualiza classes ativas nas abas
     document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
@@ -271,6 +256,7 @@ function selectCategory(index) {
         else btn.classList.remove('active');
     });
 
+    DOM.categoriesTabs.children[index].scrollIntoView({block:"nearest",inline:"nearest"});
     const category = CATEGORIES[index];
     DOM.categoryTitle.innerText = category.label;
     
@@ -296,14 +282,6 @@ function renderItemsGrid(category) {
     DOM.itemsGrid.dataset.category = category.id;
     const equippedIndex = avatarState[category.id];
 
-    const SELECTIONS_NAMES = ["Brasil", "Argentina", "França", "Portugal", "Inglaterra", "Espanha", "Uruguai", "Croácia", "Estados Unidos", "México"];
-    const SHOE_COLORS = ["Ouro", "Clássica", "Rosa Neon", "Verde Limão", "Azul Elétrico", "Laranja Neon", "Prata", "Roxo", "Branco", "Vermelho"];
-    const names = {
-        hair: ['Raio','Franja','Crista','Raspado','Rebelde','Topete','Ondas','Volume','Curtina','Moicano'],
-        eyes: ['Solar','Carbono','Pop','Ácido','Oceano','Fogo','Gelo','Violeta','Polar','Rubi'],
-        mouth: ['Sorriso','Confiante','Surpresa','Foco','Garra','Calma','Festa','Desafio','Onda','Grito']
-    };
-
     // Adiciona o card "Nenhum" para permitir desequipar
     const noneCard = document.createElement('button');
     noneCard.className = `item-card ${equippedIndex === 0 ? 'equipped' : ''}`;
@@ -319,7 +297,7 @@ function renderItemsGrid(category) {
     noneCard.appendChild(noneLabel);
     
     noneCard.addEventListener('click', () => {
-        playSFX(DOM.sfxClick);
+        AudioSynth.play('tap');
         equipItem(category.id, 0); // 0 significa desequipado
     });
     noneCard.setAttribute('aria-pressed', equippedIndex === 0);
@@ -335,12 +313,25 @@ function renderItemsGrid(category) {
         // Adiciona uma legenda com o nome do país ou estilo
         const label = document.createElement('span');
         label.className = 'item-card-label';
-        label.innerText = (names[category.id] || (category.id === 'shoes' ? SHOE_COLORS : SELECTIONS_NAMES))[i-1];
+        label.innerText = category.names[i-1];
+        const tier=grade(category.id,i);
+        card.style.setProperty('--gem',gems[tier]);
+        const badge=document.createElement('small');
+        badge.textContent=grades[tier];
+        badge.dataset.tier=tier;
+        card.appendChild(badge);
         card.appendChild(label);
         
-        // Clique para equipar o item
+        // Locked items show what opens them and cannot be equipped.
+        const open=Progress.unlocked(category.id,i)||avatarState[category.id]===i;
+        if(!open){
+            card.classList.add('locked');
+            card.setAttribute('aria-disabled','true');
+            label.innerText=Progress.requirement(category.id,i);
+        }
         card.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            if(!open){AudioSynth.play('back');card.animate?.([{translate:'0'},{translate:'-4px'},{translate:'4px'},{translate:'0'}],{duration:220});return}
+            AudioSynth.play('tap');
             equipItem(category.id, i);
         });
 
@@ -363,7 +354,24 @@ function equipItem(categoryId, index) {
 }
 
 // 9. ATUALIZAÇÃO VISUAL DO AVATAR EM TEMPO REAL
+let previewFrame, previewStart=-1000;
+function animateLook(now){
+    const canvas=DOM.charPreview.firstElementChild;
+    if(!canvas||!DOM.screenCreator.classList.contains('active'))return;
+    const frame=Math.floor((now-previewStart)*.037);
+    const c=canvas.getContext('2d');
+    c.save();c.resetTransform();c.clearRect(0,0,512,512);c.scale(2,2);
+    Kit.paint(c,avatarState,activeView,{frame:frame<17?frame:0,blink:!reducedMotion.matches&&now%3700<100,bob:reducedMotion.matches?0:Math.sin(now*.004)*1.5});
+    c.restore();
+    if(!reducedMotion.matches||frame<17)previewFrame=requestAnimationFrame(animateLook);
+}
+document.getElementById('try-kick').addEventListener('click',()=>{
+    activeView='side';updateViewSelectorUI();previewStart=performance.now();
+    AudioSynth.playKick();updateAvatarPreview();
+});
 function updateAvatarPreview() {
+    cancelAnimationFrame(previewFrame);
+    previewFrame=requestAnimationFrame(animateLook);
     // Nome do Avatar
     avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
 
@@ -396,7 +404,7 @@ function updateColorPickerUI() {
 // Cliques nos presets de cores
 document.querySelectorAll('.color-dot').forEach(dot => {
     dot.addEventListener('click', (e) => {
-        playSFX(DOM.sfxClick);
+        AudioSynth.play('tap');
         const color = e.target.getAttribute('data-color');
         avatarState.hairColor = color;
         updateAvatarPreview();
@@ -422,9 +430,11 @@ DOM.customColorInput.addEventListener('input', (e) => {
 
 // 11. CONTROLE DE NAVEGAÇÃO POR SETAS (NEXT / PREV ITEM)
 function cycleItem(step) {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     const {id, count} = CATEGORIES[activeCategoryIndex];
-    equipItem(id, (avatarState[id] + step + count + 1) % (count + 1));
+    let n = avatarState[id];
+    do n = (n + step + count + 1) % (count + 1); while (!Progress.unlocked(id, n));
+    equipItem(id, n);
 }
 
 DOM.btnPrevItem.addEventListener('click', () => cycleItem(-1));
@@ -432,20 +442,15 @@ DOM.btnNextItem.addEventListener('click', () => cycleItem(1));
 
 // 12. AÇÕES RÁPIDAS: RANDOMIZAR, RESETAR, SCREENSHOT
 DOM.btnRandomize.addEventListener('click', () => {
-    playSFX(DOM.sfxRandom);
+    AudioSynth.play('random');
     
     // Cores neon harmônicas para sorteio
     const neonColors = ['#ffd700', '#00ffcc', '#0055ff', '#00ff00', '#ff3366', '#ff007f', '#ffffff'];
     
-    // Sorteia incluindo a possibilidade de desequipado (0) para maior compatibilidade
-    avatarState.wings = 0; // Removido do sistema
-    avatarState.body = Math.floor(Math.random() * CATEGORIES.find(c=>c.id==='body').count) + 1; // Corpo sempre ativo
-    avatarState.hair = Math.floor(Math.random() * 11);
-    avatarState.eyes = Math.floor(Math.random() * (CATEGORIES.find(c=>c.id==='eyes').count + 1));
-    avatarState.mouth = Math.floor(Math.random() * (CATEGORIES.find(c=>c.id==='mouth').count + 1));
-    avatarState.clothes = Math.floor(Math.random() * (CATEGORIES.find(c=>c.id==='clothes').count + 1));
-    avatarState.shoes = Math.floor(Math.random() * (CATEGORIES.find(c=>c.id==='shoes').count + 1));
-    avatarState.hat = 0; // Removido do sistema
+    for(const {id,count} of CATEGORIES){
+        const open=[...Array(count+1).keys()].filter(n=>Progress.unlocked(id,n));
+        avatarState[id]=open[Math.floor(Math.random()*open.length)];
+    }
     avatarState.hairColor = neonColors[Math.floor(Math.random() * neonColors.length)];
     
     updateAvatarPreview();
@@ -456,7 +461,7 @@ DOM.btnRandomize.addEventListener('click', () => {
 });
 
 DOM.btnReset.addEventListener('click', () => {
-    playSFX(DOM.sfxReset);
+    AudioSynth.play('back');
     resetAvatarState();
     updateAvatarPreview();
     selectCategory(activeCategoryIndex);
@@ -464,7 +469,7 @@ DOM.btnReset.addEventListener('click', () => {
 
 // SCREENSHOT DA CABINE USANDO HTML5 CANVAS
 DOM.btnScreenshot.addEventListener('click', () => {
-    playSFX(DOM.sfxSuccess);
+    AudioSynth.play('save');
     
     const link = document.createElement('a');
     link.download = avatarState.nome + '_avatar.png';
@@ -474,7 +479,7 @@ DOM.btnScreenshot.addEventListener('click', () => {
 
 // 13. SALVAMENTO E EXCLUSÃO DO LOCALSTORAGE
 DOM.btnSaveCharacter.addEventListener('click', () => {
-    playSFX(DOM.sfxSuccess);
+    AudioSynth.play('save');
     
     avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
     avatarState.updatedAt = new Date().toISOString().split('T')[0];
@@ -491,7 +496,7 @@ DOM.btnSaveCharacter.addEventListener('click', () => {
 function openSaveGallery() {
     const savedData = localStorage.getItem(SAVE_KEY);
     if (savedData) {
-        avatarState = JSON.parse(savedData);
+        avatarState = fitLook(JSON.parse(savedData));
         
         DOM.saveCard.style.display = 'flex';
         DOM.emptySaves.style.display = 'none';
@@ -514,28 +519,28 @@ function renderMiniAvatar(container, state) {
 }
 
 DOM.btnEditSave.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     isEditMode = true;
     openCreator();
 });
 
 DOM.btnDeleteSave.addEventListener('click', () => {
     if (confirm("ATENÇÃO: Deseja realmente excluir este registro de avatar permanentemente dos servidores?")) {
-        playSFX(DOM.sfxReset);
+        AudioSynth.play('back');
         localStorage.removeItem(SAVE_KEY);
         openSaveGallery();
     }
 });
 
 DOM.btnBackToMenu.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     showScreen(DOM.screenMenu);
     checkExistingSave();
 });
 
 // 14. IMPORTAÇÃO E EXPORTAÇÃO JSON
 DOM.btnExportJson.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     
     avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
     avatarState.updatedAt = new Date().toISOString().split('T')[0];
@@ -552,7 +557,7 @@ DOM.btnExportJson.addEventListener('click', () => {
 });
 
 DOM.btnImportJson.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     
     DOM.jsonTextarea.value = '';
     DOM.modalTitle.innerText = "IMPORTAR DADOS DO AVATAR";
@@ -564,7 +569,7 @@ DOM.btnImportJson.addEventListener('click', () => {
 });
 
 DOM.btnModalClose.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     DOM.jsonModal.classList.remove('active');
 });
 
@@ -578,7 +583,7 @@ DOM.btnModalAction.addEventListener('click', () => {
             .then(() => {
                 DOM.modalAlert.innerText = "CÓDIGO COPIADO COM SUCESSO!";
                 DOM.modalAlert.style.display = 'block';
-                playSFX(DOM.sfxSuccess);
+                AudioSynth.play('save');
                 setTimeout(() => {
                     DOM.jsonModal.classList.remove('active');
                 }, 1000);
@@ -612,15 +617,8 @@ DOM.btnModalAction.addEventListener('click', () => {
             // Carrega dados para o estado ativo
             avatarState = {
                 nome: (imported.nome || "HERO").toUpperCase(),
-                wings: 0, // Força a ser 0
-                body: Math.max(0, Math.min(10, parseInt(imported.body))),
-                hair: Math.max(0, Math.min(10, parseInt(imported.hair))),
-                hairColor: imported.hairColor || "#ffffff",
-                eyes: Math.max(0, Math.min(10, parseInt(imported.eyes))),
-                mouth: Math.max(0, Math.min(10, parseInt(imported.mouth))),
-                clothes: Math.max(0, Math.min(10, parseInt(imported.clothes))),
-                shoes: Math.max(0, Math.min(10, parseInt(imported.shoes))),
-                hat: 0, // Força a ser 0
+                ...fitLook(Object.fromEntries(CATEGORIES.map(({id})=>[id,imported[id]]))),
+                hairColor: /^#[0-9a-f]{6}$/i.test(imported.hairColor)?imported.hairColor:'#161d27',
                 createdAt: imported.createdAt || new Date().toISOString().split('T')[0],
                 updatedAt: new Date().toISOString().split('T')[0]
             };
@@ -630,7 +628,7 @@ DOM.btnModalAction.addEventListener('click', () => {
             
             DOM.modalAlert.innerText = "AVATAR IMPORTADO COM SUCESSO!";
             DOM.modalAlert.style.display = 'block';
-            playSFX(DOM.sfxSuccess);
+            AudioSynth.play('save');
             
             setTimeout(() => {
                 DOM.jsonModal.classList.remove('active');
@@ -646,7 +644,7 @@ DOM.btnModalAction.addEventListener('click', () => {
 // 15. ROTATION VIEW AND CATEGORY SLIDER LISTENERS
 document.querySelectorAll('.btn-view').forEach(btn => {
     btn.addEventListener('click', (e) => {
-        playSFX(DOM.sfxClick);
+        AudioSynth.play('tap');
         activeView = e.currentTarget.getAttribute('data-view');
         updateViewSelectorUI();
         updateAvatarPreview();
@@ -654,12 +652,12 @@ document.querySelectorAll('.btn-view').forEach(btn => {
 });
 
 DOM.btnSlideLeft.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     DOM.categoriesTabs.scrollBy({ left: -120, behavior: 'smooth' });
 });
 
 DOM.btnSlideRight.addEventListener('click', () => {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     DOM.categoriesTabs.scrollBy({ left: 120, behavior: 'smooth' });
 });
 
@@ -721,135 +719,6 @@ function initShowroomParallax() {
 // 17. FINTA 26 - HEAD SOCCER 2D GAME MODE
 // -------------------------------------------------------------------------
 
-// 17b. REAL-TIME RETRO CHIPTUNE SYNTH SYSTEM (AudioSynth)
-const AudioSynth = {
-    ctx: null,
-
-    init() {
-        if (!this.ctx) {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-    },
-
-    playKick() {
-        try {
-            this.init();
-            if (!this.ctx) return;
-            const ctx = this.ctx;
-            if (ctx.state === 'suspended') ctx.resume();
-
-            const time = ctx.currentTime;
-            
-            // Kick chiptune: oscillator pitch sweep + low impact noise filter
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            
-            // Pitch sweep: fast decay from 280Hz down to 40Hz for bass impact
-            osc.frequency.setValueAtTime(280, time);
-            osc.frequency.exponentialRampToValueAtTime(40, time + 0.15);
-            osc.type = 'triangle';
-            
-            // Gain envelope: fast punchy decay
-            gain.gain.setValueAtTime(0.8, time);
-            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
-            
-            osc.start(time);
-            osc.stop(time + 0.16);
-
-            // Add retro chiptune white noise filter for soccer ball kick texture
-            const bufferSize = ctx.sampleRate * 0.08; // 80ms
-            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = Math.random() * 2 - 1;
-            }
-            
-            const noise = ctx.createBufferSource();
-            noise.buffer = buffer;
-            
-            const noiseFilter = ctx.createBiquadFilter();
-            noiseFilter.type = 'lowpass';
-            noiseFilter.frequency.value = 350; // lowpass filtered noise
-            
-            const noiseGain = ctx.createGain();
-            noiseGain.gain.setValueAtTime(0.4, time);
-            noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
-            
-            noise.connect(noiseFilter);
-            noiseFilter.connect(noiseGain);
-            noiseGain.connect(ctx.destination);
-            
-            noise.start(time);
-            noise.stop(time + 0.07);
-        } catch (e) {
-            console.error("AudioSynth playKick failed:", e);
-        }
-    },
-
-    playGoalSFX() {
-        try {
-            this.init();
-            if (!this.ctx) return;
-            const ctx = this.ctx;
-            if (ctx.state === 'suspended') ctx.resume();
-
-            const time = ctx.currentTime;
-            
-            // Crescendo melody (C4, E4, G4, C5) detuned in retro square waves
-            const playNote = (freq, startTime, duration, vol = 0.2) => {
-                const osc1 = ctx.createOscillator();
-                const osc2 = ctx.createOscillator();
-                const gain = ctx.createGain();
-                
-                osc1.type = 'square';
-                osc2.type = 'sawtooth';
-                
-                osc1.frequency.value = freq;
-                osc2.frequency.value = freq * 1.015; // detune for fat sound
-                
-                gain.gain.setValueAtTime(vol, startTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-                
-                osc1.connect(gain);
-                osc2.connect(gain);
-                gain.connect(ctx.destination);
-                
-                osc1.start(startTime);
-                osc2.start(startTime);
-                osc1.stop(startTime + duration);
-                osc2.stop(startTime + duration);
-            };
-
-            // Goal celebration melody sequence (Triumphant 8-bit fanfare)
-            playNote(261.63, time, 0.14, 0.25); // C4
-            playNote(329.63, time + 0.11, 0.14, 0.25); // E4
-            playNote(392.00, time + 0.22, 0.14, 0.25); // G4
-            playNote(523.25, time + 0.33, 0.45, 0.4);  // C5 (Goal horn burst!)
-            
-            // High-pitched retro whistle sweep
-            const oscWhistle = ctx.createOscillator();
-            const whistleGain = ctx.createGain();
-            oscWhistle.type = 'sine';
-            oscWhistle.frequency.setValueAtTime(650, time + 0.33);
-            oscWhistle.frequency.linearRampToValueAtTime(1300, time + 0.65);
-            
-            whistleGain.gain.setValueAtTime(0.12, time + 0.33);
-            whistleGain.gain.exponentialRampToValueAtTime(0.001, time + 0.65);
-            
-            oscWhistle.connect(whistleGain);
-            whistleGain.connect(ctx.destination);
-            
-            oscWhistle.start(time + 0.33);
-            oscWhistle.stop(time + 0.65);
-        } catch (e) {
-            console.error("AudioSynth playGoalSFX failed:", e);
-        }
-    }
-};
-
 let gameCanvas = document.getElementById('game-canvas');
 let gameCtx = gameCanvas ? gameCanvas.getContext('2d') : null;
 let gameLoopId = null;
@@ -861,11 +730,9 @@ let matchTimerInterval = null;
 let isGameCountdown = false;
 let isGoalScored = false;
 let goalTimeout;
-const BOT_LEVELS = {
-    easy:   { speed: 2.9, jumpChance: 0.035, kickChance: 0.14, anticipation: 0 },
-    normal: { speed: 3.7, jumpChance: 0.08,  kickChance: 0.35, anticipation: 0 },
-    hard:   { speed: 4.2, jumpChance: 0.12,  kickChance: 0.55, anticipation: 6 }
-};
+// Athletes ~80 px tall; CHAR_SCALE maps the 256 px kit drawing onto them.
+const CHAR_SCALE = 0.397 * 80 / 85;
+const BALL_GROUND_BOUNCE = 0.68;
 
 let keys = {};
 
@@ -875,7 +742,7 @@ const GAME_HEIGHT = 630;
 const PITCH_GROUND_Y = 540;
 const GOAL_WIDTH = 70;
 const GOAL_HEIGHT = 175;
-const GOAL_Y = PITCH_GROUND_Y - GOAL_HEIGHT; // Y = 365
+
 
 // Placar de Sessão / Vitórias Acumuladas
 let sessionWins = {
@@ -929,35 +796,37 @@ let soccerState = {
         vx: 0,
         vy: 0,
         radius: 16,
-        elasticity: 0.80, // Quique altíssimo
-        gravity: 0.18,    // Ainda mais leve
+        elasticity: 0.84, // Quique altíssimo
+        gravity: 0.165,   // Bola leve
         angle: 0
     },
     charGravity: 0.65,    // Gravidade dos personagens (pulo mais firme)
     player: {
         x: 150,
-        y: PITCH_GROUND_Y - 95,
+        y: PITCH_GROUND_Y - 80,
         vx: 0,
         vy: 0,
-        width: 95,
-        height: 95,
+        width: 89,
+        height: 80,
+        scale: CHAR_SCALE,
         isGrounded: false,
         facing: 1, // 1 = right, -1 = left
         isKicking: false,
-        kickTimer: 0,
+        frame: 0,
         celebrateTimer: 0
     },
     bot: {
-        x: GAME_WIDTH - 150 - 95,
-        y: PITCH_GROUND_Y - 95,
+        x: GAME_WIDTH - 150 - 89,
+        y: PITCH_GROUND_Y - 80,
         vx: 0,
         vy: 0,
-        width: 95,
-        height: 95,
+        width: 89,
+        height: 80,
+        scale: CHAR_SCALE,
         isGrounded: false,
         facing: -1,
         isKicking: false,
-        kickTimer: 0,
+        frame: 0,
         celebrateTimer: 0
     }
 };
@@ -970,6 +839,7 @@ let touchInput = {
 
 function clearGameInput() {
     keys = {};
+    soccerState.player.jumpBuffer = soccerState.player.kickBuffer = 0;
     touchInput.left = touchInput.right = false;
 }
 
@@ -984,7 +854,8 @@ window.addEventListener('keydown', (e) => {
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
             e.preventDefault();
         }
-        if (e.repeat && !keys[e.code]) return;
+        if (e.repeat) return;
+        if (['KeyW','ArrowUp','KeyI'].includes(e.code)) bufferJump();
         keys[e.code] = true;
         
         // Quick keyboard kick trigger
@@ -1018,11 +889,7 @@ function bindTouchControls() {
     if (btnJump) {
         btnJump.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            if (!isGoalScored && !isGameCountdown && soccerState.player.isGrounded) {
-                soccerState.player.vy = -6.8; // Reduced jump height, keeping floaty gravity
-                soccerState.player.isGrounded = false;
-                triggerJumpDust(soccerState.player);
-            }
+            bufferJump();
         });
     }
     if (btnKick) {
@@ -1038,24 +905,25 @@ function bindTouchControls() {
 function generateRandomBotState() {
     return {
         nome: "RIVAL",
-        wings: 0, // Removido
+        skin: Math.floor(Math.random()*8), gaze: Math.floor(Math.random()*13), shorts: 0,
         body: Math.floor(Math.random() * 10) + 1,
-        hair: Math.floor(Math.random() * 11), 
+        hair: Math.floor(Math.random() * 19),
         hairColor: ['#ffd700', '#00ffcc', '#0055ff', '#00ff00', '#ff3366', '#ffffff'][Math.floor(Math.random() * 6)],
-        eyes: Math.random() < 0.15 ? 0 : Math.floor(Math.random() * 10) + 1,
-        mouth: Math.random() < 0.1 ? 0 : Math.floor(Math.random() * 10) + 1,
+        eyes: 0,
+        mouth: 1,
         clothes: Math.random() < 0.1 ? 0 : Math.floor(Math.random() * 10) + 1,
         shoes: Math.random() < 0.1 ? 0 : Math.floor(Math.random() * 10) + 1,
-        hat: 0 // Removido
+        hat: Math.floor(Math.random()*13)
     };
 }
 
 // Init Game Mode
 async function startHeadSoccerGame() {
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     
     // Sorteio aleatório de mapas antes da partida
-    currentMapIndex = Math.floor(Math.random() * maps.length);
+    const venueChoice=document.getElementById('map-choice').value;
+    currentMapIndex=venueChoice==='random'?Math.floor(Math.random()*maps.length):Number(venueChoice);
     
     // UI Screen Reset
     const screenGame = document.getElementById('screen-game');
@@ -1069,14 +937,15 @@ async function startHeadSoccerGame() {
     const botSetup = generateRandomBotState();
     soccerState.botName = botSetup.nome || "RIVAL";
     
-    let diffLabel = "NORMAL";
-    if (soccerState.difficulty === 'easy') diffLabel = "FÁCIL";
-    if (soccerState.difficulty === 'hard') diffLabel = "DIFÍCIL";
+    const diffLabel = (BOT_LEVELS[soccerState.difficulty] || BOT_LEVELS.normal).label;
+    seedBot(Date.now());
     
     document.getElementById('game-player-name').innerText = soccerState.playerName.toUpperCase();
     document.getElementById('game-bot-name').innerText = `${soccerState.botName.toUpperCase()} [${diffLabel}]`;
     
     soccerState.player.look = {...avatarState};
+    // The PROFISSIONAL rival wears the full DEUS set: the prize is on the pitch.
+    if (soccerState.difficulty === 'pro') Object.assign(botSetup, DEUS, {hairColor: '#fff4c4'});
     if (botSetup.clothes === avatarState.clothes) botSetup.clothes = avatarState.clothes === 3 ? 1 : 3;
     soccerState.bot.look = botSetup;
     document.getElementById('venue').textContent = maps[currentMapIndex].name;
@@ -1102,6 +971,7 @@ async function startHeadSoccerGame() {
     jumpParticles = [];
     steamParticles = [];
     
+    Powers.reset(true);
     resetPositions();
     clearGameInput();
     soccerState.active = true;
@@ -1110,6 +980,7 @@ async function startHeadSoccerGame() {
 }
 
 function cancelRoundTimers() {
+    Powers.reset();
     clearTimeout(goalTimeout);
     cameraShakeTime = 0;
     clearInterval(gameCountdownInterval);
@@ -1132,7 +1003,7 @@ function startCountdown(restart = false) {
     if (gameCountdownInterval) clearInterval(gameCountdownInterval);
     gameCountdownInterval = setInterval(() => {
         soccerState.countdown--;
-        playSFX(DOM.sfxClick);
+        if(soccerState.countdown>=0)AudioSynth.play(soccerState.countdown?'count':'start');
         
         if (soccerState.countdown === 0) {
             countDiv.innerText = "GO!";
@@ -1169,6 +1040,10 @@ function startGameClock() {
 }
 
 function endGameMatch() {
+    Powers.stats();
+    const result = soccerState.playerScore > soccerState.botScore ? 'win' : soccerState.playerScore < soccerState.botScore ? 'loss' : 'tie';
+    showReward(Progress.finish({result, goals: soccerState.playerScore, powers: Powers.state.stats.player[2], difficulty: soccerState.difficulty}));
+    Powers.reset();
     soccerState.active = false;
     clearGameInput();
     clearInterval(matchTimerInterval);
@@ -1197,7 +1072,7 @@ function endGameMatch() {
     if (soccerState.playerScore > soccerState.botScore) {
         resultTitle.innerText = "VITÓRIA!";
         resultTitle.className = "win";
-        playSFX(DOM.sfxSuccess);
+        AudioSynth.play('save');
         
         // Adiciona vitória ao jogador
         sessionWins.player++;
@@ -1205,7 +1080,7 @@ function endGameMatch() {
     } else if (soccerState.playerScore < soccerState.botScore) {
         resultTitle.innerText = "DERROTA";
         resultTitle.className = "lose";
-        playSFX(DOM.sfxReset);
+        AudioSynth.play('back');
         
         // Adiciona vitória ao bot
         sessionWins.bot++;
@@ -1213,8 +1088,39 @@ function endGameMatch() {
     } else {
         resultTitle.innerText = "EMPATE!";
         resultTitle.className = "";
-        playSFX(DOM.sfxRandom);
+        AudioSynth.play('random');
     }
+}
+
+// Career panel shared by the menu and the result screen.
+function renderCareer(){
+    const el=document.getElementById('career');
+    if(!el)return;
+    const p=Progress.level(),d=Progress.data;
+    el.replaceChildren();
+    const lvl=document.createElement('b');lvl.textContent='NÍVEL '+p.level;
+    const bar=document.createElement('i');bar.style.setProperty('--fill',(100*p.into/p.next).toFixed(1)+'%');
+    const info=document.createElement('span');
+    info.textContent=p.into+' / '+p.next+' XP'+(d.streak>1?'  ·  '+d.streak+' vitórias seguidas':'');
+    el.append(lvl,bar,info);
+}
+function showReward(r){
+    const el=document.getElementById('reward');
+    if(!el)return;
+    el.replaceChildren();
+    const gain=document.createElement('strong');gain.textContent='+'+r.gain+' XP';
+    const bar=document.createElement('i');bar.style.setProperty('--fill',(100*r.into/r.next).toFixed(1)+'%');
+    const line=document.createElement('span');
+    line.textContent=(r.level>r.from?'SUBIU PARA O NÍVEL '+r.level:'NÍVEL '+r.level+' · faltam '+(r.next-r.into)+' XP')+(r.streak>1?'  ·  '+r.streak+' vitórias seguidas':'');
+    el.append(gain,bar,line);
+    for(const tier of r.opened){
+        const tag=document.createElement('em');
+        tag.textContent='Raridade '+tier+' desbloqueada';
+        if(tier==='DEUS')tag.className='deus';
+        el.append(tag);
+    }
+    if(r.level>r.from||r.opened.length)AudioSynth.play('save');
+    renderCareer();
 }
 
 function resetPositions() {
@@ -1222,7 +1128,7 @@ function resetPositions() {
     soccerState.ball.angle = 0;
     for (const character of [soccerState.player, soccerState.bot]) {
         character.isKicking = false;
-        character.kickTimer = 0;
+        Object.assign(character,{frame:0,kickBuffer:0,jumpBuffer:0,grace:0,hit:false});
         character.impact = null;
         character.isGrounded = true;
     }
@@ -1246,21 +1152,37 @@ function resetPositions() {
     soccerState.ball.y = 100;
     soccerState.ball.vx = 0;
     soccerState.ball.vy = 0;
+    BotAI.reset();
 }
 
-function triggerKick(charType) {
-    const char = soccerState[charType];
-    if (!isGoalScored && !isGameCountdown && !char.isKicking) {
-        char.isKicking = true;
-        char.kickTimer = 8; // kick stays active for 8 frames
-        
-        // Chutar correndo dá um pequeno impulso (dash) na direção do chute!
-        if (Math.abs(char.vx) > 0) {
-            char.vx += char.facing * 3.2; // Aumentado para 3.2
+function bufferJump(){
+    if (soccerState.active && !isGoalScored && !isGameCountdown) soccerState.player.jumpBuffer=6;
+}
+
+function jump(side) {
+    const char=soccerState[side];
+    char.vy=-6.8*(Powers.state.buffs[side]?.type==='jump'?Math.sqrt(1.35):1);
+    char.grace=char.jumpBuffer=0;
+    AudioSynth.play("jump");
+    char.isGrounded=false;
+    triggerJumpDust(char);
+}
+
+function triggerKick(side) {
+    if(soccerState.active && !isGoalScored && !isGameCountdown) soccerState[side].kickBuffer=6;
+}
+
+function stepKick(char){
+    if(char.isKicking && ++char.frame>=18) {
+        char.isKicking=false;
+        char.frame=0;
+    }
+    if(char.kickBuffer>0){
+        char.kickBuffer--;
+        if(!char.isKicking){
+            Object.assign(char,{frame:1,hit:false,kickBuffer:0,isKicking:true});
+            AudioSynth.playKick();
         }
-        
-        // Som retro de chute chiptune forte
-        AudioSynth.playKick();
     }
 }
 
@@ -1317,7 +1239,7 @@ function resolveCharacterPlatforms(char) {
     
     // Queda ao correr para fora de uma plataforma (se não estiver na grama)
     if (char.y < PITCH_GROUND_Y - char.height) {
-        if (!onAnyPlatform && char.vy === 0 && char.isGrounded) {
+        if (!onAnyPlatform && char.isGrounded) {
             char.isGrounded = false;
         }
     }
@@ -1342,6 +1264,7 @@ function resolveBallPlatformCollision(ball) {
         const dist = Math.sqrt(dx*dx + dy*dy);
         
         if (dist < ball.radius && dist > 0) {
+            Powers.contact();
             const nx = dx / dist;
             const ny = dy / dist;
             
@@ -1444,6 +1367,8 @@ function updatePlatforms() {
 function updatePhysics() {
     if (isGameCountdown || !soccerState.active) return;
     
+    if(Powers.state.freeze>0){Powers.state.freeze--;return}
+    if (!isGoalScored) Powers.tick();
     updatePlatforms();
     
     // --- 1. KEYBOARD / TOUCH INPUT FOR PLAYER ---
@@ -1455,55 +1380,18 @@ function updatePhysics() {
         moveVx = 4.6; // Aumentado de 3.8
         soccerState.player.facing = 1;
     }
-    soccerState.player.vx = moveVx;
-    
-    if (!isGoalScored && (keys['KeyW'] || keys['ArrowUp'] || keys['KeyI']) && soccerState.player.isGrounded) {
-        soccerState.player.vy = -6.8; // Reduced jump height, keeping floaty gravity
-        soccerState.player.isGrounded = false;
-        triggerJumpDust(soccerState.player);
-    }
-    
-    // --- 2. ADVANCED BOT AI ENGINE ---
+    const player=soccerState.player;
+    player.vx=moveVx*(player.isGrounded?1:.85);
+    if(player.isGrounded)player.grace=6;
+    if(player.jumpBuffer>0 && player.grace>0 && !isGoalScored)jump('player');
+    if(!player.isGrounded && player.grace>0)player.grace--;
+    if(player.jumpBuffer>0)player.jumpBuffer--;
+
+    // --- 2. TACTICAL BOT (ai.js) ---
     const bot = soccerState.bot;
     const ball = soccerState.ball;
-    
-    const level = BOT_LEVELS[soccerState.difficulty];
-    
-    // Determine distance to ball
-    const distToBallX = ball.x - (bot.x + bot.width / 2);
-    
-    // Anticipate only while chasing. Aim at the actual ball within kicking range.
-    const target = distToBallX + (Math.abs(distToBallX) > 100 ? ball.vx * level.anticipation : 0);
-    bot.vx = 0;
-    if (!isGoalScored && Math.abs(target) > 25) {
-        bot.facing = Math.sign(target);
-        bot.vx = bot.facing * level.speed;
-    }
+    BotAI.think(bot);
 
-    // Jump if ball is coming high towards the bot
-    if (!isGoalScored && Math.abs(target) < 120 && ball.y < bot.y - 10 && Math.random() < level.jumpChance && bot.isGrounded) {
-        bot.vy = -6.8; // Reduced jump height, keeping floaty gravity
-        bot.isGrounded = false;
-        triggerJumpDust(bot);
-    }
-    
-    // Trigger kick automatically when close to the ball
-    const botKickX = bot.x + bot.width / 2 + bot.facing * 45;
-    const botKickY = bot.y + 70;
-    const bdx = ball.x - botKickX;
-    const bdy = ball.y - botKickY;
-    const bdist = Math.sqrt(bdx*bdx + bdy*bdy);
-    if (!isGoalScored && bdist < 65 && Math.random() < level.kickChance) {
-        triggerKick('bot');
-    }
-    
-    // Defend boundaries: don't cross own goal line fully
-    if (!isGoalScored && bot.x > GAME_WIDTH - GOAL_WIDTH - 40) {
-        bot.vx = -4.2;
-        bot.facing = -1;
-    }
-    // Limit restriction removed to let characters enter goals freely!
-    
     // --- 3. MOVEMENT INTEGRATION & GRAVITY ---
     // Player - Floatier jump (slower fall)
     const playerGravity = soccerState.player.isGrounded ? soccerState.charGravity : 0.22;
@@ -1546,16 +1434,9 @@ function updatePhysics() {
     // Resolve character-to-character physics collision
     resolvePlayerBotCollision();
     
-    // Kick timers countdown
-    if (soccerState.player.isKicking) {
-        soccerState.player.kickTimer--;
-        if (soccerState.player.kickTimer <= 0) soccerState.player.isKicking = false;
-    }
-    if (bot.isKicking) {
-        bot.kickTimer--;
-        if (bot.kickTimer <= 0) bot.isKicking = false;
-    }
-    
+    stepKick(player);
+    stepKick(bot);
+
     for (const char of [soccerState.player, bot]) {
         if (char.impact && --char.impact.ticks <= 0) char.impact = null;
     }
@@ -1593,102 +1474,51 @@ function updatePhysics() {
 
     // --- 4. BALL PHYSICS & COLLISIONS ---
     ball.angle = ((ball.angle || 0) + ball.vx / ball.radius) % (2*Math.PI);
-    ball.vy += ball.gravity;
-    ball.vx *= 0.992;
-    ball.vy *= 0.995;
-    
-    // No minimum speed globally anymore (it is handled directly inside platforms and goal collisions to prevent stuck ball)
-    
-    // Cap ball speed to prevent tunneling
-    const MAX_BALL_SPEED = 125; // Aumentado levemente para chutes mais fortes
-    const ballSpeed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
-    if (ballSpeed > MAX_BALL_SPEED) {
-        const scale = MAX_BALL_SPEED / ballSpeed;
-        ball.vx *= scale;
-        ball.vy *= scale;
-    }
-    
-    ball.x += ball.vx;
-    ball.y += ball.vy;
-    
-    // Ball Platform Collision Check
+    const {x:oldX,y:oldY}=ball;
+    const flight=Powers.state.flight;
+    Powers.freeStep(ball,flight,flight?Powers.state.tick-flight.start:0);
+    ball.elasticity=Powers.bounce(.84);
     resolveBallPlatformCollision(ball);
-    
-    // Ground bouncing
-    if (ball.y + ball.radius >= PITCH_GROUND_Y) {
-        ball.y = PITCH_GROUND_Y - ball.radius;
-        ball.vy = -ball.vy * ball.elasticity;
-        ball.vx *= 0.97; // roll friction
+    if(ball.y+ball.radius>=PITCH_GROUND_Y){
+        Powers.contact();
+        if(ball.vy>2)AudioSynth.play("bounce",Math.min(1,ball.vy/10));
+        ball.y=PITCH_GROUND_Y-ball.radius;
+        ball.vy=Math.abs(ball.vy)<.35?0:-Math.abs(ball.vy)*Powers.bounce(BALL_GROUND_BOUNCE);
+        ball.vx*=.97;
     }
-    
-    // Ceiling
-    if (ball.y - ball.radius <= 0) {
-        ball.y = ball.radius;
-        ball.vy = -ball.vy * ball.elasticity;
+    if(ball.y<=ball.radius){
+        Powers.contact();
+        ball.y=ball.radius;
+        ball.vy=Math.abs(ball.vy)*ball.elasticity;
     }
-    
-    // Side walls
-    if (ball.y < GOAL_Y) {
-        if (ball.x - ball.radius <= 0) {
-            ball.x = ball.radius;
-            ball.vx = -ball.vx * ball.elasticity;
+    Powers.arena(ball);
+    const a=kickContact(player,ball), b=kickContact(bot,ball);
+    if(a||b){
+        if(a&&b){
+            player.hit=bot.hit=true;
+            Powers.contact();
+            Powers.state.last=null;
+            Powers.state.flight=null;
+            ball.vx=0;ball.vy=-7;
+        }else strike(a?'player':'bot',ball);
+    }else{
+        const first=resolvePlayerBallCollision(player);
+        const second=resolvePlayerBallCollision(bot);
+        if(first&&second){
+            // Separate a trapped ball above the shoulders instead of ping-ponging inside both bodies.
+            ball.y=Math.max(ball.radius,Math.min(player.y,bot.y)-ball.radius-1);
+            ball.vy=-4;
+            Powers.state.owner=null;
         }
-        if (ball.x + ball.radius >= GAME_WIDTH) {
-            ball.x = GAME_WIDTH - ball.radius;
-            ball.vx = -ball.vx * ball.elasticity;
-        }
+        ball.y=Math.min(PITCH_GROUND_Y-ball.radius,Math.max(ball.radius,ball.y));
+        ball.x=Math.max(ball.radius,Math.min(GAME_WIDTH-ball.radius,ball.x));
+        Powers.collect(oldX,oldY,ball);
     }
-    
-    // --- 5. GOALPOST COLLISION (Crossbars) ---
-    // LEFT GOAL
-    if (ball.x < GOAL_WIDTH + ball.radius + 4) {
-        if (ball.y + ball.radius >= GOAL_Y && ball.y < GOAL_Y && ball.vy >= 0) {
-            ball.y = GOAL_Y - ball.radius - 2;
-            ball.vy = -Math.abs(ball.vy) * ball.elasticity;
-            // Colisão pelo topo da trave: não reduz vx! Apenas garante a velocidade mínima se estiver quase parado
-            if (Math.abs(ball.vx) < 0.6) {
-                ball.vx = 0.6; // Sempre rola para fora da trave esquerda
-            }
-        }
-        else if (ball.y - ball.radius <= GOAL_Y && ball.y > GOAL_Y && ball.vy < 0) {
-            ball.y = GOAL_Y + ball.radius + 2;
-            ball.vy = Math.abs(ball.vy) * ball.elasticity;
-        }
-    }
-    // RIGHT GOAL
-    if (ball.x > GAME_WIDTH - GOAL_WIDTH - ball.radius - 4) {
-        if (ball.y + ball.radius >= GOAL_Y && ball.y < GOAL_Y && ball.vy >= 0) {
-            ball.y = GOAL_Y - ball.radius - 2;
-            ball.vy = -Math.abs(ball.vy) * ball.elasticity;
-            // Colisão pelo topo da trave: não reduz vx! Apenas garante a velocidade mínima se estiver quase parado
-            if (Math.abs(ball.vx) < 0.6) {
-                ball.vx = -0.6; // Sempre rola para fora da trave direita
-            }
-        }
-        else if (ball.y - ball.radius <= GOAL_Y && ball.y > GOAL_Y && ball.vy < 0) {
-            ball.y = GOAL_Y + ball.radius + 2;
-            ball.vy = Math.abs(ball.vy) * ball.elasticity;
-        }
-    }
-    
-    // --- 6. PLAYER-TO-BALL COLLISION ENGINE ---
-    resolvePlayerBallCollision(soccerState.player);
-    resolvePlayerBallCollision(soccerState.bot);
-    
-    // --- 7. DETECTING KICK FORCE APPLICATION ---
-    checkKickHit('player', soccerState.player);
-    checkKickHit('bot', bot);
-    
-    // --- 8. DETECT GOLS ---
-    if (ball.y > GOAL_Y + ball.radius + 2) {
-        if (ball.x < GOAL_WIDTH) {
-            triggerGoal('bot');
-        }
-        else if (ball.x > GAME_WIDTH - GOAL_WIDTH) {
-            triggerGoal('player');
-        }
-    }
-    
+    const speed=Math.hypot(ball.vx,ball.vy);
+    if(speed>22){ball.vx*=22/speed;ball.vy*=22/speed}
+    if(ball.x<GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.player+ball.radius+2)triggerGoal('bot');
+    else if(ball.x>GAME_WIDTH-GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.bot+ball.radius+2)triggerGoal('player');
+
     // Record ball trail
     ballTrail.push({ x: ball.x, y: ball.y });
     if (ballTrail.length > 8) ballTrail.shift();
@@ -1738,117 +1568,60 @@ function updatePhysics() {
 function resolvePlayerBallCollision(char) {
     const ball = soccerState.ball;
     
-    // 1. circular Head collision box (Scaled for 95x95)
-    const headX = char.x + char.width / 2;
-    const headY = char.y + 30; // Centered vertically in head of 95px height
-    const headRadius = 28;
-    
-    const dx = ball.x - headX;
-    const dy = ball.y - headY;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const minDist = ball.radius + headRadius;
-    
-    if (dist < minDist) {
-        // If exactly overlapping, push up slightly
-        const nx = dist > 0 ? dx / dist : 0;
-        const ny = dist > 0 ? dy / dist : -1;
-        const finalDist = dist > 0 ? dist : 1;
-        
-        // Push out along normal
-        ball.x = headX + nx * minDist;
-        ball.y = headY + ny * minDist;
-        
-        // Relativize physics speed bounce
-        const kx = ball.vx - char.vx;
-        const ky = ball.vy - char.vy;
-        const p = 1.6 * (kx * nx + ky * ny) / 2;
-        
-        ball.vx = (ball.vx - p * nx) + char.vx * 0.7;
-        ball.vy = (ball.vy - p * ny) + char.vy * 0.7 - 0.5;
-        return;
-    }
-    
-    // 2. Torso Box bounding box collision (AABB, Scaled for 95x95)
-    const torsoX1 = char.x + 25;
-    const torsoX2 = char.x + 70;
-    const torsoY1 = char.y + 55;
-    const torsoY2 = char.y + 95;
-    
-    // Check if the ball center is completely inside the torso box (inner penetration)
-    if (ball.x >= torsoX1 && ball.x <= torsoX2 && ball.y >= torsoY1 && ball.y <= torsoY2) {
-        // Push the ball out to the closest box edge
-        const distL = ball.x - torsoX1;
-        const distR = torsoX2 - ball.x;
-        const distT = ball.y - torsoY1;
-        const distB = torsoY2 - ball.y;
-        
-        const minDistEdge = Math.min(distL, distR, distT, distB);
-        if (minDistEdge === distL) {
-            ball.x = torsoX1 - ball.radius;
-            ball.vx = -Math.abs(ball.vx) * ball.elasticity;
-        } else if (minDistEdge === distR) {
-            ball.x = torsoX2 + ball.radius;
-            ball.vx = Math.abs(ball.vx) * ball.elasticity;
-        } else if (minDistEdge === distT) {
-            ball.y = torsoY1 - ball.radius;
-            ball.vy = -Math.abs(ball.vy) * ball.elasticity;
-        } else {
-            ball.y = torsoY2 + ball.radius;
-            ball.vy = Math.abs(ball.vy) * ball.elasticity;
-        }
-        return;
-    }
-    
-    // Standard AABB closest point detection
-    const closestX = Math.max(torsoX1, Math.min(ball.x, torsoX2));
-    const closestY = Math.max(torsoY1, Math.min(ball.y, torsoY2));
-    
-    const tdx = ball.x - closestX;
-    const tdy = ball.y - closestY;
-    const tdist = Math.sqrt(tdx*tdx + tdy*tdy);
-    
-    if (tdist < ball.radius && tdist > 0) {
-        const tnx = tdx / tdist;
-        const tny = tdy / tdist;
-        
-        ball.x = closestX + tnx * ball.radius;
-        ball.y = closestY + tny * ball.radius;
-        
-        const dot = ball.vx * tnx + ball.vy * tny;
-        ball.vx = (ball.vx - 2 * dot * tnx) * ball.elasticity + char.vx * 0.6;
-        ball.vy = (ball.vy - 2 * dot * tny) * ball.elasticity;
-    }
+    const side=char===soccerState.player?'player':'bot';
+    const k=char.scale/.397, hr=20*k, half=16*k;
+    const cx=char.x+char.width/2;
+    const cy=char.y+19*k;
+    const dx=ball.x-cx,dy=ball.y-cy;
+    const distance=Math.hypot(dx,dy);
+    const head=distance<ball.radius+hr;
+    const x=Math.max(cx-half,Math.min(cx+half,ball.x));
+    const y=Math.max(char.y+36*k,Math.min(char.y+char.height-1,ball.y));
+    const torso=Math.hypot(ball.x-x,ball.y-y);
+    if(!head&&torso>=ball.radius)return false;
+    Powers.contact(side);
+    const nx=head?(distance?dx/distance:0):(torso?(ball.x-x)/torso:Math.sign(ball.x-cx)||char.facing);
+    const ny=head?(distance?dy/distance:-1):(torso?(ball.y-y)/torso:0);
+    ball.x=head?cx+nx*(ball.radius+hr):(torso?x:cx+half*nx)+nx*ball.radius;
+    ball.y=head?cy+ny*(ball.radius+hr):y+ny*ball.radius;
+    const dot=Math.min(0,ball.vx*nx+ball.vy*ny);
+    ball.vx-=1.65*dot*nx;
+    ball.vy-=1.65*dot*ny;
+    const transfer=head ? .5 : .4;
+    ball.vx+=char.vx*transfer;
+    ball.vy+=char.vy*transfer;
+    return true;
 }
 
-function checkKickHit(type, char) {
-    if (!char.isKicking) return;
-    
-    const ball = soccerState.ball;
-    const kickX = char.x + char.width / 2 + char.facing * 45;
-    const kickY = char.y + 75;
-    
-    const kdx = ball.x - kickX;
-    const kdy = ball.y - kickY;
-    const kdist = Math.sqrt(kdx*kdx + kdy*kdy);
-    
-    if (kdist < 60) {
-        // Apply kick power! (Diagonal kick: forwards and upwards)
-        ball.vx = char.facing * 9.5; 
-        ball.vy = -8.2; 
-        playSFX(DOM.sfxSuccess);
-        
-        // Reset kicking status instantly to avoid multi-hitting
-        char.isKicking = false;
-        char.impact = { x: ball.x, y: ball.y, ticks: 12 };
+function kickContact(char,ball){
+    if(!char.isKicking||char.hit||char.frame<4||char.frame>7)return false;
+    const foot=Kit.foot(char,char.frame);
+    return Math.hypot(ball.x-foot.x,ball.y-foot.y)<=ball.radius+10;
+}
+
+function strike(side,ball){
+    const char=soccerState[side],foot=Kit.foot(char,char.frame),prev=Kit.foot(char,char.frame-1);
+    char.hit=true;
+    const lift=Math.max(0,Math.min(1,(prev.y-foot.y)/12));
+    const forward=Math.max(0,Math.min(1,(foot.x-prev.x)*char.facing/25));
+    ball.vx=char.facing*(9.5+forward*1.3);
+    ball.vy=-7.5-lift*1.4;
+    Powers.shoot(side,ball);
+    const gap=Math.hypot(foot.x-ball.x,foot.y-ball.y);
+    char.impact={frame:char.frame+Math.max(0,Math.min(.75,(gap-15)/11)),ticks:9};
+    Powers.state.freeze=3;
+    if(!reducedMotion.matches){
+        triggerJumpDust(char);
     }
+    AudioSynth.play("hit");
 }
 
 let goalStart = 0;
 function triggerGoal(scorer) {
+    Powers.reset();
     goalStart = performance.now();
     isGoalScored = true;
     
-    // Play specialized retro chiptune goal horn SFX
     AudioSynth.playGoalSFX();
     
     // Trigger screen camera vibration
@@ -1916,20 +1689,43 @@ function drawSoccerScene() {
         gameCtx.fill();
     }
     gameCtx.globalAlpha = 1;
+    Powers.draw(gameCtx);
+
+    if (!soccerState.active) {
+        gameCtx.fillStyle='#02091394';
+        gameCtx.fillRect(0,0,GAME_WIDTH,GAME_HEIGHT);
+        gameCtx.restore();
+        return;
+    }
 
     // --- 6. SHADOWS UNDERNEATH PLAYERS ---
     drawPlayerShadow(gameCtx, soccerState.player);
     drawPlayerShadow(gameCtx, soccerState.bot);
 
+    // Full DEUS set scoring: a short solar eclipse over the stadium behind the scorer.
+    for (const char of [soccerState.player, soccerState.bot]) {
+        if (char.celebrateTimer > 0 && deusPieces(char.look) === 6) {
+            const k = Math.min(1, (90 - char.celebrateTimer) / 15, char.celebrateTimer / 20);
+            const cx = char.x + char.width / 2, cy = char.y - 40;
+            gameCtx.save();
+            gameCtx.globalAlpha = .55 * k;
+            gameCtx.fillStyle = '#02030a';
+            gameCtx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            gameCtx.globalAlpha = k;
+            const corona = gameCtx.createRadialGradient(cx, cy, 30, cx, cy, 120);
+            corona.addColorStop(0, '#fff4c4');
+            corona.addColorStop(.35, '#f2c55c88');
+            corona.addColorStop(1, '#45ffe100');
+            gameCtx.fillStyle = corona;
+            gameCtx.beginPath(); gameCtx.arc(cx, cy, 120, 0, Math.PI * 2); gameCtx.fill();
+            gameCtx.fillStyle = '#02030a';
+            gameCtx.beginPath(); gameCtx.arc(cx, cy, 34, 0, Math.PI * 2); gameCtx.fill();
+            gameCtx.restore();
+        }
+    }
     drawCharacter(gameCtx, soccerState.player);
     drawCharacter(gameCtx, soccerState.bot);
 
-    // Kick visual arcs
-    for (const char of [soccerState.player, soccerState.bot]) {
-        if (char.isKicking) drawKickArc(char);
-        if (char.impact) drawKickImpact(char);
-    }
-    
     // --- 8. NAME TAGS ABOVE HEADS ---
     drawCharacterNameTag(gameCtx, soccerState.player, soccerState.playerName, bgStyle === 'neon' ? '#00f0ff' : '#00ffcc');
     drawCharacterNameTag(gameCtx, soccerState.bot, soccerState.botName, bgStyle === 'neon' ? '#ff00ff' : '#ffd700');
@@ -1958,6 +1754,7 @@ function drawSoccerScene() {
     
     gameCtx.save();
     gameCtx.translate(ball.x, ball.y);
+    if(!reducedMotion.matches&&Powers.state.freeze)gameCtx.scale(.89,1.12);
     gameCtx.rotate(ball.angle || 0);
     drawMatchBall(gameCtx,ball.radius);
     gameCtx.restore();
@@ -2010,6 +1807,21 @@ function drawPlayerShadow(ctx, char) {
         ctx.beginPath();
         ctx.ellipse(centerX, surfaceY, shadowWidth, shadowHeight, 0, 0, 2 * Math.PI);
         ctx.fill();
+        // DEUS: the shadow becomes an eclipse, a dark disc with a turning gold corona.
+        if (deusPieces(char.look)) {
+            const spin = reducedMotion.matches ? 0 : performance.now() / 900;
+            ctx.globalAlpha = factor;
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#f2c55c';
+            ctx.shadowColor = '#f2c55c';
+            ctx.shadowBlur = 8;
+            ctx.setLineDash([10, 6]);
+            ctx.lineDashOffset = -spin * 16;
+            ctx.beginPath();
+            ctx.ellipse(centerX, surfaceY, shadowWidth + 9, shadowHeight + 3, 0, 0, 2 * Math.PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
         ctx.restore();
     }
 }
@@ -2034,53 +1846,14 @@ function drawCharacterNameTag(ctx, char, name, color) {
     ctx.restore();
 }
 
-// The visual pulse outlives contact without extending the hit window.
-function drawKickImpact(char) {
-    const { x, y, ticks } = char.impact;
-    const t = 1 - ticks / 12;
-    const radius = 17 + 28 * t;
-    gameCtx.save();
-    gameCtx.translate(x, y);
-    gameCtx.globalAlpha = 1 - t * t;
-    gameCtx.strokeStyle = char === soccerState.player ? '#49fff0' : '#ffda42';
-    gameCtx.lineWidth = 4 - 3 * t;
-    gameCtx.beginPath();
-    gameCtx.arc(0, 0, radius, 0, Math.PI * 2);
-    gameCtx.stroke();
-    gameCtx.strokeStyle = '#fff';
-    gameCtx.beginPath();
-    for (let i = 0; i < 8; i++) {
-        gameCtx.rotate(Math.PI / 4);
-        gameCtx.moveTo(radius + 4, 0);
-        gameCtx.lineTo(radius + 15 - 10 * t, 0);
-    }
-    gameCtx.stroke();
-    gameCtx.restore();
-}
-
-function drawKickArc(char) {
-    gameCtx.strokeStyle = char === soccerState.player ? 'rgba(0, 255, 204, 0.7)' : 'rgba(255, 215, 0, 0.7)';
-    gameCtx.lineWidth = 4;
-    gameCtx.beginPath();
-    
-    const kickX = char.x + char.width / 2 + char.facing * 35;
-    const kickY = char.y + 75;
-    
-    if (char.facing === 1) {
-        gameCtx.arc(kickX, kickY, 32, -Math.PI / 4, Math.PI / 4);
-    } else {
-        gameCtx.arc(kickX, kickY, 32, 3 * Math.PI / 4, 5 * Math.PI / 4);
-    }
-    gameCtx.stroke();
-}
-
+// Play the full follow-through after a single valid hit.
 function drawCharacter(ctx, char) {
     const t = performance.now() / 1000;
     const move = !isGameCountdown && char.isGrounded && Math.abs(char.vx)>0.1;
     const reduced = reducedMotion.matches;
     ctx.save();
     ctx.translate(char.x+char.width/2, char.y+char.height);
-    ctx.scale(char.facing*0.397, 0.397);
+    ctx.scale(char.facing*char.scale, char.scale);
     ctx.translate(-128,-251);
     Kit.paint(ctx,char.look,'play',{
         blink: !reduced && t%3.6<.12,
@@ -2088,7 +1861,7 @@ function drawCharacter(ctx, char) {
         jump: char.isGrounded ? 0 : .85,
         tilt: reduced ? 0 : (move ? .085 : Math.sin(t*3)*.025),
         bob: reduced ? 0 : -2+Math.sin(t*4)*2,
-        kick: char.impact ? char.impact.ticks/12 : char.isKicking ? Math.sin(char.kickTimer*Math.PI/9) : 0,
+        frame: Powers.state.freeze && char.impact ? char.impact.frame : char.frame,
         cheer: char.celebrateTimer>0 ? 1 : 0
     });
     ctx.restore();
@@ -2124,7 +1897,7 @@ function promptDifficulty(onSelectCallback) {
         onSelectCallback('normal');
         return;
     }
-    playSFX(DOM.sfxClick);
+    AudioSynth.play('tap');
     diffModal.classList.add('active');
     diffModal.onSelectCallback = onSelectCallback;
 }
@@ -2148,7 +1921,7 @@ function initGameModeTriggers() {
     if (btnEasy) {
         btnEasy.addEventListener('click', () => {
             if (diffModal) diffModal.classList.remove('active');
-            playSFX(DOM.sfxSuccess);
+            AudioSynth.play('save');
             if (diffModal && diffModal.onSelectCallback) {
                 diffModal.onSelectCallback('easy');
             }
@@ -2157,7 +1930,7 @@ function initGameModeTriggers() {
     if (btnNormal) {
         btnNormal.addEventListener('click', () => {
             if (diffModal) diffModal.classList.remove('active');
-            playSFX(DOM.sfxSuccess);
+            AudioSynth.play('save');
             if (diffModal && diffModal.onSelectCallback) {
                 diffModal.onSelectCallback('normal');
             }
@@ -2166,16 +1939,26 @@ function initGameModeTriggers() {
     if (btnHard) {
         btnHard.addEventListener('click', () => {
             if (diffModal) diffModal.classList.remove('active');
-            playSFX(DOM.sfxSuccess);
+            AudioSynth.play('save');
             if (diffModal && diffModal.onSelectCallback) {
                 diffModal.onSelectCallback('hard');
+            }
+        });
+    }
+    const btnPro = document.getElementById('btn-diff-pro');
+    if (btnPro) {
+        btnPro.addEventListener('click', () => {
+            if (diffModal) diffModal.classList.remove('active');
+            AudioSynth.play('save');
+            if (diffModal && diffModal.onSelectCallback) {
+                diffModal.onSelectCallback('pro');
             }
         });
     }
     if (btnCancel) {
         btnCancel.addEventListener('click', () => {
             if (diffModal) diffModal.classList.remove('active');
-            playSFX(DOM.sfxReset);
+            AudioSynth.play('back');
         });
     }
 
@@ -2202,14 +1985,14 @@ function initGameModeTriggers() {
     
     if (btnRestart) {
         btnRestart.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            AudioSynth.play('tap');
             startHeadSoccerGame();
         });
     }
     
     if (btnExit) {
         btnExit.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            AudioSynth.play('tap');
             soccerState.active = false;
             clearGameInput();
             if (gameLoopId) cancelAnimationFrame(gameLoopId);
@@ -2224,7 +2007,7 @@ function initGameModeTriggers() {
 
     if (btnExitToCreator) {
         btnExitToCreator.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            AudioSynth.play('tap');
             soccerState.active = false;
             clearGameInput();
             if (gameLoopId) cancelAnimationFrame(gameLoopId);
@@ -2250,7 +2033,7 @@ function initGameModeTriggers() {
     const btnResetWins = document.getElementById('btn-reset-wins');
     if (btnResetWins) {
         btnResetWins.addEventListener('click', () => {
-            playSFX(DOM.sfxClick);
+            AudioSynth.play('tap');
             sessionWins.player = 0;
             sessionWins.bot = 0;
             document.getElementById('win-count-player').innerText = "0";
@@ -2262,5 +2045,5 @@ function initGameModeTriggers() {
 // Initialize on DOM ready
 window.addEventListener('DOMContentLoaded', () => {
     initGameModeTriggers();
+    renderCareer();
 });
-

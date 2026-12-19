@@ -7,6 +7,26 @@ Futebol arcade 1 × 1 com três arenas e um vestiário de personagens. A versão
 - O navegador guarda um personagem por origem. Use Exportar JSON para levar o perfil para outro endereço ou navegador.
 - A arte do jogo web está em `kit.js`, `stadium.js`, `cover.js` e `season.css`. O botão Foto exporta o personagem em PNG de 1024 × 1024 pixels.
 
+## Poderes e partida
+
+Antes de escolher a dificuldade, selecione a arena e a duração. Abra **Como conquistar os 8 poderes** para consultar os efeitos. Acerte o alvo com a bola em um chute direto. Rebotes, cabeçadas, desvios e chutes de adversários separados por até dois passos da física invalidam a coleta.
+
+Gol Gigante e Fortaleza movem o travessão. Barreira bloqueia dois impactos e Bola de Fogo atravessa a defesa. Folha Seca e Gravidade Lunar mudam a trajetória do próximo chute. Bola Elástica aumenta os rebotes até o toque do adversário ou o fim do efeito. Super Salto aumenta a altura do pulo. Cada lado recebe um poder por vez. Todos expiram após o gol.
+
+O placar final conta chutes que acertaram a bola e itens coletados. A posse é a proporção de tempo desde o último toque de cada lado, sem incluir a contagem, a comemoração ou o tempo antes do primeiro toque.
+
+## Rival e raridade DEUS
+
+O rival tem quatro níveis: Fácil, Normal, Difícil e Profissional. Ele vê a bola com atraso e erro de posição conforme o nível, prevê a trajetória com a mesma física da partida e escolhe entre atacar, defender o gol, bloquear, cabecear ou se reposicionar. O rival só chuta virado para o gol adversário e não lê as teclas do jogador. A lógica fica em `ai.js`.
+
+DEUS é a oitava e última raridade. A coleção Eclipse tem seis peças: olhos, coroa, cabelo, camisa, shorts e chuteiras. Quem usa qualquer peça DEUS projeta no chão um anel de eclipse dourado no lugar da sombra. No chute, a coroa se desmonta em cinco lâminas que orbitam o joelho e voltam depois do contato. Com as seis peças, cada gol escurece o estádio com um eclipse atrás de quem marcou. A raridade é só visual.
+
+## Carreira
+
+Cada partida rende XP: 100 por vitória, 40 por empate e 20 por derrota, mais 15 por gol e 10 por poder coletado. Vitórias seguidas somam 25 XP a mais por vitória, até 100. O total é multiplicado pela dificuldade: 1 no Fácil, 1,3 no Normal, 1,7 no Difícil e 2,2 no Profissional. Os níveis abrem as raridades do vestiário: Épica no nível 2, Lendária no 4, Mítica no 7 e Imortal no 10. DEUS só abre ao vencer o PROFISSIONAL, e esse rival entra em campo vestindo o conjunto DEUS completo. O progresso fica salvo em `finta26-progress`, separado do personagem.
+
+Para conferir as regras da versão web, execute `node tests/match.cjs` nesta pasta. Os testes rodam isolados do armazenamento do navegador.
+
 ## Recursos do editor
 
 O arquivo `project.json` mantém a estrutura de recursos do GDevelop. Os sprites do editor são independentes dos desenhos vetoriais da versão web. As notas abaixo documentam a estrutura original do editor.

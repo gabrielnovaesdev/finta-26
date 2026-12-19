@@ -86,7 +86,7 @@ const Stadium=(()=>{
         }
     }
     rect(0,0,1120,505,grad('#080e2500','#070e32a8',20,475));
-    rect(0,456,1120,84,'#0b1530');rect(0,457,1120,3,light);
+    rect(0,456,1120,84,'#0b1530');rect(0,457,1120,1,'#30405a');
     for(let i=0;i<1120;i+=56){
         line([[i,493],[i+20,466],[i+48,466]],'#18284b',5);
     }
@@ -98,19 +98,20 @@ const Stadium=(()=>{
     for(let a of [1,-1]){
         c.save();if(a<0){c.translate(1120,0);c.scale(-1,1)}
         line([[0,611],[198,611],[170,542]],'#c1ffef77',3);
-        const col=a>0?'#47f3fa':'#ff6289';
-        rect(0,365,70,175,'#081937cb');
-        for(let i=0;i<72;i+=10)rect(i,365,1,174,col+'73');
-        for(let i=365;i<540;i+=11)rect(0,i,70,1,col+'73');
-        c.shadowColor=col;c.shadowBlur=10;
-        line([[0,365],[70,365],[70,540]],col,8);line([[0,364],[69,364],[69,539]],'#fcfbdd',2);
         c.restore()
     }
     return el
  }
  function draw(c,map,t){
     const theme=map.bgStyle;
-    if(!cache[theme])cache[theme]=backdrop(theme);
+    if(!cache[theme]){
+        const layer=document.createElement('canvas');
+        layer.width=1120;layer.height=630;
+        const ctx=layer.getContext('2d');
+        ctx.filter='saturate(66%)';
+        ctx.drawImage(backdrop(theme),0,0);
+        cache[theme]=layer;
+    }
     c.drawImage(cache[theme],0,0);
     c.save();
     for(const a of [1,-1]){

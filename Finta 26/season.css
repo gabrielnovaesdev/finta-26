@@ -177,3 +177,135 @@ kbd{font:800 1.1em var(--font-header);padding:.2em .56em;background:#162956;bord
  #podium{display:none}
  #game-result-screen{padding:10px;gap:4px}
 }
+
+/* Match day */
+:root{--lime:#dcf36c;--neon-cyan:#c8dcf2;--text-muted:#aab7c6;--ink:#0c1219}
+body{background:radial-gradient(ellipse at 30% 0,#283440,#090e15 72%)}
+#screen-loading,.preview-panel,.glass-panel,.game-container,.modal-container,#game-result-screen{
+    background:linear-gradient(137deg,#202a36,#101821 80%);border-color:#394654;box-shadow:0 12px 35px #0004;border-radius:10px
+}
+.cover-copy h1{font-size:min(13vw,21vh);line-height:.9}
+.cover-copy strong{background:#212a33;border-color:#74828c;letter-spacing:.085em;transform:none;left:7.25em;bottom:.9em}
+.edition,.guide{color:#dce4e7}
+.start-list .btn{border-radius:3px;box-shadow:none}
+.start-list .btn-secondary,.start-list button:disabled{background:#202b36;border-color:#53626f}
+.start-list .btn:hover:not(:disabled){background:white;color:#132333;translate:5px 0}
+kbd,.btn-secondary,.btn-util,.btn-action,.categories-slider-wrapper,.panel-footer-actions,.color-picker-wrapper{background:#182330;border-color:#394858}
+.tab-btn.active,.item-card:hover{background:#344151;color:var(--lime)}
+.item-card,.items-grid[data-category="mouth"] .item-card,.save-avatar-preview{
+    background:linear-gradient(155deg,#485763,#222d38);border-color:#4e5b67;border-radius:6px
+}
+.items-grid[data-category="mouth"] .item-card{background:linear-gradient(135deg,#d5b59a,#aa7961)}
+.item-card.equipped{background:linear-gradient(145deg,#56654d,#1b2b31);border-color:var(--lime)}
+.item-card-label{background:#0d141de8}
+#btn-save-character,#btn-edit-save{background:#394c60;box-shadow:0 3px #0a1019}
+.preview-panel .character-preview-container{
+    background:radial-gradient(ellipse at top,#8d9da777,transparent 67%),repeating-linear-gradient(90deg,#182533 0 44px,#121a21 44px 46px);
+    border:1px solid #637684;box-shadow:inset 0 -28px 40px #0006
+}
+.showroom-particles{display:none}
+.preview-panel .character-preview-container::before{
+    content:'';position:absolute;top:2px;left:20%;width:60%;height:3px;background:#e7fcff;box-shadow:0 0 26px 8px #c6edff77
+}
+.character-preview canvas{filter:drop-shadow(6px 6px 4px #0006)}
+.avatar-floor-shadow{background:#0007}
+.view-selector .btn-view{padding-inline:5px;flex:1}
+#difficulty-modal .modal-container{max-width:570px!important;max-height:94vh;overflow:auto;padding:24px 30px;border-color:#506376!important;box-shadow:none!important}
+#difficulty-modal .panel-header{margin-bottom:9px!important}
+.setup{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;text-align:left}
+.setup label,.series,.rulebook{font-size:13px;color:#c0ced9}
+.setup select{display:block;width:100%;background:#0f1820;color:white;border:1px solid #415264;padding:9px;border-radius:5px;margin-top:5px}
+.series{display:flex;gap:10px;margin:14px 0;align-items:center}
+.series b{color:white}
+.series button{background:none;border:0;margin-left:auto;text-decoration:underline;color:#fff!important;cursor:pointer}
+.rulebook{text-align:left;margin:12px 0;line-height:1.5}
+.rulebook summary{color:var(--lime);cursor:pointer;padding:5px 0}
+.rulebook dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:10px 0}
+.rulebook dt{font-weight:700;color:#fff}
+.difficulty-options{gap:8px!important}
+.difficulty-options .btn{background:#1c2835!important;border-color:#455665!important;padding:10px 14px!important}
+.difficulty-options .btn:hover{background:#34414e!important;border-color:var(--lime)!important}
+#power-strip{height:36px;flex:none;display:grid;width:59%;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:5px}
+.power{display:flex;align-items:center;gap:6px;font-size:13px;text-transform:uppercase;font-weight:800;position:relative}
+.power canvas{width:28px;height:28px}
+.power::after{position:absolute;bottom:0;left:0;content:'';height:2px;background:currentColor;width:var(--time,0%)}
+.power:empty::after{display:none}
+#power-player{color:#65def8}
+#power-bot{color:#ff96ad;justify-content:flex-end}
+#power-bot::after{left:auto;right:0}
+.game-hud{border-radius:4px;background:linear-gradient(108deg,#11435b,#142333 40% 60%,#67293c);border-color:#465260;max-width:820px}
+.game-hud .hud-score{background:#09111b}
+#game-countdown,#game-goal-banner{background:#101b29;color:var(--lime);text-shadow:none}
+#stats{display:grid;grid-template-columns:1fr 1.3fr 1fr;width:100%;font-size:17px;font-weight:700;line-height:1.55;font-variant-numeric:tabular-nums}
+#stats span:nth-child(3n+1){color:#65def8}
+#stats span:nth-child(3n){color:#ff96ad}
+#stats span:nth-child(3n+2){font-size:14px;align-self:center;text-transform:uppercase;letter-spacing:.07em}
+#stats span{background:#070f1870;border-bottom:1px solid #354251}
+#difficulty-modal .modal-container{scrollbar-color:#668496 #111720;scrollbar-width:thin}
+#power-strip{min-height:36px}
+@container (max-height:430px){#podium{display:none}}
+#game-result-screen{width:min(94%,490px);border:1px solid #7b8d9b}
+#game-result-screen .btn{letter-spacing:.03em}
+#venue{font-size:1rem}
+@media(max-width:960px){#power-strip{width:53%;gap:2px}.power{font-size:11px}.power canvas{width:21px;height:21px}}
+
+
+#screen-menu{--lime:#aaff57}
+.cover-copy h1{font-family:Impact,'Arial Black',sans-serif;font-weight:1000;letter-spacing:-.05em;text-shadow:0 7px 0 #00112f;line-height:.87}
+.cover-copy strong{font:800 clamp(12px,1.8vh,22px) var(--font-header);color:#8fffee;left:12.5em;bottom:1.3em;background:none;border:0;letter-spacing:.13em;white-space:nowrap}
+.start-list .btn{border-radius:8px;transform:none}
+#btn-new-character{background:#afff59;color:#0a1a2b;box-shadow:0 5px 0 #65b341}
+#sound,#try-kick{color:#d4ffff;border:1px solid #86e7fb77;background:#07192dd9;border-radius:7px;font:800 12px var(--font-header);padding:8px 12px;cursor:pointer}
+#sound{position:absolute;right:5%;top:5%;z-index:5;letter-spacing:.08em}
+#sound[aria-pressed=true]::before{content:'▂▅▇';color:#aeff64;margin-right:9px}
+#try-kick{padding:6px 8px;color:#d9ff70}
+#sound:hover,#try-kick:hover{background:#255172}
+.categories-tabs{justify-content:flex-start}
+.categories-tabs .tab-btn{flex:none;padding:15px 10px}
+.item-card small{position:absolute;top:4px;left:5px;font:800 clamp(9px,.78vw,12px) var(--font-header);color:var(--gem);background:#081323dd;padding:2px 4px;border-radius:4px}
+.item-card{border-bottom:3px solid var(--gem,#465572)}
+.item-card canvas{top:10%;height:73%;width:73%}
+.item-card .item-card-label{line-height:1.5;display:block}
+.view-selector-wrapper{position:relative;z-index:4}
+.view-selector{min-width:0}
+.character-preview canvas{animation:none}
+@media(max-width:760px){.cover-copy strong{display:none}.cover-copy h1{font-size:14vw}.start-list{width:43vw}#sound{font-size:10px}.item-card small{font-size:8px}}
+
+
+.cover-copy h1{letter-spacing:.005em;font-weight:400}
+@media(min-width:1024px){
+.categories-tabs .tab-btn{padding-inline:7px;font-size:clamp(10px,.9vw,14px)}
+.categories-tabs{justify-content:safe space-evenly}
+.items-selector-container{display:flex;flex-direction:column;min-height:0}
+.items-header{flex:none}
+.items-grid{overflow-y:auto;min-height:0;align-content:start;scrollbar-color:#647786 transparent;scrollbar-width:thin;padding-right:4px}
+#hair-color-picker-container{order:-1;margin:0 0 8px}
+#hair-color-picker-container[style*="block"]{display:flex!important;align-items:center;gap:12px;justify-content:space-between}
+#hair-color-picker-container :is(h4,.color-presets,.custom-color){margin:0}
+}
+
+
+.items-grid{grid-auto-rows:max-content;align-items:start}
+.item-card{min-height:auto;height:auto}
+.items-grid[data-category=hair] .item-card canvas{width:86%;height:86%;top:5%}
+
+/* DEUS · Eclipse: the only grade with a moving gold corona on its card. */
+.item-card:has(small:is([data-tier="7"])){border-bottom-color:#f2c55c;background:radial-gradient(circle at 50% 42%,#f2c55c26,#05060b 70%)}
+.item-card small[data-tier="7"]{color:#05060b;background:linear-gradient(90deg,#fff1b8,#f2c55c,#45ffe1,#f2c55c,#fff1b8);background-size:300% 100%;animation:deus-sheen 3.2s linear infinite;letter-spacing:.12em}
+@keyframes deus-sheen{to{background-position:300% 0}}
+@media (prefers-reduced-motion:reduce){.item-card small[data-tier="7"]{animation:none}}
+
+/* Career: level, XP bar and streak on the menu and after each match. */
+.career,.reward{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;font:700 12px/1.2 var(--font-header);letter-spacing:.08em;color:#c9d6ff}
+.career{width:min(100%,330px);padding:10px 14px;margin-bottom:4px;border:1px solid #ffffff1f;border-radius:10px;background:#07102acc}
+.career b,.reward strong{font:italic 1.05rem/1 var(--display);color:#cbfa38;letter-spacing:.04em}
+.career i,.reward i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,#cbfa38 var(--fill),#ffffff1a var(--fill));box-shadow:inset 0 0 0 1px #ffffff14}
+.career span,.reward span{grid-column:1/-1;color:#9fb0d8;font-weight:600}
+.reward{width:100%;padding:10px 0 2px;border-top:1px solid #ffffff1f}
+.reward strong{font-size:1.5rem}
+.reward i{transition:background-size .6s}
+.reward em{grid-column:1/-1;font-style:normal;font-weight:800;color:#0a1022;background:#cbfa38;border-radius:6px;padding:4px 8px;text-align:center}
+.reward em.deus{background:linear-gradient(90deg,#fff1b8,#f2c55c,#45ffe1,#f2c55c);color:#05060b}
+.item-card.locked{cursor:not-allowed}
+.item-card.locked canvas{filter:grayscale(1) brightness(.35)}
+.item-card.locked::after{content:'🔒';position:absolute;left:50%;top:42%;translate:-50% -50%;font-size:22px;filter:drop-shadow(0 2px 4px #000)}
