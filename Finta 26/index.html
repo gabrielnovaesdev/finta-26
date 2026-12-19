@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finta 26 | Futebol arcade</title>
+    <link rel="icon" href="assets/logo/finta.svg">
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="season.css">
+</head>
+<body>
+
+    <!-- BG AMBIENTE NEON -->
+    <div class="glow-bg-grid"></div>
+    <div class="ambient-glow cyan"></div>
+    <div class="ambient-glow purple"></div>
+
+
+    <!-- AUDIO ELEMENTS -->
+    <audio id="sfx-click" src="assets/sfx/click.wav" preload="auto"></audio>
+    <audio id="sfx-success" src="assets/sfx/success.wav" preload="auto"></audio>
+    <audio id="sfx-random" src="assets/sfx/random.wav" preload="auto"></audio>
+    <audio id="sfx-reset" src="assets/sfx/reset.wav" preload="auto"></audio>
+
+    <!-- 1. TELA DE LOADING -->
+    <section id="screen-loading" class="screen active">
+        <div class="loading-container">
+            <div class="logo-wrapper">
+                <img id="loading-logo" src="assets/logo/logo_finta.png" alt="Finta 26">
+            </div>
+            <h1 class="tech-title">FINTA 26</h1>
+            <h2 class="tech-subtitle">COPA DO MUNDO 2026</h2>
+            
+            <div class="loader-bar-outer">
+                <div class="loader-bar-inner" id="loading-bar"></div>
+            </div>
+            <div class="loading-status" id="loading-status">PREPARANDO A ARENA</div>
+        </div>
+    </section>
+
+    <!-- 2. TELA INICIAL (MENU PRINCIPAL) -->
+    <section id="screen-menu" class="screen">
+        <canvas id="cover" aria-hidden="true"></canvas>
+        <div class="cover-brand"><img src="assets/logo/finta.svg" alt=""> FINTA <span>26</span></div>
+        <div class="cover-copy">
+            <div class="edition"><i></i> FUTEBOL ARCADE &nbsp; / &nbsp; 1 × 1</div>
+            <h1>FINTA<br><em>26</em><strong>COPA DO MUNDO</strong></h1>
+            <div class="start-list">
+                <button id="btn-new-character" class="btn btn-primary">NOVO PERSONAGEM <span>→</span></button>
+                <button id="btn-continue" class="btn btn-secondary locked"><span id="load-label">CARREGAR SALVO</span> <span>↗</span></button>
+            </div>
+        </div>
+        <div class="guide"><span><kbd>A</kbd><kbd>D</kbd> MOVER</span><span><kbd>W</kbd> PULAR</span><span><kbd>ESPAÇO</kbd> CHUTAR</span></div>
+    </section>
+
+    <!-- 3. TELA DE CRIAÇÃO -->
+    <section id="screen-creator" class="screen">
+        <div class="creator-grid">
+            
+            <!-- PAINEL DA ESQUERDA: PREVIEW -->
+            <div class="preview-panel glass-panel">
+                <div class="panel-header">
+                    <span class="panel-tag">VESTIÁRIO   /   01</span>
+                    <h3>Seu craque</h3>
+                </div>
+
+                <div class="character-preview-container">
+                    <div class="showroom-spotlight"></div>
+                    <div class="showroom-particles" id="showroom-particles"></div>
+                    <div class="avatar-floor-shadow" id="floor-shadow"></div>
+                    <div class="character-preview" id="char-preview">
+                    </div>
+                </div>
+
+                <!-- SELETOR DE VISTA DO BONECO (Tri-directional turning!) -->
+                <div class="view-selector-wrapper">
+                    <span class="selector-label">ÂNGULO</span>
+                    <div class="view-selector">
+                        <button class="btn-view active" data-view="front">FRENTE</button>
+                        <button class="btn-view" data-view="side">LADO</button>
+                        <button class="btn-view" data-view="back">COSTAS</button>
+                    </div>
+                </div>
+
+                <!-- CONTROLE DE ZOOM -->
+                <div class="zoom-slider-wrapper" style="margin-top: 15px; width: 100%; text-align: center;">
+                    <span class="selector-label">ZOOM</span>
+                    <div style="display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.3); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.04);">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Afastar</span>
+                        <input type="range" id="preview-zoom" min="0.8" max="1.5" step="0.05" value="1.0" style="flex-grow: 1; accent-color: var(--neon-cyan); height: 4px; cursor: pointer; border-radius: 2px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Aproximar</span>
+                    </div>
+                </div>
+
+                <div class="character-identity">
+                    <label for="char-name-input" class="input-label">NOME DO JOGADOR</label>
+                    <div class="input-glow-wrapper">
+                        <input type="text" id="char-name-input" value="HERO" maxlength="16" autocomplete="off" placeholder="NOME DO AVATAR">
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button id="btn-randomize" class="btn btn-action" title="Randomizar Aparência">
+                        ⤨  SORTEAR
+                    </button>
+                    <button id="btn-reset" class="btn btn-action" title="Resetar Itens">
+                        ↺  RESETAR
+                    </button>
+                    <button id="btn-screenshot" class="btn btn-action" title="Capturar Tela">
+                        ↓  FOTO
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAINEL DA DIREITA: CONTROLES / ITENS -->
+            <div class="controls-panel glass-panel">
+                <div class="categories-slider-wrapper">
+                    <button id="btn-slide-left" class="btn-slide" title="Ver Categorias Anteriores">◀</button>
+                    <div class="categories-tabs" id="categories-tabs">
+                        <!-- Gerado dinamicamente via JS -->
+                    </div>
+                    <button id="btn-slide-right" class="btn-slide" title="Ver Próximas Categorias">▶</button>
+                </div>
+
+                <div class="items-selector-container">
+                    <div class="items-header">
+                        <h4 id="category-title">CATEGORIA</h4>
+                        <div class="arrow-nav">
+                            <button id="btn-prev-item" class="btn-arrow">&lt;</button>
+                            <span id="item-counter" class="counter">1 / 5</span>
+                            <button id="btn-next-item" class="btn-arrow">&gt;</button>
+                        </div>
+                    </div>
+
+                    <div class="items-grid" id="items-grid">
+                        <!-- Opções geradas via JS -->
+                    </div>
+
+                    <!-- SELETOR DE COR DO CABELO (Apenas se a aba Cabelo estiver ativa) -->
+                    <div class="color-picker-wrapper" id="hair-color-picker-container" style="display: none;">
+                        <h4 class="color-title">COR DO CABELO</h4>
+                        <div class="color-presets">
+                            <button class="color-dot active" style="background-color: #ff00ff;" data-color="#ff00ff"></button>
+                            <button class="color-dot" style="background-color: #00ffff;" data-color="#00ffff"></button>
+                            <button class="color-dot" style="background-color: #ffff00;" data-color="#ffff00"></button>
+                            <button class="color-dot" style="background-color: #00ff00;" data-color="#00ff00"></button>
+                            <button class="color-dot" style="background-color: #ff3300;" data-color="#ff3300"></button>
+                            <button class="color-dot" style="background-color: #ffffff;" data-color="#ffffff"></button>
+                            <button class="color-dot" style="background-color: #1a1a1a;" data-color="#1a1a1a"></button>
+                            <button class="color-dot" style="background-color: #e0a96d;" data-color="#e0a96d"></button>
+                        </div>
+                        <div class="custom-color-input-container">
+                            <label for="hair-color-custom">Customizado:</label>
+                            <input type="color" id="hair-color-custom" value="#ff00ff">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTROLES INFERIORES -->
+                <div class="panel-footer-actions">
+                    <div class="json-actions">
+                        <button id="btn-export-json" class="btn btn-util">EXPORTAR JSON</button>
+                        <button id="btn-import-json" class="btn btn-util">IMPORTAR JSON</button>
+                    </div>
+                    <div class="main-actions">
+                        <button id="btn-back-to-menu" class="btn btn-secondary">VOLTAR</button>
+                        <button id="btn-save-character" class="btn btn-primary">SALVAR</button>
+                        <button id="btn-play-game" class="btn btn-primary btn-neon-blue">JOGAR</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 4. TELA DE SAVE / CONQUISTAS -->
+    <section id="screen-saves" class="screen">
+        <div class="saves-container glass-panel">
+            <div class="panel-header text-center">
+                <span class="panel-tag">VESTIÁRIO   /   02</span>
+                <h2>Seu jogador salvo</h2>
+            </div>
+
+            <div class="save-slot-card" id="save-card">
+                <div class="save-avatar-preview" id="save-avatar-container">
+                    <!-- O mini avatar montado será inserido aqui pelo JS -->
+                </div>
+                <div class="save-info">
+                    <h3 id="save-char-name">HERO</h3>
+                    <div class="meta-row">
+                        <span class="meta-label">Criado em:</span>
+                        <span class="meta-val" id="save-created-at">2026-05-22</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">Última edição:</span>
+                        <span class="meta-val" id="save-updated-at">2026-05-22</span>
+                    </div>
+                </div>
+                <div class="save-actions">
+                    <button id="btn-play-saves" class="btn btn-primary btn-neon-blue">JOGAR PARTIDA</button>
+                    <button id="btn-edit-save" class="btn btn-primary">EDITAR AVATAR</button>
+                    <button id="btn-delete-save" class="btn btn-danger">DELETAR REGISTRO</button>
+                </div>
+            </div>
+
+            <div class="empty-saves-container" id="empty-saves" style="display: none;">
+                <p>Nenhum personagem registrado nos servidores locais.</p>
+                <button id="btn-create-first" class="btn btn-primary">CRIAR NOVO PERSONAGEM</button>
+            </div>
+
+            <div class="saves-footer">
+                <button id="btn-saves-back" class="btn btn-secondary">VOLTAR AO MENU</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL DE IMPORTAR/EXPORTAR JSON -->
+    <div id="json-modal" class="modal-overlay">
+        <div class="modal-container glass-panel">
+            <div class="panel-header">
+                <span class="panel-tag">PERSONAGEM</span>
+                <h3 id="modal-title">EXPORTAR DADOS DO AVATAR</h3>
+            </div>
+            <div class="modal-body">
+                <p id="modal-desc">Copie o código JSON abaixo para compartilhar ou salvar externamente:</p>
+                <textarea id="json-textarea" spellcheck="false"></textarea>
+                <div class="modal-alert" id="modal-alert">Dados importados com sucesso!</div>
+            </div>
+            <div class="modal-actions">
+                <button id="btn-modal-action" class="btn btn-primary">COPIAR CÓDIGO</button>
+                <button id="btn-modal-close" class="btn btn-secondary">FECHAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE SELEÇÃO DE DIFICULDADE (FINTA 26) -->
+    <div id="difficulty-modal" class="modal-overlay">
+        <div class="modal-container glass-panel" style="max-width: 520px; text-align: center; border-color: rgba(255, 215, 0, 0.25); box-shadow: 0 0 35px rgba(255, 215, 0, 0.12);">
+            <div class="panel-header" style="justify-content: center; margin-bottom: 25px;">
+                <span class="panel-tag" style="background: rgba(255, 215, 0, 0.1); color: #ffd700; border-color: rgba(255, 215, 0, 0.25);">ANTES DA PARTIDA</span>
+                <h3 style="font-size: 1.4rem; letter-spacing: 2px; text-shadow: 0 0 10px rgba(255,255,255,0.1); margin-top: 5px;">Escolha seu desafio</h3>
+            </div>
+            <div class="modal-body" style="margin-top: 10px;">
+                <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 25px; font-family: 'Rajdhani', sans-serif; letter-spacing: 1px; line-height: 1.4;">
+                    Selecione o nível de inteligência artificial de <strong style="color: var(--neon-cyan);">RIVAL</strong> para a partida:
+                </p>
+                <div class="difficulty-options" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px;">
+                    <button id="btn-diff-easy" class="btn btn-primary" style="background: rgba(57, 255, 20, 0.04); border: 2px solid rgba(57, 255, 20, 0.2); color: #39FF14; text-shadow: 0 0 8px rgba(57, 255, 20, 0.25); padding: 14px 20px; font-size: 1.05rem; border-radius: 8px; cursor: pointer; transition: all 0.25s;">
+                        <span style="font-weight: 800; letter-spacing: 2px; display: block;">FÁCIL</span>
+                        <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.45); font-weight: 400; margin-top: 4px; letter-spacing: 0.5px;">Movimentos lentos e reações espaçadas</span>
+                    </button>
+                    
+                    <button id="btn-diff-normal" class="btn btn-primary" style="background: rgba(0, 240, 255, 0.04); border: 2px solid rgba(0, 240, 255, 0.2); color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.25); padding: 14px 20px; font-size: 1.05rem; border-radius: 8px; cursor: pointer; transition: all 0.25s;">
+                        <span style="font-weight: 800; letter-spacing: 2px; display: block;">NORMAL</span>
+                        <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.45); font-weight: 400; margin-top: 4px; letter-spacing: 0.5px;">Velocidade e reação equilibradas</span>
+                    </button>
+                    
+                    <button id="btn-diff-hard" class="btn btn-primary" style="background: rgba(255, 223, 0, 0.04); border: 2px solid rgba(255, 223, 0, 0.2); color: #ffdf00; text-shadow: 0 0 8px rgba(255, 223, 0, 0.25); padding: 14px 20px; font-size: 1.05rem; border-radius: 8px; cursor: pointer; transition: all 0.25s;">
+                        <span style="font-weight: 800; letter-spacing: 2px; display: block;">DIFÍCIL</span>
+                        <span style="display: block; font-size: 0.72rem; color: rgba(255,255,255,0.45); font-weight: 400; margin-top: 4px; letter-spacing: 0.5px;">Antecipação, velocidade e chutes frequentes</span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-actions" style="justify-content: center; margin-top: 15px;">
+                <button id="btn-diff-cancel" class="btn btn-secondary" style="padding: 8px 24px; font-size: 0.85rem; letter-spacing: 1px;">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. TELA DE JOGO (HEAD SOCCER) -->
+    <section id="screen-game" class="screen">
+        <div class="game-container glass-panel">
+            <button id="btn-game-exit-to-creator" class="btn btn-secondary" style="margin-bottom: 12px; font-size: 0.8rem; padding: 6px 14px; align-self: flex-start; letter-spacing: 1px;">◀ VOLTAR À CABINE</button>
+            <div id="venue"></div>
+            <!-- CONFIGURAÇÕES DE PARTIDA E PLACAR -->
+            <div class="game-settings-bar" style="display: flex; width: 100%; max-width: 800px; justify-content: space-between; align-items: center; margin-bottom: 12px; background: rgba(13, 17, 28, 0.5); border: 1px solid rgba(255, 255, 255, 0.05); padding: 8px 24px; border-radius: 8px; font-family: var(--font-header);">
+                <!-- Tempo de Partida Personalizável -->
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.8rem; color: var(--text-muted); letter-spacing: 1px;">TEMPO</span>
+                    <select id="game-time-select" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 4px 8px; border-radius: 4px; font-family: var(--font-header); font-size: 0.8rem; cursor: pointer; outline: none;">
+                        <option value="30">30 Segundos</option>
+                        <option value="60">60 Segundos</option>
+                        <option value="90" selected>90 Segundos</option>
+                    </select>
+                </div>
+                <!-- Contador de Vitórias -->
+                <div style="font-size: 0.8rem; color: var(--text-main); letter-spacing: 1px; display: flex; align-items: center; gap: 10px;">
+                    <span>🏆 VITÓRIAS</span>
+                    <span style="color: var(--neon-cyan); font-weight: 700;" id="win-count-player">0</span>
+                    <span style="color: var(--text-muted);">-</span>
+                    <span style="color: var(--neon-purple); font-weight: 700;" id="win-count-bot">0</span>
+                    <button id="btn-reset-wins" style="background: transparent; border: none; color: #ff3300; font-size: 0.75rem; cursor: pointer; text-decoration: underline; margin-left: 10px; font-family: var(--font-header);">RESETAR PLACAR</button>
+                </div>
+            </div>
+            <!-- HUD Superior -->
+            <div class="game-hud">
+                <div class="hud-player">
+                    <span id="game-player-name">JOGADOR</span>
+                    <span id="game-player-score" class="hud-score">0</span>
+                </div>
+                <div class="hud-center">
+                    <div class="hud-timer-wrapper">
+                        <div class="hud-timer" id="game-timer">90</div>
+                    </div>
+                    <span class="hud-vs">VS</span>
+                </div>
+                <div class="hud-bot">
+                    <span id="game-bot-score" class="hud-score">0</span>
+                    <span id="game-bot-name">BOT</span>
+                </div>
+            </div>
+
+            <!-- Canvas de Jogo -->
+            <div class="arena-space">
+                <div class="canvas-wrapper">
+                    <canvas id="game-canvas" width="1120" height="630"></canvas>
+                
+                    <!-- Banners de Estado (Countdown, Gol, Resultados) -->
+                    <div id="game-countdown" class="game-overlay-text">3</div>
+                    <div id="game-goal-banner" class="game-overlay-text goal-glow">GOL!</div>
+                    <div id="game-result-screen" class="result-screen glass-panel" style="display: none;">
+                        <div id="podium"></div>
+                        <h2 id="result-title">VITÓRIA!</h2>
+                        <span id="winner-name"></span>
+                        <p id="result-desc">Você derrotou o adversário!</p>
+                        <div class="result-actions">
+                            <button id="btn-game-restart" class="btn btn-primary btn-neon-blue">REJOGAR</button>
+                            <button id="btn-game-exit" class="btn btn-secondary">SAIR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles Móveis (Touch Controls) -->
+            <div class="mobile-controls">
+                <div class="dpad">
+                    <button id="btn-move-left" class="btn-touch">◀</button>
+                    <button id="btn-move-right" class="btn-touch">▶</button>
+                </div>
+                <div class="action-buttons">
+                    <button id="btn-jump" class="btn-touch btn-action-touch">PULAR</button>
+                    <button id="btn-kick" class="btn-touch btn-action-touch btn-kick-touch">CHUTAR</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SCRIPT PRINCIPAL -->
+    <script src="kit.js"></script>
+    <script src="stadium.js"></script>
+    <script src="cover.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
