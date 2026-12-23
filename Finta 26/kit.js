@@ -11,16 +11,55 @@ const Kit = (() => {
     ];
     const boots=['#45516c','#ffc832','#182138','#ff3f9d','#a7ed21','#2874ff','#ff6926','#b1c8dd','#8f5af7','#faf8ef','#ff373b','#ff4d15','#60ebff','#fe6edf','#6effe3','#f2c55c'];
     const gold='#f2c55c', halo='#45ffe1';
-    // Crown of the DEUS set: five solar blades. During a kick they leave the head,
-    // orbit the striking knee and return after contact.
-    function blades(frame){return frame>=3&&frame<13?Math.min(1,(frame-2)/2,(13-frame)/3):0}
-    function blade(c,x,y,r,glow){
-        c.save();c.translate(x,y);c.rotate(r);
-        const q=new Path2D('M-11 8L-3 -26L0 -32L3 -26L11 8Q0 3 -11 8Z');
-        const g=c.createLinearGradient(0,-32,0,8);g.addColorStop(0,'#fff6cf');g.addColorStop(.5,gold);g.addColorStop(1,'#9a6516');
-        c.shadowColor=halo;c.shadowBlur=glow;
-        c.fillStyle=g;c.fill(q);c.shadowBlur=0;c.strokeStyle='#0c142e';c.lineWidth=3;c.stroke(q);
-        c.strokeStyle='#fff6cf';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-24);c.lineTo(0,2);c.stroke();
+    // DEUS · Eclipse Solar crown (reference sheet): a thin gold halo with a sun at the front.
+    // Kick in three phases: wind-up (1-3) the halo opens into gold ribbons around the body,
+    // strike (4-8) two tilted rings close on the torso and a burst flashes at the foot,
+    // follow-through (9-13) the rings fade and the halo returns above the head.
+    function crownAlpha(f){return !f||f>=13?1:f<=2?1-f/2:f>=9?(f-8)/5:0}
+    function sun(c,x,y,r,glow){
+        c.save();c.translate(x,y);c.shadowColor=gold;c.shadowBlur=glow;
+        c.fillStyle=gold;c.strokeStyle=gold;c.lineWidth=r*.28;
+        for(let i=0;i<8;i++){const a=i*Math.PI/4;c.beginPath();c.moveTo(Math.cos(a)*r*1.2,Math.sin(a)*r*1.2);c.lineTo(Math.cos(a)*r*1.85,Math.sin(a)*r*1.85);c.stroke()}
+        c.beginPath();c.arc(0,0,r,0,7);c.fill();
+        c.shadowBlur=0;c.fillStyle='#05060b';c.beginPath();c.arc(0,0,r*.62,0,7);c.fill();
+        c.restore()
+    }
+    function aura(c,f,layer){
+        if(!f||f>=13)return;
+        c.save();c.lineCap='round';
+        const cx=128,cy=128;
+        if(f<=3){
+            // Wind-up: ribbons spiral out of the halo.
+            const k=f/3;
+            for(let i=0;i<4;i++){
+                const a=f*.9+i*Math.PI/2,front=Math.sin(a+.8)>0;
+                if(front!==(layer==='front'))continue;
+                c.strokeStyle=i%2?halo:gold;c.globalAlpha=.85*k;c.lineWidth=5-i*.6;
+                c.shadowColor=c.strokeStyle;c.shadowBlur=10;
+                c.beginPath();c.ellipse(cx,cy-60+60*k,80*k+20,34*k+8,-.3+i*.2,a,a+1.4);c.stroke()
+            }
+        }else{
+            // Strike and follow-through: tilted rings around the torso.
+            const k=f<=8?1:(13-f)/5;
+            for(const [tilt,col,w] of [[-.35,gold,5],[.3,halo,3.5]]){
+                c.strokeStyle=col;c.globalAlpha=.9*k;c.lineWidth=w;c.shadowColor=col;c.shadowBlur=12;
+                c.beginPath();
+                if(layer==='back')c.ellipse(cx,cy,74,24,tilt,Math.PI,2*Math.PI);
+                else c.ellipse(cx,cy,74,24,tilt,0,Math.PI);
+                c.stroke()
+            }
+        }
+        c.restore()
+    }
+    function burst(c,x,y,f){
+        if(f<4||f>6)return;
+        const k=f===5?1:.7;
+        c.save();c.translate(x,y);c.globalAlpha=.9;c.shadowColor=halo;c.shadowBlur=16;
+        for(let i=0;i<10;i++){
+            const a=i*Math.PI/5+f,len=(i%2?18:30)*k;
+            c.strokeStyle=i%2?halo:gold;c.lineWidth=i%2?2.5:3.5;
+            c.beginPath();c.moveTo(Math.cos(a)*14,Math.sin(a)*14);c.lineTo(Math.cos(a)*(14+len),Math.sin(a)*(14+len));c.stroke()
+        }
         c.restore()
     }
     const cuts=['','M62 81Q44 52 70 32L59 17L97 21L111 4L129 15L167 3L158 20L204 16L189 40Q208 55 193 82L178 55Q125 74 80 53Z',
@@ -57,6 +96,9 @@ const Kit = (() => {
         const t=typeof reducedMotion!=='undefined'&&reducedMotion.matches?0:performance.now()/1000;
         const pulse='hsl('+((t*72+155)%360)+' 94% 68%)';
         if(part==='all'){c.translate(0,251);c.scale(1,.9);c.translate(0,-251)}
+        const deusKick=part==='all'&&hat===13&&side&&pose.frame?pose.frame:0;
+        const base=c.getTransform();
+        if(deusKick)aura(c,deusKick,'back');
         const [main,trim,shorts]=palette[s.clothes]||palette[0];
         const [p1,p2,p3]=palette[s.body]||palette[0];
         const hair=s.hairColor||ink;
@@ -88,17 +130,13 @@ const Kit = (() => {
                 c.translate(128+a*(profile?8:20),159);
                 c.rotate(hip);
                 box(-11,0,22,48,skin,9,ink,4);
-                if(strike&&s.hat===13&&blades(pose.frame)){
-                    const out=blades(pose.frame),spin=pose.frame*.55;
-                    for(let i=0;i<5;i++){const a2=spin+i*1.2566;c.save();c.scale(.6,.6);blade(c,Math.cos(a2)*60*out,62+Math.sin(a2)*36*out,a2+1.57,8);c.restore()}
-                }
                 c.translate(0,41);c.rotate(knee);
-                box(-10,-4,20,45,white,8,ink,4);
-                box(-9,1,18,6,trim);box(-9,10,18,2,trim);
+                box(-10,-4,20,45,s.clothes===14?'#0b0d18':white,8,ink,4);
+                box(-9,1,18,6,trim);box(-9,10,18,2,s.clothes===14?halo:trim);
                 c.translate(0,5);
                 if(!side)c.scale(a,1);
                 const n=s.shoes||0, accent=n===14?pulse:boots[n]||boots[0];
-                const boot=n===15?gradient(0,28,0,20,'#fff1b8',gold,'#8a5a14'):gradient(0,28,0,20,n>=11?'#11132c':accent,accent,ink);
+                const boot=n===15?gradient(0,28,0,20,'#1c2233','#0b0d18',ink):gradient(0,28,0,20,n>=11?'#11132c':accent,accent,ink);
                 if(strike&&pose.frame>=4&&pose.frame<8&&n>=11){
                     for(let j=0;j<3;j++){
                         const y=35+j*4;
@@ -111,7 +149,8 @@ const Kit = (() => {
                 shape('M-11 42Q9 45 31 41L30 47H-11Z',ink,null);
                 box(-7,46,6,5,ink,1);box(18,46,6,5,ink,1);
                 shape(['M-7 35L0 39L14 35','M-9 40l8 -7m-2 8l8 -7m-2 8l8 -7','M-8 35L6 38L17 35','M-9 40L1 33L3 39L14 34'][n%4],null,n>=11?ink:white,2.5);
-                if(n>=7)box(-10,44,39,2,n===15?halo:n>=11?accent:'#b2c7da');
+                if(n>=7)box(-10,44,39,2,n===15?gold:n>=11?accent:'#b2c7da');
+                if(n===15){c.save();c.shadowColor=halo;c.shadowBlur=8;shape('M-6 37L8 33L22 38',null,halo,3);c.restore()}
                 if(n>=11&&strike&&pose.frame>=4&&pose.frame<6)box(-12,39,40,3,'#ffde73');
                 shape('M7 31L5 34M13 33L11 36',null,ink,1.7);
                 c.restore()
@@ -181,7 +220,8 @@ const Kit = (() => {
                     shape('M-42 185H-33L-37 220H-46Z',gradient(-46,185,13,35,'#fff1b8',gold,'#8a5a14'),null);c.restore()
                 }
                 box(86,185,84,3,gold);
-                glow(halo,10,()=>shape('M126 189L130 189L127 220L123 220Z',halo,null));
+                shape('M84 214L122 216L128 209L135 216L172 214L172 220L84 220Z',gold,null);
+                sun(c,104,200,3.2,5);
             }
             c.restore();
             if(part==='shorts'){c.restore();c.restore();return}
@@ -201,9 +241,9 @@ const Kit = (() => {
                 shape(['M0 0l10 -36 -1 18 9 -8 -10 26Z','M0 0l19 -54 -9 54Z','M0 0l13 -28 -9 1 16 -28'][s.clothes-11],s.clothes===13?null:trim,s.clothes===13?pulse:null,2);c.restore()
             }
             if(s.clothes===14){
-                c.shadowColor=halo;c.shadowBlur=12;shape('M86 186L170 146V156L86 197Z',halo,null);c.shadowBlur=0;
-                shape('M86 174L170 134M86 202L170 162',null,gold,2);
-                for(let i=0;i<4;i++)oval(104+i*16,151-i*7,2,2,gold,null)
+                // Eclipse Solar: turquoise light seams and a gold eclipse on the chest.
+                c.save();c.shadowColor=halo;c.shadowBlur=9;
+                shape('M100 146Q104 170 98 198M156 146Q152 170 158 198',null,halo,2.6);c.restore();
             }
             shape('M89 143L109 198H85M169 141L148 200H170',shade,null);
             shape('M92 190Q128 199 165 190',null,trim,4);
@@ -218,11 +258,15 @@ const Kit = (() => {
             c.restore();
             if(profile){
                 c.save();c.translate(122,149);c.rotate(.25+.5*stride-.8*jump);box(-12,4,27,51,skin,12,ink,4);box(-16,-6,35,32,main,9,ink,4);box(-15,18,32,6,trim);box(-12,39,27,7,white);c.restore();
+                if(s.clothes===14)sun(c,116,160,5,4)
+            }else if(!back&&s.clothes===14){
+                sun(c,128,174,10,7);
+                oval(128,174,9,9,null,halo,1.2);
             }else if(!back){shape('M142 158H155V167L148 172L142 167Z',shorts,white,1.6);shape('M144 166L151 160M146 168L153 162',null,main,1.4)}
             c.save();
             if(c.getTransform().a<0){c.translate(256,0);c.scale(-1,1)}
             c.fillStyle=white;c.font='900 '+(back?37:22)+'px Arial';c.textAlign='center';
-            c.lineWidth=3;c.strokeStyle=ink;if(!profile){c.strokeText('10',128,189);c.fillText('10',128,189);}
+            c.lineWidth=3;c.strokeStyle=ink;if(!profile&&(back||s.clothes!==14)){c.strokeText('10',128,189);c.fillText('10',128,189);}
             c.restore();
         }
         c.restore();
@@ -255,7 +299,7 @@ const Kit = (() => {
                     oval(x+2,92,9,gaze===1||gaze===8?7:10,iris,null);
                     oval(x+3,93,gaze>=8?2:5,7,ink,null);oval(x+5,88,2,3,white,null);
                     if(gaze===3&&a===1)shape('M'+(x+7)+' 74l-6 9m-3 18l-5 9',null,'#973d35',3);
-                    if(gaze===13){c.shadowColor=gold;c.shadowBlur=8;oval(x+2,92,8,9,null,gold,3);c.shadowBlur=0;oval(x+5,88,2,2,white,null)}
+                    if(gaze===13){oval(x+2,92,8,9,'#2fd39a',null);c.shadowColor=gold;c.shadowBlur=8;oval(x+2,92,8,9,null,gold,3);c.shadowBlur=0;oval(x+3,93,4,5,'#05060b',null);oval(x+5,88,2,2,white,null)}
                     else if(gaze>=9)shape('M'+(x-12)+' 99l-5 -6 3 -7',null,iris,2)
                 }
                 shape('M'+(x-13)+' '+(71+a*4)+'l26 '+(-a*(gaze===1?13:7)),null,ink,5);
@@ -331,13 +375,22 @@ const Kit = (() => {
                         }
                     }
                 }
+            }else if(h===19){
+                // Swept plasma locks with a gold rim and a bright central part.
+                const flame=gradient(0,-15,0,78,'#fff2ae','#6affed','#17b6b8','#083449');
+                shape('M59 91Q38 58 50 22L70 37Q60 12 89 0L94 23Q112 9 143 -13Q136 7 157 18L165 1Q189 18 181 38L202 18Q216 55 190 88L171 52Q148 48 129 61Q103 43 78 59Z',flame);
+                for(const [x,y,a,k] of [[79,61,-.87,.78],[99,52,-.56,.79],[118,54,-.28,.85],[174,59,.75,.82],[151,53,.48,.73],[130,61,.09,1]]){
+                    c.save();c.translate(x,y);c.rotate(a+.035*Math.sin(4*t+x));c.scale(k,k);
+                    shape('M0 0Q-34 -32 14 -72Q9 -57 17 -44Q26 -31 0 0Z',gradient(0,-72,0,74,'#fff9cc','#8afdeb','#16babb','#126075'),'#134455',2);
+                    shape('M-5 -9Q-26 -36 14 -72Q-7 -40 -5 -9Z','#ffe292',null);
+                    shape('M3 -14Q14 -40 7 -48Q23 -32 3 -14Z','#e4ffeb',null);c.restore()
+                }
             }else if(h>=16){
-                const glow=h===16?'#82faff':h===17?'#ff9236':h===19?'#fff4c4':pulse;
+                const glow=h===16?'#82faff':h===17?'#ff9236':pulse;
                 for(let i=0;i<7;i++){
                     c.save();c.translate(67+i*20,46+Math.abs(3-i)*4);
                     c.rotate((i-3)*.17+.05*Math.sin(t*4+i));
-                    if(h===19){c.shadowColor=gold;c.shadowBlur=10}
-                    shape(h===17||h===19?'M-16 5Q-22 -15 3 -45Q-2 -25 11 -30Q25 0 12 8Z':h===18?'M-19 2Q-1 -35 35 -33Q8 -9 10 10Z':'M-15 0L-9 -29L5 -48L13 -13L10 7Z',gradient(0,-46,0,52,glow,h===19?gold:hair,ink),ink,3);c.shadowBlur=0;
+                    shape(h===17?'M-16 5Q-22 -15 3 -45Q-2 -25 11 -30Q25 0 12 8Z':h===18?'M-19 2Q-1 -35 35 -33Q8 -9 10 10Z':'M-15 0L-9 -29L5 -48L13 -13L10 7Z',gradient(0,-46,0,52,glow,hair,ink),ink,3);
                     shape('M4 -43L2 -17L-10 -3Z',light,null);c.restore()
                 }
             }else{
@@ -380,11 +433,16 @@ const Kit = (() => {
                 shape('M41 45Q106 53 90 -6Q80 15 47 13Z',fabric);c.restore()
             }
             if(hat===13){
-                const away=1-blades(pose.frame||0);
-                c.save();c.translate(128,-20+2*Math.sin(t*2.4));
-                c.globalAlpha=away;
-                for(let i=0;i<5;i++){const a2=-2.55+i*.4;blade(c,Math.cos(a2)*64,40+Math.sin(a2)*52,a2+1.57,12*away)}
-                c.globalAlpha=1;c.restore()
+                const show=crownAlpha(pose.frame||0);
+                if(show>0){
+                    c.save();c.globalAlpha=show;c.translate(128,-14+2*Math.sin(t*2.4)-(1-show)*30);
+                    c.shadowColor=gold;c.shadowBlur=12;
+                    oval(0,0,80,15,null,ink,9);oval(0,0,80,15,null,gold,4.5);
+                    for(let i=0;i<9;i++){const a2=Math.PI*(.15+i*.0875);const x=-Math.cos(a2)*80,y=Math.sin(a2)*15;
+                        shape('M'+(x-4)+' '+(y-2)+'L'+x+' '+(y-13-(i%2?0:5))+'L'+(x+4)+' '+(y-2)+'Z',gold,null)}
+                    c.shadowBlur=0;sun(c,0,12,9,14);
+                    c.restore()
+                }
             }
             if(hat===10||hat===12){
                 c.save();c.translate(128,-11+2*Math.sin(t*3));c.rotate(.09);
@@ -399,6 +457,13 @@ const Kit = (() => {
             key.addColorStop(0,'#ffdb901f');key.addColorStop(.56,'#0f1d3200');key.addColorStop(1,'#11142688');
             c.globalCompositeOperation='source-atop';
             c.beginPath();c.ellipse(128,88,66,60,0,0,7);c.fillStyle=key;c.fill()
+        }
+        if(deusKick){
+            c.save();c.setTransform(base);c.globalCompositeOperation='source-over';
+            aura(c,deusKick,'front');
+            const [hip,knee]=leg(deusKick),angle=hip+knee;
+            burst(c,148-41*Math.sin(hip)-43*Math.sin(angle)+16*Math.cos(angle),159+41*Math.cos(hip)+43*Math.cos(angle)+16*Math.sin(angle),deusKick);
+            c.restore()
         }
         c.restore();c.restore()
     }

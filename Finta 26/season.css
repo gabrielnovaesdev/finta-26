@@ -309,3 +309,36 @@ kbd,.btn-secondary,.btn-util,.btn-action,.categories-slider-wrapper,.panel-foote
 .item-card.locked{cursor:not-allowed}
 .item-card.locked canvas{filter:grayscale(1) brightness(.35)}
 .item-card.locked::after{content:'🔒';position:absolute;left:50%;top:42%;translate:-50% -50%;font-size:22px;filter:drop-shadow(0 2px 4px #000)}
+
+/* DEUS fitting button beside CHUTAR: gold eclipse, pressed state while trying on. */
+.deus-button{position:relative;margin-left:6px;color:#05060b;border:0;border-radius:7px;padding:6px 10px;font:900 12px var(--font-header);letter-spacing:.08em;cursor:pointer;
+  background:linear-gradient(100deg,#fff1b8,#f2c55c 45%,#45ffe1 70%,#f2c55c);background-size:240% 100%;box-shadow:0 0 0 1px #f2c55c88,0 0 14px #f2c55c40;transition:background-position .5s,box-shadow .2s}
+.deus-button:hover{background-position:100% 0;box-shadow:0 0 0 1px #fff1b8,0 0 20px #45ffe166}
+.deus-button[aria-pressed="true"]{background:#05060b;color:#f2c55c;box-shadow:inset 0 0 0 2px #f2c55c,0 0 18px #45ffe155}
+
+/* Eclipse Solar */
+#screen-menu,.creator-grid,.game-container{--lime:#69f5da}
+#screen-menu .cover-copy h1{
+  background:linear-gradient(#fff5cb 4%,#ffe095 21%,#d4953f 39%,#fff1ba 48%,#94fff1 56%,#30ccb7 95%);
+  background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 0 #010611)
+}
+#screen-menu .cover-copy em{color:transparent}
+#btn-new-character{background:linear-gradient(110deg,#ffe6a3,#ffc761);box-shadow:0 4px 0 #af7330}
+#screen-menu .career b{color:var(--lime)}
+#screen-menu .career i{background:linear-gradient(90deg,#55eacf var(--fill),#ffffff1c 0)}
+#solar-info,#solar-sheet button{
+  border:1px solid #ffda8580;background:#07131bec;color:#ffde92;cursor:pointer;
+  border-radius:7px;padding:10px 17px;font:800 clamp(11px,1.55vh,18px) var(--font-header);letter-spacing:.09em
+}
+#solar-info{position:absolute;left:75%;transform:translateX(-50%);bottom:4%;white-space:nowrap}
+#solar-info:hover,#solar-sheet button:hover{color:#091521;background:#ffda85}
+#solar-sheet{margin:auto;width:min(92vw,138vh);border:1px solid #94784f;border-radius:16px;background:#0c111a;color:#fff}
+#solar-sheet::backdrop{background:#02060ee0;backdrop-filter:blur(9px)}
+#solar-sheet img{display:block;width:100%}
+#solar-sheet form{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 4%;font:600 clamp(12px,1.9vh,20px) var(--font-header);background:#12222c}
+.preview-panel:has(#try-deus[aria-pressed="true"]) .character-preview-container{
+  background:radial-gradient(circle,#084842 0%,#081925 51%,#ffdb86 52%,#375451 53%,#0a1e26 58%,#040c18)
+}
+.item-card.locked canvas{filter:saturate(.68) brightness(.8)}
+.item-card.locked::after{top:19%;left:87%;font-size:13px;filter:none}
+@media(max-width:760px){#solar-info{bottom:13%;font-size:10px;padding:7px}}

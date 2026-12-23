@@ -148,6 +148,23 @@ function suite(){
         assert.equal(play(420),0,'own goal '+level+' '+seed);
     }
     console.log('PASS no own goals');
+    // Separate on-target shots from rebounds using the same physics without a keeper.
+    const stopped={easy:0,normal:0,hard:0,pro:0};
+    let onTarget=0;
+    for(let k=1;k<=48;k++){
+        const shot={x:470+k%9*22,y:345+k%7*22,vx:7+(k%11)*.6,vy:-1-(k%6)*.75};
+        arena('easy',k,shot,()=>{b.x=0;BotAI.mind.enabled=false});
+        const goal=play(150);
+        onTarget+=goal;
+        for(const level of levels){
+            arena(level,k,shot,()=>{b.x=630+(k%8)*30});
+            if(!goal)assert.equal(play(300),0,'rebound into own goal '+level+' '+k);
+            else if(!play(150))stopped[level]++;
+        }
+    }
+    assert(onTarget>0&&onTarget<48);
+    assert(stopped.pro>stopped.easy);
+    console.log('PASS rebounds and saves on target',onTarget,JSON.stringify(stopped));
     // Shots at the bot goal: the professional saves more than the easy level.
     const saves={};
     for(const level of levels){
@@ -191,11 +208,20 @@ function suite(){
     // Easy perceives late: after a sudden change it reacts later than pro.
     const react={};
     for(const level of levels){
-        arena(level,2,{x:200,y:524});play(150,()=>{Object.assign(ball,{x:200,y:524,vx:0,vy:0})});
-        const start=b.x;Object.assign(ball,{x:900,y:524,vx:0,vy:0});
-        let t=-1;play(60,j=>{if(t<0&&b.x>start+8)t=j});react[level]=t<0?99:t;
+        let sum=0;
+        for(let seed=1;seed<=18;seed++){
+            // Same geometry for every level. Vary the phase of the decision cycle.
+            arena(level,seed,{x:360,y:524},()=>{b.x=710});
+            play(25+seed,()=>{b.x=710;Object.assign(ball,{x:360,y:524,vx:0,vy:0})});
+            assert(b.vx<=0);
+            Object.assign(ball,{x:900,y:524,vx:0,vy:0});
+            let t=-1;play(60,j=>{if(t<0&&b.vx>0)t=j});
+            assert(t>=0);
+            sum+=t;
+        }
+        react[level]=Math.round(sum/18*10)/10;
     }
-    assert(react.pro<react.easy,'react '+JSON.stringify(react));
+    assert(react.pro<react.hard&&react.hard<react.normal&&react.normal<react.easy,'react '+JSON.stringify(react));
     console.log('PASS reaction by level',JSON.stringify(react));
 
     // ---- Career: XP, streaks and unlocks ----

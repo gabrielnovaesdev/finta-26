@@ -186,7 +186,7 @@ const Powers = (() => {
     function bounce(value){return state.flight?.type==='elastic' ? .96 : value}
     function arena(b){
         const left=b.x<GAME_WIDTH/2,side=left?'player':'bot',sign=left?1:-1;
-        const d=left?b.x:GAME_WIDTH-b.x,r=b.radius,top=PITCH_GROUND_Y-state.bars[side];
+        const d=left?b.x:GAME_WIDTH-b.x,r=b.radius;
         const wall=state.buffs[side];
         if(wall?.type==='wall'&&state.tick>=wall.start+24&&Math.abs(d-133)<r+10&&b.y+r>PITCH_GROUND_Y-102&&sign*b.vx<0&&d>124){
             contact();
@@ -197,9 +197,15 @@ const Powers = (() => {
                 return;
             }
         }
-        if(d<r&&b.y<top){contact();b.x=left?r:GAME_WIDTH-r;b.vx=sign*Math.abs(b.vx)*bounce(.8)}
+        frameBounce(b,contact);
+    }
+    // AI trajectory forecasts use the same goal frame without mutating credit.
+    function frameBounce(b,onHit){
+        const left=b.x<GAME_WIDTH/2,side=left?'player':'bot',sign=left?1:-1;
+        const d=left?b.x:GAME_WIDTH-b.x,r=b.radius,top=PITCH_GROUND_Y-state.bars[side];
+        if(d<r&&b.y<top){onHit?.();b.x=left?r:GAME_WIDTH-r;b.vx=sign*Math.abs(b.vx)*bounce(.8)}
         if(d<GOAL_WIDTH+r+4&&Math.abs(b.y-top)<r+3){
-            contact();
+            onHit?.();
             if(d>=GOAL_WIDTH&&Math.abs(b.y-top)<r*.85){
                 b.x=left?GOAL_WIDTH+r+4:GAME_WIDTH-GOAL_WIDTH-r-4;b.vx=sign*Math.max(.6,Math.abs(b.vx)*bounce(.75));
             }else{
@@ -293,6 +299,6 @@ const Powers = (() => {
         }
         c.restore()
     }
-    return {state,catalog,reset,tick,contact,shoot,collect,arena,bounce,freeStep,stats,draw};
+    return {state,catalog,reset,tick,contact,shoot,collect,arena,frameBounce,bounce,freeStep,stats,draw};
 })();
 

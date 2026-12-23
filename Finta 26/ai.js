@@ -37,10 +37,7 @@ const BotAI = (() => {
                 b.vx *= .97;
             }
             if (b.y <= b.radius) { b.y = b.radius; b.vy = Math.abs(b.vy) * .8; }
-            if (b.x < b.radius || b.x > GAME_WIDTH - b.radius) {
-                b.x = Math.max(b.radius, Math.min(GAME_WIDTH - b.radius, b.x));
-                b.vx = -b.vx * .8;
-            }
+            Powers.frameBounce(b);
             out.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy });
         }
         return out;
@@ -96,11 +93,18 @@ const BotAI = (() => {
         const err = (botRandom() - .5) * 2 * level.error;
         const plan = { target: center, kick: true, jumpIn: -1, mode: 'hold' };
 
-        const threat = route.findIndex(q => q.x > ownLine - 6 && q.y > bar);
+        const threat = route.findIndex(q => q.x > ownLine && q.y > bar + seen.radius + 2);
         const behind = seen.x > center + 8;
         const opponentOnBall = Math.abs(seen.px - seen.x) < 95 && seen.y > PITCH_GROUND_Y - 120;
 
-        if (behind && seen.x > ownLine - 190 && threat < 0) {
+        if (behind && seen.y > bar && seen.vx < -1 && seen.x > GAME_WIDTH * .55 && threat < 0) {
+            // Back off until the rebound is low. Cross over it near the jump apex.
+            plan.mode = 'evade';
+            plan.kick = false;
+            plan.target = !bot.isGrounded && bot.vy > -4 ? seen.x + 48 : center - 65;
+            const pass = route.findIndex(q => q.x < center + 28);
+            if (pass >= 0 && pass < 30 && route[pass].y > PITCH_GROUND_Y - 65) plan.jumpIn = 0;
+        } else if (behind && seen.x > ownLine - 190 && threat < 0) {
             // Ball between bot and its goal: get goal-side without touching it.
             plan.mode = 'recover';
             plan.kick = false;
@@ -165,7 +169,7 @@ const BotAI = (() => {
         } else bot.facing = -1;
         if (plan.jumpIn === 0 && bot.isGrounded && mind.hop <= 0) {
             // Headers need nerve: lower levels sometimes stay on the ground.
-            if (plan.mode === 'recover' || botRandom() < level.header) jump('bot');
+            if (plan.mode === 'evade' || plan.mode === 'recover' || botRandom() < level.header) jump('bot');
             else mind.hop = 24;
             plan.jumpIn = -1;
         } else if (plan.jumpIn > 0) plan.jumpIn--;

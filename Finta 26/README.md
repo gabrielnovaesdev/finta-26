@@ -19,7 +19,9 @@ O placar final conta chutes que acertaram a bola e itens coletados. A posse é a
 
 O rival tem quatro níveis: Fácil, Normal, Difícil e Profissional. Ele vê a bola com atraso e erro de posição conforme o nível, prevê a trajetória com a mesma física da partida e escolhe entre atacar, defender o gol, bloquear, cabecear ou se reposicionar. O rival só chuta virado para o gol adversário e não lê as teclas do jogador. A lógica fica em `ai.js`.
 
-DEUS é a oitava e última raridade. A coleção Eclipse tem seis peças: olhos, coroa, cabelo, camisa, shorts e chuteiras. Quem usa qualquer peça DEUS projeta no chão um anel de eclipse dourado no lugar da sombra. No chute, a coroa se desmonta em cinco lâminas que orbitam o joelho e voltam depois do contato. Com as seis peças, cada gol escurece o estádio com um eclipse atrás de quem marcou. A raridade é só visual.
+DEUS é a oitava e última raridade, acima de Imortal. A coleção Eclipse Solar segue a prancha em `assets/reference/deus-eclipse-solar.jpg`: halo dourado com sol na frente, cabelo de plasma turquesa com pontas douradas, olhos de eclipse, uniforme preto com emblema solar e costuras de luz, shorts com barra dourada e chuteiras pretas com turquesa. Quem usa qualquer peça DEUS projeta um anel de eclipse no chão. O chute com a coroa tem três fases: na preparação o halo se abre em fitas douradas, no contato dois anéis fecham em volta do tronco e uma explosão de luz sai do pé, e no fim os anéis somem e o halo volta. A bola chutada deixa um rastro turquesa. Nada disso muda a física nem cobre a bola. Com as seis peças, cada gol escurece o estádio com um eclipse.
+
+No vestiário, o botão PROVAR DEUS mostra o conjunto completo e o chute sem salvar. Depois de vencer o PROFISSIONAL, o botão vira VESTIR DEUS e equipa as seis peças com um clique. Salvar, exportar e jogar sempre removem peças bloqueadas. Peças que já estavam num save antigo, criado antes da carreira, continuam liberadas.
 
 ## Carreira
 

@@ -132,6 +132,7 @@ function migrateProfile() {
     localStorage.setItem('finta26.migrated', '1');
 }
 migrateProfile();
+try { Progress.adopt(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')); } catch {}
 
 // Checa se há saves locais
 function checkExistingSave() {
@@ -178,6 +179,8 @@ DOM.btnCreateFirst.addEventListener('click', () => {
 // 7. ABERTURA E CONFIGURAÇÃO DA CABINE DE CUSTOMIZAÇÃO
 function openCreator() {
     fitLook(avatarState);
+    deusTrial = false;
+    refreshDeusButton();
     updateViewSelectorUI();
     activeCategoryIndex = 0;
     DOM.charNameInput.value = avatarState.nome;
@@ -341,6 +344,7 @@ function renderItemsGrid(category) {
 }
 
 function equipItem(categoryId, index) {
+    if (deusTrial) { deusTrial = false; refreshDeusButton(); }
     const focused = DOM.itemsGrid.contains(document.activeElement);
     avatarState[categoryId] = index;
     updateAvatarPreview();
@@ -358,10 +362,11 @@ let previewFrame, previewStart=-1000;
 function animateLook(now){
     const canvas=DOM.charPreview.firstElementChild;
     if(!canvas||!DOM.screenCreator.classList.contains('active'))return;
-    const frame=Math.floor((now-previewStart)*.037);
+    // RAF can report the beginning of the frame that delivered the click.
+    const frame=Math.max(0,Math.floor((now-previewStart)*.037));
     const c=canvas.getContext('2d');
     c.save();c.resetTransform();c.clearRect(0,0,512,512);c.scale(2,2);
-    Kit.paint(c,avatarState,activeView,{frame:frame<17?frame:0,blink:!reducedMotion.matches&&now%3700<100,bob:reducedMotion.matches?0:Math.sin(now*.004)*1.5});
+    Kit.paint(c,shownLook(),activeView,{frame:frame<17?frame:0,blink:!reducedMotion.matches&&now%3700<100,bob:reducedMotion.matches?0:Math.sin(now*.004)*1.5});
     c.restore();
     if(!reducedMotion.matches||frame<17)previewFrame=requestAnimationFrame(animateLook);
 }
@@ -369,13 +374,38 @@ document.getElementById('try-kick').addEventListener('click',()=>{
     activeView='side';updateViewSelectorUI();previewStart=performance.now();
     AudioSynth.playKick();updateAvatarPreview();
 });
+// DEUS fitting: the preview shows the full set, the profile never receives it.
+let deusTrial = false;
+const shownLook = () => deusTrial ? {...avatarState, ...DEUS, hairColor: '#45ffe1'} : avatarState;
+function refreshDeusButton() {
+    const btn = document.getElementById('try-deus');
+    if (!btn) return;
+    const open = Progress.open(7);
+    btn.textContent = open ? 'VESTIR DEUS' : deusTrial ? 'SAIR DA PROVA' : 'PROVAR DEUS';
+    btn.setAttribute('aria-pressed', String(deusTrial));
+    btn.title = open ? 'Equipa as seis peças da coleção Eclipse Solar' : 'Prova sem salvar. Vença o PROFISSIONAL para desbloquear.';
+}
+document.getElementById('try-deus')?.addEventListener('click', () => {
+    if (Progress.open(7)) {
+        deusTrial = false;
+        Object.assign(avatarState, DEUS, {hairColor: '#45ffe1'});
+        AudioSynth.play('save');
+        selectCategory(activeCategoryIndex);
+    } else {
+        deusTrial = !deusTrial;
+        AudioSynth.play(deusTrial ? 'save' : 'back');
+        if (deusTrial) { activeView = 'side'; updateViewSelectorUI(); previewStart = performance.now(); AudioSynth.playKick(); }
+    }
+    refreshDeusButton();
+    updateAvatarPreview();
+});
 function updateAvatarPreview() {
     cancelAnimationFrame(previewFrame);
     previewFrame=requestAnimationFrame(animateLook);
     // Nome do Avatar
     avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
 
-    DOM.charPreview.replaceChildren(Kit.canvas(avatarState, activeView));
+    DOM.charPreview.replaceChildren(Kit.canvas(shownLook(), activeView));
     if (CATEGORIES[activeCategoryIndex].id === 'hair') {
         DOM.itemsGrid.querySelectorAll('canvas').forEach((card,i) => {
             card.replaceWith(Kit.canvas({...avatarState,hair:i+1}, 'front', 'hair', 256));
@@ -488,6 +518,8 @@ DOM.btnSaveCharacter.addEventListener('click', () => {
         avatarState.createdAt = new Date().toISOString().split('T')[0];
     }
     
+    avatarState = Progress.wearable(avatarState);
+    deusTrial = false;
     localStorage.setItem(SAVE_KEY, JSON.stringify(avatarState));
     
     openSaveGallery();
@@ -545,7 +577,7 @@ DOM.btnExportJson.addEventListener('click', () => {
     avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
     avatarState.updatedAt = new Date().toISOString().split('T')[0];
     
-    const jsonStr = JSON.stringify(avatarState, null, 2);
+    const jsonStr = JSON.stringify(Progress.wearable(avatarState), null, 2);
     DOM.jsonTextarea.value = jsonStr;
     
     DOM.modalTitle.innerText = "EXPORTAR DADOS DO AVATAR";
@@ -943,7 +975,7 @@ async function startHeadSoccerGame() {
     document.getElementById('game-player-name').innerText = soccerState.playerName.toUpperCase();
     document.getElementById('game-bot-name').innerText = `${soccerState.botName.toUpperCase()} [${diffLabel}]`;
     
-    soccerState.player.look = {...avatarState};
+    soccerState.player.look = Progress.wearable(avatarState);
     // The PROFISSIONAL rival wears the full DEUS set: the prize is on the pitch.
     if (soccerState.difficulty === 'pro') Object.assign(botSetup, DEUS, {hairColor: '#fff4c4'});
     if (botSetup.clothes === avatarState.clothes) botSetup.clothes = avatarState.clothes === 3 ? 1 : 3;
@@ -1126,6 +1158,7 @@ function showReward(r){
 function resetPositions() {
     ballTrail = [];
     soccerState.ball.angle = 0;
+    soccerState.ball.comet = 0;
     for (const character of [soccerState.player, soccerState.bot]) {
         character.isKicking = false;
         Object.assign(character,{frame:0,kickBuffer:0,jumpBuffer:0,grace:0,hit:false});
@@ -1519,6 +1552,7 @@ function updatePhysics() {
     if(ball.x<GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.player+ball.radius+2)triggerGoal('bot');
     else if(ball.x>GAME_WIDTH-GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.bot+ball.radius+2)triggerGoal('player');
 
+    if (ball.comet > 0) ball.comet--;
     // Record ball trail
     ballTrail.push({ x: ball.x, y: ball.y });
     if (ballTrail.length > 8) ballTrail.shift();
@@ -1607,6 +1641,8 @@ function strike(side,ball){
     ball.vx=char.facing*(9.5+forward*1.3);
     ball.vy=-7.5-lift*1.4;
     Powers.shoot(side,ball);
+    // DEUS crown: the struck ball leaves a turquoise comet trail. Visual only.
+    ball.comet = char.look?.hat === DEUS.hat ? 45 : 0;
     const gap=Math.hypot(foot.x-ball.x,foot.y-ball.y);
     char.impact={frame:char.frame+Math.max(0,Math.min(.75,(gap-15)/11)),ticks:9};
     Powers.state.freeze=3;
@@ -1739,7 +1775,22 @@ function drawSoccerScene() {
     gameCtx.ellipse(ball.x, PITCH_GROUND_Y, 8+10*ball.y/PITCH_GROUND_Y, 4, 0, 0, 7);
     gameCtx.fill();
     gameCtx.restore();
-    if (ballTrail.length > 1 && speed > 5.0) {
+    if (ballTrail.length > 1 && ball.comet > 0) {
+        gameCtx.save();
+        gameCtx.lineCap = 'round';
+        gameCtx.shadowColor = '#45ffe1';
+        gameCtx.shadowBlur = 14;
+        for (let i = 1; i < ballTrail.length; i++) {
+            const ratio = i / ballTrail.length, fade = Math.min(1, ball.comet / 20);
+            gameCtx.strokeStyle = `rgba(69, 255, 225, ${0.75 * ratio * fade})`;
+            gameCtx.lineWidth = ball.radius * 1.6 * ratio;
+            gameCtx.beginPath();
+            gameCtx.moveTo(ballTrail[i - 1].x, ballTrail[i - 1].y);
+            gameCtx.lineTo(ballTrail[i].x, ballTrail[i].y);
+            gameCtx.stroke();
+        }
+        gameCtx.restore();
+    } else if (ballTrail.length > 1 && speed > 5.0) {
         for (let i = 0; i < ballTrail.length; i++) {
             const pos = ballTrail[i];
             const ratio = (i + 1) / ballTrail.length;
@@ -1966,6 +2017,8 @@ function initGameModeTriggers() {
         btnPlayCreator.addEventListener('click', () => {
             // Save state first then start
             avatarState.nome = DOM.charNameInput.value.trim().toUpperCase() || "HERO";
+            avatarState = Progress.wearable(avatarState);
+            deusTrial = false;
             localStorage.setItem(SAVE_KEY, JSON.stringify(avatarState));
             promptDifficulty((selectedDifficulty) => {
                 soccerState.difficulty = selectedDifficulty;

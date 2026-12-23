@@ -42,7 +42,7 @@
         <canvas id="cover" aria-hidden="true"></canvas>
         <div class="cover-brand"><img src="assets/logo/finta.svg" alt=""> FINTA <span>26</span></div>
         <div class="cover-copy">
-            <div class="edition"><i></i> ARENA NOTURNA &nbsp; / &nbsp; 1 × 1</div>
+            <div class="edition"><i></i> ECLIPSE SOLAR &nbsp; / &nbsp; 1 × 1</div>
             <h1>FINTA<br><em>26</em><strong>FUTEBOL ARCADE</strong></h1>
             <div class="start-list">
                 <button id="btn-new-character" class="btn btn-primary">NOVO PERSONAGEM <span>→</span></button>
@@ -50,8 +50,13 @@
                 <button id="btn-continue" class="btn btn-secondary locked"><span id="load-label">CARREGAR SALVO</span> <span>↗</span></button>
             </div>
         </div>
+        <button id="solar-info" aria-haspopup="dialog">☀ &nbsp; COLEÇÃO DEUS &nbsp; ↗</button>
         <div class="guide"><span><kbd>A</kbd><kbd>D</kbd> MOVER</span><span><kbd>W</kbd> PULAR</span><span><kbd>ESPAÇO</kbd> CHUTAR</span></div>
     </section>
+    <dialog id="solar-sheet" aria-label="Coleção DEUS • Eclipse Solar">
+        <img src="assets/reference/deus-eclipse-solar.jpg" alt="Arte conceitual do uniforme Eclipse Solar de frente, de perfil e nas três fases do chute">
+        <form method="dialog"><p></p><button>VOLTAR</button></form>
+    </dialog>
 
     <!-- 3. TELA DE CRIAÇÃO -->
     <section id="screen-creator" class="screen">
@@ -75,6 +80,7 @@
                 <!-- SELETOR DE VISTA DO BONECO (Tri-directional turning!) -->
                 <div class="view-selector-wrapper">
                     <button id="try-kick">CHUTAR</button>
+                    <button id="try-deus" class="deus-button" aria-pressed="false">PROVAR DEUS</button>
                     <div class="view-selector">
                         <button class="btn-view active" data-view="quarter">3/4</button>
                         <button class="btn-view" data-view="front">FRENTE</button>
