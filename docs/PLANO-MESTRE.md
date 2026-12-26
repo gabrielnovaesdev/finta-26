@@ -892,7 +892,7 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Pedido:** movimento de pessoas reais no lugar da animação feita à mão, com acervos livres aprovados antes de baixar.
 
-**Feito na branch `evolucao`:** corrida, saltos, pousos, freada, chutes, mortal e reverência com o acervo da CMU. **Falta:** o pacote de futebol (chutes, comemorações de gol e defesas), que depende de o dono do projeto concluir o download.
+**Feito na branch `evolucao`:** corrida, saltos, pousos, freada, chutes, comemorações, vitória e defesa, com o acervo da CMU e o pacote de futebol de Anderson Rohr. **Continua à mão:** cabeceios, chute no ar, poderes e as outras comemorações.
 
 ---
 

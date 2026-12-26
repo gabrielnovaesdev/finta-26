@@ -1,4 +1,4 @@
-# Reads a BVH file and gives, for every frame, where each joint is and how it is turned. Only numpy.
+# Reads a BVH file (or an .npz of fbx.py) and gives, for every frame, where each joint is and how it is turned. Only numpy.
 import numpy as np
 
 def _rot(axis, deg):
@@ -8,6 +8,10 @@ def _rot(axis, deg):
 
 class Take:
     def __init__(self, path):
+        if path.endswith('.npz'):  # made by fbx.py; the names become the ones of the other library
+            z = np.load(path); names = [str(n) for n in z['names']]; self.dt, self.n, self.names, self.at, self.turn = 1 / float(z['fps']), len(z['P']), names, {}, {}
+            for k, n in enumerate(names): q = {'Spine1': 'Lower', 'Spine4': 'Spine1'}.get(n, n.replace('Thigh', 'UpLeg').replace('Shin', 'Leg').replace('Toe', 'ToeBase')); self.at[q], self.turn[q] = z['P'][:, k].astype(float), z['Q'][:, k].astype(float)
+            return
         names, parent, offset, chans, stack, last = [], [], [], [], [], None
         with open(path, encoding='latin-1') as f: lines = f.read().replace('\r', '').split('\n')
         i = 0

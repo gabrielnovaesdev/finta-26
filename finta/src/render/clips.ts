@@ -1,7 +1,7 @@
 // Every animation as key poses. Sides are "near" (owns the kick, faces the camera) and "far", so one clip serves both directions.
 // Angles in degrees, lengths in model units (1 = sole to skull). Pure data and maths: no scene, no clock.
 // The run, the jumps, the landings and the kicks come from captured movement (captado.ts); the poses written here are the rest, and what those are measured against.
-import { CAPTURED, RUN } from './captado.ts';
+import { CAPTURED, RINGS, RUN } from './captado.ts';
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -26,7 +26,7 @@ const LEGS = new Uint8Array(SIZE); for (const i of legs) LEGS[i] = 1;
 export function mix(b: Body, c: Body, w: number, wLegs = w): Body { for (let i = 0; i < SIZE; i++) b[i] += (c[i] - b[i]) * (LEGS[i] ? wLegs : w); return b; }
 
 export type Mood = 'foco' | 'esforco' | 'susto' | 'raiva' | 'alegria' | 'deboche' | 'tristeza' | 'dor' | 'confianca';
-export interface Clip { id: string; name: string; group: string; time: number; captured?: boolean; loop?: boolean; mood?: Mood; keys: { t: number; b: Body }[]; free?: boolean }
+export interface Clip { id: string; name: string; group: string; time: number; captured?: boolean; from?: number; loop?: boolean; mood?: Mood; keys: { t: number; b: Body }[]; free?: boolean }
 export const CLIPS: Record<string, Clip> = {};
 // A key inherits what it does not say from the key before it.
 function clip(id: string, name: string, group: string, time: number, keys: [number, Part][], o: Partial<Clip> = {}) {
@@ -34,7 +34,7 @@ function clip(id: string, name: string, group: string, time: number, keys: [numb
 }
 const out = new Float64Array(SIZE);
 export function sample(c: Clip, t: number, into: Body = out): Body {
-  const K = c.keys, n = K.length, T = K[n - 1].t; if (c.loop) t = ((t % T) + T) % T; if (n === 1 || t <= K[0].t) { into.set(K[0].b); return into; } if (t >= T) { into.set(K[n - 1].b); return into; }
+  const K = c.keys, n = K.length, T = K[n - 1].t; if (c.loop) t = c.from && t > c.from ? c.from + (t - c.from) % (T - c.from) : ((t % T) + T) % T; if (n === 1 || t <= K[0].t) { into.set(K[0].b); return into; } if (t >= T) { into.set(K[n - 1].b); return into; }
   let i = 1; while (K[i].t < t) i++; const a = K[i - 1], b = K[i], h = b.t - a.t, u = (t - a.t) / h, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = 3 * u2 - 2 * u3, h11 = u3 - u2;
   // Soft tangents: nothing changes speed in one frame.
   const p = i > 1 ? K[i - 2] : c.loop ? { t: K[n - 2].t - T, b: K[n - 2].b } : null, q = i < n - 1 ? K[i + 1] : c.loop ? { t: K[1].t + T, b: K[1].b } : null;
@@ -131,7 +131,7 @@ party('raio', 'Raio', 2, [[0, { drop: .035, lean: -10, hip: -10, chest: -20, rol
 party('peixinho', 'Peixinho na grama', 2.2, [[0, { dive: 80, lift: -.375, lean: -8, head: -48, hip: 0, chest: 0, ...P2([150, 14, 50, 0]), fn: [-.06, .02, 80, 0], ff: [-.09, .10, 88, 0] }], [.28, { ...P2([92, 12, 86, 0]), head: -52, ff: [-.08, .04, 80, 0], fn: [-.10, .13, 90, 0] }], [.56, { ...P2([150, 14, 50, 0]), ff: [-.09, .10, 88, 0], fn: [-.06, .02, 80, 0] }], [.84, { ...P2([92, 12, 86, 0]), ff: [-.08, .04, 80, 0], fn: [-.10, .13, 90, 0] }], [1.12, { ...P2([150, 14, 50, 0]), ff: [-.09, .10, 88, 0], fn: [-.06, .02, 80, 0] }], [1.5, { an: [70, 118, 30, .5], af: [168, 10, 26, 0], head: -44 }], [1.9, { an: [70, 118, 30, .5], af: [150, 30, 30, 0], head: -50 }], [2.2, { ...P2([150, 14, 50, 0]), head: -48 }]]);
 // ---- Captured movement takes the place of the poses above, under the same names and in the same time.
 clip('salto', 'Salto parado', '', 1, [[0, {}]]); clip('salto_correndo', 'Salto correndo', '', 1, [[0, {}]]);
-for (const [id, [times, flat]] of Object.entries(CAPTURED)) { const c = CLIPS[id], keys = times.map((t, i) => ({ t, b: Float64Array.from(flat.slice(i * SIZE, (i + 1) * SIZE)) })); c.captured = true; if (id === 'festa_mortal') c.keys = [...keys, ...c.keys.filter(k => k.t >= 1.2)]; else { c.keys = keys; if (c.group !== 'Chute' && id !== 'chute_poder') c.time = times.at(-1)!; } }
+for (const [id, [times, flat]] of Object.entries(CAPTURED)) { const c = CLIPS[id], keys = times.map((t, i) => ({ t, b: Float64Array.from(flat.slice(i * SIZE, (i + 1) * SIZE)) })); c.captured = true; if (RINGS[id]) c.from = RINGS[id]; if (id === 'festa_mortal') c.keys = [...keys, ...c.keys.filter(k => k.t >= 1.2)]; else { c.keys = keys; if (c.group !== 'Chute' && id !== 'chute_poder') c.time = times.at(-1)!; } }
 export const PARTIES = Object.values(CLIPS).filter(c => c.group === 'Comemoração').map(c => ({ id: c.id.slice(6), name: c.name }));
 // The chosen celebration is one of these, so it counts as one animation of the base list.
 export const BASE_CLIPS = [...Object.values(CLIPS).filter(c => c.group && c.group !== 'Comemoração').map(c => c.id), 'festa_escolhida'];

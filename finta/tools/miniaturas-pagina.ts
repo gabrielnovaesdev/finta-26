@@ -37,7 +37,8 @@ export async function sheet(id: string, cell: number, cols: number): Promise<str
     if (id === 'ball') { trim(await snap({ cut: true, cx: 0, cy: 1, height: .7, acts: [], ball: { n, x: 0, y: 1, r: .29 } }, 320, 320), c, x, y, cell, false); continue; }
     if (rival) { trim(await snap({ cut: true, cx: -.01, cy: 1.06, height: .66, acts: [{ side: 'bot', look: { ...r!.look, num: 0 } as unknown as Look, x: 0, turn: .55 }] }, 512, 512), c, x, y, cell, true); continue; }
     const v = SEEN[id], look = { ...BASE, ...v.look, [id]: n } as unknown as Look, pose = id === 'party' ? 'festa_' + partyOf(look) : id === 'entry' ? entryOf(look) : v.act;
-    trim(await snap({ cut: true, cx: v.cx ?? 0, cy: v.cy!, height: v.height!, acts: [{ side: 'player', look, x: 0, yaw: 0, turn: v.turn, act: pose, at: pose ? .9 : undefined }] }, 384, 384, id === 'hat' ? new RegExp('^(?!rosto|olho|cilios|dentes|braco|coxa|camisa|gola|short|meia|chuteira|sola|cadarco|cabelo)') : v.only), c, x, y, cell, TIGHT.includes(id));
+    const shot: Shot = { cut: true, cx: v.cx ?? 0, cy: v.cy!, height: v.height!, acts: [{ side: 'player', look, x: 0, yaw: 0, turn: v.turn, act: pose, at: pose ? ({ festa_mortal: .34, festa_reverencia: 1 } as Record<string, number>)[pose] ?? .9 : undefined }] }; if (id === 'party') for (let k = 0; k < 14; k++) await snap(shot, 64, 64); // the feet need a few steps to leave the pose before
+    trim(await snap(shot, 384, 384, id === 'hat' ? new RegExp('^(?!rosto|olho|cilios|dentes|braco|coxa|camisa|gola|short|meia|chuteira|sola|cadarco|cabelo)') : v.only), c, x, y, cell, TIGHT.includes(id));
   }
   return e.toDataURL('image/webp', .84);
 }

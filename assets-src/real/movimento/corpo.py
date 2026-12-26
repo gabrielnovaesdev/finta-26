@@ -27,6 +27,8 @@ class Body:
         self.leg = np.mean([np.linalg.norm(self.p['thigh' + s][r] - self.p['shin' + s][r]) + np.linalg.norm(self.p['shin' + s][r] - self.p['foot' + s][r]) for s in 'LR']); self.s = LEG / self.leg
         lo = {s: self.p['foot' + s][1:, 1] for s in 'LR'}; self.flat = float(np.mean([np.percentile(v, 6) for v in lo.values()])); self.pitch = {}
         for s in 'LR': d = unit(self.p['toe' + s] - self.p['foot' + s])[1:]; e = np.degrees(np.arcsin(d[:, 1])); self.pitch[s] = float(np.median(e[lo[s] < np.percentile(lo[s], 12)]))
+        if path.endswith('.npz'):  # these takes know where the ground is
+            self.flat = float(np.mean([self.p['foot' + s][r, 1] for s in 'LR'])); self.pitch = {s: float(np.degrees(np.arcsin(unit(self.p['toe' + s] - self.p['foot' + s])[r, 1]))) for s in 'LR'}
         self.sock = (self.p['thighL'] + self.p['thighR']) / 2
 
     def go(self, a, b, face, root, near='R', dive=None, smooth=1.2, high=0, twist=60):
@@ -48,10 +50,10 @@ class Body:
             k = sg[s]; u = np.einsum('nji,nj->ni', qc, unit(P['fore' + s] - P['arm' + s])); f = np.einsum('nji,nj->ni', qc, unit(P['hand' + s] - P['fore' + s]))
             out = np.arcsin(np.clip(k * u[:, 0], -.985, .985)); sw = np.unwrap(np.arctan2(u[:, 2], -u[:, 1])); sw -= 2 * np.pi * np.round((np.median(sw) - .9) / (2 * np.pi)); fl = np.arctan2(f[:, 2], -f[:, 1]) - sw; fl = np.radians(np.clip((np.degrees(fl) + 90) % 360 - 90, 4, 150)); tk = np.arcsin(np.clip(k * f[:, 0], -.985, .985))
             c[A + '0'], c[A + '1'], c[A + '2'], c[A + '3'] = np.degrees(sw), np.degrees(fl), np.degrees(out), np.maximum(-.2, out * .35 - fl * .12) - tk
-            an = P['foot' + s]; e = np.degrees(np.arcsin(np.clip(unit(P['toe' + s] - an)[:, 1], -1, 1))); c[F + '0'], c[F + '1'], c[F + '2'], c[F + '3'] = an[:, 2] - ANK_Z, an[:, 1] - ANK, self.pitch[s] - e, k * an[:, 0] - HIP
+            an = P['foot' + s]; d = unit(P['toe' + s] - an); e = np.degrees(np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2]) * np.where(d[:, 2] < 0, -1, 1))); e = np.where(e > 90, e - 360, e); c[F + '0'], c[F + '1'], c[F + '2'], c[F + '3'] = an[:, 2] - ANK_Z, an[:, 1] - ANK, self.pitch[s] - e, k * an[:, 0] - HIP
             line = unit(an - P['thigh' + s]); b_ = P['shin' + s] - P['thigh' + s]; b_ = b_ - (b_ * line).sum(1, keepdims=True) * line; w = np.linalg.norm(b_, axis=1); side = np.cross(b_, line); ly = np.where(np.abs(line[:, 1]) < .3, -.3, line[:, 1]); op = side - line * (side[:, 1] / ly)[:, None]
             ang = np.degrees(np.arctan2(-op[:, 2], op[:, 0])) * k - 7; good = (w > .03) & (np.abs(ang) < 80) & (np.abs(line[:, 1]) > .3); c[K] = np.clip(np.interp(i, i[good], ang[good]) if good.any() else 0 * ang, -22, 40)
-        return {k: soft(v, smooth) for k, v in c.items()}, P
+        return {k: soft(v, smooth * .00833 / self.dt) for k, v in c.items()}, P
 
 def strikes(B, s, a=1, b=None):
     """Frames where the foot of side s meets the ground and leaves it."""
