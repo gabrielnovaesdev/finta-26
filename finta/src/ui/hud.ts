@@ -53,7 +53,7 @@ export class Hud {
   replay(on: boolean) { this.el.classList.toggle('reprise', on); this.reel?.remove(); this.reel = null; if (on) { this.banner?.remove(); this.banner = null; this.reel = h('button.tarja', { on: () => this.game.stopReplay() }, h('b', null, 'REPLAY'), h('span', null, input.lastDevice === 'touch' ? 'Toque para pular' : 'Chute para pular')); this.el.append(this.reel); } }
   frame() {
     const { m } = this.game, P = m.powers;
-    for (const s of SIDES) { const v = String(m.score[s]); if (this.score[s].textContent !== v) this.score[s].textContent = v; }
+    for (const s of SIDES) { const v = String(m.score[s]); if (this.score[s].textContent !== v) { this.score[s].textContent = v; if (!store.data.settings.still) this.score[s].animate([{ transform: 'translateY(-46px) rotate(-9deg)' }, { transform: 'rotate(15deg)', offset: .22 }, { transform: 'rotate(-10deg)', offset: .45 }, { transform: 'rotate(5deg)', offset: .68 }, { transform: 'rotate(-2deg)', offset: .86 }, { transform: 'none' }], { duration: 950, easing: 'ease-out' }); } } // a new plate drops on the nail and swings
     const t = String(m.timer); if (this.clock.textContent !== t) { this.clock.textContent = t; this.clock.classList.toggle('fim', m.timer <= 5); }
     for (const s of SIDES) {
       const b = P.buffs[s], box = this.power[s], id = b?.type ?? ''; if (id !== this.shown[s]) { this.shown[s] = id; box.hidden = !b; if (b) { box.style.setProperty('--cor', SIDE_COLOR[s]); clear(box, icon(POWERS[b.type].icon, 24), h('span', null, POWERS[b.type].name), h('i')); } }

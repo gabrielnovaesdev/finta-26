@@ -48,9 +48,11 @@ export function solve(m: Motion): Pose {
   }
   // The hips step towards a foot that would be out of reach.
   const socket = (side: Side) => V(sg(side) * REST.hip.x, REST.hip.y - REST.hips.y, REST.hip.z).applyQuaternion(qh).add(hips);
+  // First the knee gives way a little: a straight leg would drag the whole body after the foot.
+  for (const side of SIDES) { if (w && side === near) continue; const h = socket(side), a = target[side], far0 = Math.hypot(a.x - h.x, a.z - h.z), low = h.y - a.y - Math.sqrt(Math.max(0, LEG * LEG - far0 * far0)); if (low > 0) hips.y -= Math.min(.035, low) * (1 - smooth(.012, .15, m.feet[side].up)); }
   for (const side of w ? [far, near] : SIDES) {
-    // Only a foot that bears weight, or the kick, pulls the body. It pulls straight towards itself, so the body never lurches.
-    const pull = w && side === near ? w : 1 - smooth(.012, .15, m.feet[side].up), h = socket(side), a = target[side], dy = h.y - a.y, dx = a.x - h.x, dz = a.z - h.z, far0 = Math.hypot(dx, dz), span = Math.sqrt(Math.max(0, LEG * LEG - dy * dy));
+    // Only a foot that bears weight, or the kick, pulls the body. It pulls straight towards itself, so the body never lurches. Once the ball is gone, the kick lets go of the hips little by little.
+    const pull = w && side === near ? w * (1 - .5 * smooth(9, 13, m.frame)) : 1 - smooth(.012, .15, m.feet[side].up), h = socket(side), a = target[side], dy = h.y - a.y, dx = a.x - h.x, dz = a.z - h.z, far0 = Math.hypot(dx, dz), span = Math.sqrt(Math.max(0, LEG * LEG - dy * dy));
     if (far0 > span) { const k = pull * (1 - span / far0); hips.x += dx * k; hips.z += dz * k; }
     const d = socket(side).distanceTo(a); if (d > LEG + .0005) hips.y -= Math.min(.09, d - LEG) * .9 * pull;
   }

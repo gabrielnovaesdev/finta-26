@@ -1,6 +1,6 @@
 // Ink and paint. Three values per material, a cold shadow, a rim from the floodlights and a contour of constant width.
 import { BackSide, Color, DoubleSide, MeshBasicNodeMaterial, Texture, Vector3 } from 'three/webgpu';
-import { attribute, cameraPosition, color, dot, float, fwidth, mix, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pow, saturate, sin, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, color, dot, float, fwidth, min, mix, modelWorldMatrixInverse, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pow, saturate, sin, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { finish } from './acabamento';
 import type { Finishes } from '../data/acabamentos.ts';
 
@@ -20,13 +20,16 @@ export interface Paint {
   shade?: string; hot?: number;          // shadow tint and strength of the third value
   gloss?: 'cloth' | 'skin' | 'hair' | 'boot' | 'metal';
   tip?: string; ink?: string; line?: number; sway?: ReturnType<typeof uniform>; emit?: number; twoSided?: boolean; bulk?: ReturnType<typeof uniform>;
+  over?: number; // loose cloth that stays in front of what is under it: it comes this much towards the camera, so the outline does not change
 }
+const front = (p: any, o: Paint): any => o.over ? p.add(normalize((modelWorldMatrixInverse as any).mul(vec4(cameraPosition, 1)).xyz.sub(p)).mul(mask.g).mul(o.over)) : p;
 const mask: any = attribute('color', 'vec4'); // r occlusion, g tip or loose cloth, b contour
 
 export function paint(o: Paint) {
   const m = new MeshBasicNodeMaterial(), N: any = normalize(normalWorld), Vw: any = normalize(cameraPosition.sub(positionWorld));
   const base: any = uniform(new Color(o.base ?? '#ffffff'));
   let tone: any = o.map ? texture(o.map).rgb.mul(base) : base, shine: any = vec3(0);
+  if ((o.gloss ?? 'cloth') === 'cloth') tone = min(tone, vec3(.86)); // white cloth is not a lamp
   if (o.decal) { const d: any = texture(o.decal); tone = mix(tone, d.rgb, d.a); }
   if (o.tip) tone = mix(tone, color(o.tip), smoothstep(.30, .92, mask.g));
   const gloss = o.gloss ?? 'cloth';
@@ -65,7 +68,7 @@ export function paint(o: Paint) {
   if (o.glow) out = out.add(texture(o.glow).rgb.mul(1.9));
   if (o.emit) out = out.add(tone.mul(o.emit));
   m.colorNode = vec4(out, 1);
-  let p: any = positionLocal; if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any)); if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6))); if (o.bulk || o.sway) m.positionNode = p;
+  let p: any = positionLocal; if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any)); if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6))); if (o.bulk || o.sway) m.positionNode = front(p, o);
   if (o.twoSided) m.side = DoubleSide;
   return Object.assign(m, { base });
 }
@@ -75,7 +78,7 @@ export function contour(o: Paint) {
   let p: any = positionLocal.add(normalize(normalLocal).mul(light.line.mul(o.line ?? 1)).mul(mask.b));
   if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any));
   if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6)));
-  m.positionNode = p;
+  m.positionNode = front(p, o);
   return m;
 }
 // The line takes the colour of what it surrounds, dark and rich. Dark cloth would vanish on a night pitch: its line turns steel blue.

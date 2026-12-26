@@ -21,7 +21,8 @@ export const KEYS: Record<string, string[]> = {
   left2: ['Numpad4'], right2: ['Numpad6'], jump2: ['Numpad8'], kick2: ['Numpad0', 'NumpadEnter'], pause: ['Escape', 'KeyP'],
 };
 export const fresh = (): Save => ({
-  v: 2, look: { ...BASE }, name: 'HERO', number: 10, crest: '', made: false, outfits: [], owned: [], xp: 0, coins: 0, matches: 0, wins: 0, streak: 0, best: 0, proWins: 0, picks: 0,
+  v: 2, look: { ...BASE, clothes: 42, shorts: 28, socks: 15, shoes: 2, body: 0, hairColor: '#3b2314' }, // the kit of the club painted on the wall
+  name: 'HERO', number: 10, crest: '', made: false, outfits: [], owned: [], xp: 0, coins: 0, matches: 0, wins: 0, streak: 0, best: 0, proWins: 0, picks: 0,
   stars: {}, powers: [], night: 0, cup: null, titles: { easy: 0, normal: 0, hard: 0, pro: 0 }, trained: false, count: {}, feats: {}, album: [], pages: [], skill: {}, league: null,
   daily: { day: 0, done: 0, week: 0 }, seen: [], habits: [], arenas: [],
   settings: { volume: .8, crowd: .6, music: .5, voice: true, muted: false, quality: 'auto', shake: true, still: false, zoom: true, vision: 'normal', text: 1, speed: 1, lang: 'pt', rumble: true, classic: false, replay: true, auto: '', keys: structuredClone(KEYS), level: 'normal' },

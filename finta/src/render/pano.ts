@@ -81,18 +81,19 @@ export function shirt(look: Look, old?: Sheets) {
   const map = sheet(S, S, c => {
     c.fillStyle = main; c.fillRect(0, 0, S, S); if (!g) pattern(c, pat, main, trim, third);
     if (!g && ['liso', 'pala', 'listras', 'xadrez', 'faixa', 'meio'].includes(spec.pat)) for (const x of [S * .25, S * .75]) { // side panels with piping
+      c.fillStyle = main; c.beginPath(); c.ellipse(x, torso(.715), 104, torso(.60) - torso(.715), 0, 0, 7); c.fill(); // under the arm the cloth is plain: the seam with the sleeve does not cut a stripe
       c.fillStyle = tintOf(main, -.12); c.beginPath(); c.moveTo(x - 20, torso(.70)); c.quadraticCurveTo(x - 8, torso(.6), x - 40, torso(.42)); c.lineTo(x + 40, torso(.42)); c.quadraticCurveTo(x + 8, torso(.6), x + 20, torso(.70)); c.fill();
-      c.strokeStyle = trim; c.lineWidth = 7; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + 20 * k, torso(.70)); c.quadraticCurveTo(x + 8 * k, torso(.6), x + 40 * k, torso(.42)); c.stroke(); }
+      c.strokeStyle = trim; c.lineWidth = 7; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + 13 * k, torso(.60)); c.quadraticCurveTo(x + 12 * k, torso(.54), x + 40 * k, torso(.42)); c.stroke(); }
     }
     c.fillStyle = trim; if (spec.cut !== 'regata') c.fillRect(0, sleeveY(1), S, sleeveY(.86) - sleeveY(1)); if (!g) { c.fillStyle = tintOf(main, -.16); c.fillRect(0, torso(.4475), S, 5); }
     const ink = lum(main) > .62 ? '#0c142e' : '#ffffff', rim = lum(trim) - lum(main) > .25 && ink === '#ffffff' || Math.abs(lum(trim) - lum(main)) < .18 ? (ink === '#ffffff' ? '#0c142e' : '#ffffff') : trim;
-    const text = (s: string, x: number, y: number, size: number, wide = 999) => squash(c, x, y, () => { c.font = `800 ${size}px "Barlow Condensed", Impact, sans-serif`; const w = c.measureText(s).width; if (w > wide) c.scale(wide / w, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .15; c.strokeStyle = rim; c.strokeText(s, 0, 0); c.fillStyle = ink; c.fillText(s, 0, 0); });
+    const text = (s: string, x: number, y: number, size: number, wide = 999) => squash(c, x, y, () => { c.font = `${size}px "Fominha Letreiro", Impact, sans-serif`; const w = c.measureText(s).width; if (w > wide) c.scale(wide / w, 1); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * .15; c.strokeStyle = rim; c.strokeText(s, 0, 0); c.fillStyle = ink; c.fillText(s, 0, 0); });
     if (g) { // obsidian: panels, metal yoke and hem, the star on the chest and a small one on each sleeve
       for (const mid of [FRONT, 0, S]) { c.fillStyle = g.deep; c.beginPath(); c.moveTo(mid - 210, torso(.722)); c.lineTo(mid - 150, torso(.585)); c.lineTo(mid - 178, torso(.43)); c.lineTo(mid + 178, torso(.43)); c.lineTo(mid + 150, torso(.585)); c.lineTo(mid + 210, torso(.722)); c.fill(); }
       c.fillStyle = g.metal; c.fillRect(0, torso(.4565), S, 26);
       for (const k of [-1, 1]) { c.beginPath(); c.moveTo(FRONT + k * 66, torso(.748)); c.lineTo(FRONT + k * 246, torso(.668)); c.lineTo(FRONT + k * 246, torso(.654)); c.lineTo(FRONT + k * 78, torso(.728)); c.fill(); }
       squash(c, FRONT, torso(.655), () => mark(c, 0, 0, 46, g.metal, g.core)); for (const x of [512, 0, 1024]) squash(c, x, sleeveY(.45), () => mark(c, 0, 0, 21, g.metal, g.core));
-      godLines(c, g.light, 11); for (const x of [0, S]) { squash(c, x, torso(.70), () => mark(c, 0, 0, 34, g.metal, g.core)); c.font = '800 200px "Barlow Condensed"'; squash(c, x, torso(.585), () => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 220px "Barlow Condensed", Impact, sans-serif'; c.fillStyle = g.metal; c.fillText(num, 0, 0); }); }
+      godLines(c, g.light, 11); for (const x of [0, S]) { squash(c, x, torso(.70), () => mark(c, 0, 0, 34, g.metal, g.core)); c.font = '200px "Fominha Letreiro"'; squash(c, x, torso(.585), () => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '220px "Fominha Letreiro", Impact, sans-serif'; c.fillStyle = g.metal; c.fillText(num, 0, 0); }); }
       return;
     }
     if (spec.pat !== 'campeao') text(num, FRONT, torso(.605), spec.cut === 'polo' ? 130 : 150); else text(num, FRONT, torso(.655), 120);
@@ -123,7 +124,7 @@ export function shorts(look: Look, old?: Sheets) {
     if (g) { c.fillStyle = base; c.fillRect(0, 0, 512, 512); for (const x of [128, 384]) { c.fillStyle = g.deep; c.fillRect(x - 26, 0, 52, 512); } c.fillStyle = g.metal; c.fillRect(0, y(.347), 512, 22); (spec.god === 'lua' ? moon : sun)(c, 318, y(.385), 15, g.metal, g.core); c.fillStyle = g.light; for (const x of [128, 384]) { c.fillRect(x - 27, 0, 5, y(.349)); c.fillRect(x + 22, 0, 5, y(.349)); } }
     else { draw(c, base, seam); c.fillStyle = tintOf(base, -.2); c.fillRect(0, y(.3445), 512, 5); }
     c.strokeStyle = tintOf(base, -.28); c.lineWidth = 5; c.beginPath(); c.moveTo(256, 0); c.lineTo(256, y(.42)); c.stroke();
-    if (!g) { c.save(); c.translate(322, y(.372)); c.font = '800 44px "Barlow Condensed", Impact, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = lum(base) > .5 ? '#ffffff' : '#0c142e'; c.strokeText(String(look.num ?? 10), 0, 0); c.fillStyle = lum(base) > .5 ? '#0c142e' : '#ffffff'; c.fillText(String(look.num ?? 10), 0, 0); c.restore(); }
+    if (!g) { c.save(); c.translate(322, y(.372)); c.font = '44px "Fominha Letreiro", Impact, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = lum(base) > .5 ? '#ffffff' : '#0c142e'; c.strokeText(String(look.num ?? 10), 0, 0); c.fillStyle = lum(base) > .5 ? '#0c142e' : '#ffffff'; c.fillText(String(look.num ?? 10), 0, 0); c.restore(); }
   }, old?.map);
   const glow = sheet(512, 512, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); if (g) { c.fillStyle = g.dim; for (const x of [128, 384]) { c.fillRect(x - 27, 0, 5, y(.349)); c.fillRect(x + 22, 0, 5, y(.349)); } } else if (spec.glow) draw(c, '#000000', hex(seam, -.62)); }, old?.glow);
   return { map, glow, base, lit: !!g || !!spec.glow && !fin?.trim, fin, zones: fin ? zones(map, base, seam, true, old?.zones) : old?.zones };

@@ -864,6 +864,12 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Situação:** feita na branch `evolucao`. Entraram a pintura nova dos personagens, 18 acabamentos animados, luz de corpo nas peças mais raras, vitrine dos menus com piso espelhado, 375 miniaturas tiradas pelo próprio jogo, menu, carreira, modos, vestiário, ajustes, fim de jogo e placar refeitos, cartão de confronto e tela de carregamento. Medido em 1080p, qualidade alta, neste computador: 4 ms nos menus e 5 a 7 ms na partida (meta 8,3). Primeiro carregamento 7,6 MB (meta 8). Falta olhar em celular de verdade e em computador fraco. As regras estão em `DECISOES.md`.
 
+### Etapa 13. Identidade própria e cabeceio
+
+**Pedido:** auditoria jogando muitas vezes, nome autêntico, menu que não pareça feito por IA, acabamento, física sem atravessar nada e um botão de cabecear com animação e conquistas.
+
+**Feito:** nome Fominha, letra própria, menu no muro de campinho, cartazes, placar de placas, carregamento, ícones, capa e trailer novos; cabeceio em pé, no ar e de peixinho com treino, cinco desafios, seis conquistas, metas e prêmios; corpos sólidos; 15 peças novas, com o uniforme do clube do muro para quem começa; boina refeita. Detalhes e medidas em `docs/DECISOES.md`.
+
 ---
 
 ## 10. Metas de desempenho e qualidade

@@ -152,7 +152,7 @@ export class Arena {
   // The boards around the pitch: lights in a stadium, or a wall painted by hand.
   boards(list: [string, string][], o: { back?: string; painted?: boolean; top?: string } = {}) {
     const el = Object.assign(document.createElement('canvas'), { width: 2048, height: 96 }), c = el.getContext('2d')!, back = o.back ?? '#0a1326'; c.fillStyle = back; c.fillRect(0, 0, 2048, 96); if (o.painted) for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? '#ffffff08' : '#00000016'; c.fillRect(rnd(0, 2048), rnd(0, 96), rnd(6, 60), rnd(2, 9)); }
-    c.font = '800 58px "Barlow Condensed", Impact, sans-serif'; c.textBaseline = 'middle'; let w = 0; for (const [s] of list) w += c.measureText(T(s)).width + 72; const k = 2048 / w * Math.round(w * Math.max(1, Math.round(2048 / w)) / 2048 || 1); let x = 26;
+    c.font = '58px "Fominha Letreiro", Impact, sans-serif'; c.textBaseline = 'middle'; let w = 0; for (const [s] of list) w += c.measureText(T(s)).width + 72; const k = 2048 / w * Math.round(w * Math.max(1, Math.round(2048 / w)) / 2048 || 1); let x = 26;
     for (let turn = 0; x < 2048 - 60 && turn < 12; turn++) { const [s, col] = list[turn % list.length], wide = c.measureText(T(s)).width; if (x + wide > 2040) break; c.fillStyle = col; c.fillText(T(s), x, 52); x += wide + 46; c.fillStyle = '#ffffff22'; c.fillRect(x - 28, 26, 7, 46); x += 26; } void k;
     const t = new CanvasTexture(el); t.wrapS = RepeatWrapping; t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
     const scroll: any = vec2(uv().x.mul(26 * 96 / (.62 * 2048)).add(o.painted ? 0 : time.mul(.012)), uv().y), dots: any = o.painted ? float(1.35) : smoothstep(.1, .45, length(fract(uv().mul(vec2(26 / .62 * 22, 22))).sub(.5)).oneMinus()).mul(.35).add(.65);

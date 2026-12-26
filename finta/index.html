@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-    <title>Finta 26 | Futebol arcade</title>
-    <meta name="description" content="Futebol de 1 contra 1 no navegador. Crie seu craque, vença 24 rivais e chegue ao Eclipse.">
-    <meta name="theme-color" content="#04071a">
-    <link rel="preload" href="fontes/barlow-condensed-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <title>Fominha | Futebol de um contra um</title>
+    <meta name="description" content="Um contra um. Ninguém passa a bola. Crie seu craque, vença 24 rivais e chegue ao Eclipse.">
+    <meta name="theme-color" content="#1f4fb4">
+    <link rel="preload" href="fontes/fominha-letreiro.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="img/finta.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="img/icone-apple.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Finta 26">
-    <meta property="og:description" content="Futebol de um contra um no navegador. 24 rivais, 11 arenas e 20 poderes.">
+    <meta property="og:title" content="Fominha">
+    <meta property="og:description" content="Um contra um. Ninguém passa a bola. 24 rivais, 11 arenas e 20 poderes.">
     <meta property="og:url" content="https://gabrielnovaesdev.github.io/finta-26/">
     <meta property="og:image" content="https://gabrielnovaesdev.github.io/finta-26/capa.jpg">
     <meta property="og:image:width" content="1200">
@@ -24,27 +24,24 @@
   <body>
     <div id="palco"></div>
     <div id="ui"></div>
-    <div id="carga" role="progressbar" aria-label="Finta 26" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="carga" role="progressbar" aria-label="Fominha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <style>
-        @font-face{font-family:Finta;font-style:italic;font-weight:800;font-display:block;src:url(fontes/barlow-condensed-800-italic.woff2) format('woff2')}
-        #carga{--p:0;position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse 70% 80% at 50% 46%,#1a34c0 0,#0a1452 46%,#04071a 100%);color:#fff;transition:clip-path .62s cubic-bezier(.7,0,.2,1);clip-path:polygon(0 0,130% 0,100% 100%,0 100%)}
-        #carga.pronta{clip-path:polygon(130% 0,130% 0,100% 100%,100% 100%)}
-        #carga .grade{position:absolute;inset:-20%;background:repeating-linear-gradient(100deg,#ffffff0a 0 2px,transparent 2px 120px);animation:cdesce 9s linear infinite}
-        #carga .cnome{position:relative;font:italic 800 clamp(74px,17vw,230px)/.8 Finta,'Arial Narrow',Impact,sans-serif;letter-spacing:-.01em;color:#ffffff1f;-webkit-text-stroke:1.5px #ffffff52;white-space:nowrap;user-select:none}
-        #carga .cnome b{position:absolute;inset:-.1em -.1em;padding:.1em;font-weight:inherit;color:#fff;-webkit-text-stroke:0;clip-path:polygon(0 0,calc(var(--p)*1.1% + .16em) 0,calc(var(--p)*1.1%) 100%,0 100%);transition:clip-path .35s ease-out}
-        #carga .cpista{position:relative;width:min(560px,68vw);height:5px;margin-top:clamp(34px,7vh,64px);border-radius:3px;background:#ffffff24}
-        #carga .cpista i{position:absolute;inset:0;border-radius:3px;background:#ccfa39;transform-origin:0 50%;transform:scaleX(calc(var(--p)/100));transition:transform .35s ease-out}
-        #carga .cleva{position:absolute;inset:0;transform:translateX(calc(var(--p)*1%));transition:transform .35s ease-out}
-        #carga .cbola{position:absolute;left:-23px;bottom:3px;width:46px;height:46px}
-        #carga .cbola svg{display:block;width:100%;height:100%;animation:crola 1s linear infinite}
-        @keyframes crola{to{transform:rotate(360deg)}}@keyframes cdesce{to{transform:translateX(121px)}}
+        @font-face{font-family:Letreiro;font-display:block;src:url(fontes/fominha-letreiro.woff2) format('woff2')}
+        /* A wall being painted: the name fills with red as things arrive, and the ball rolls along the skirting. */
+        #carga{--p:0;--chao:66%;position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(#e6e8dd 0 calc(var(--chao) - 26px),transparent 0),linear-gradient(#cf1a2e 0 0) 0 var(--chao)/100% 10px no-repeat,linear-gradient(#e6e8dd 0 var(--chao),#1f4fb4 calc(var(--chao) + 22px) 100%);transition:translate .62s cubic-bezier(.7,0,.2,1)}
+        #carga.pronta{translate:-104% 0}
+        #carga::after{content:'';position:absolute;top:0;bottom:0;right:-3vw;width:6vw;background:#ffc61a;clip-path:polygon(0 0,70% 0,100% 9%,62% 19%,94% 33%,68% 47%,100% 61%,60% 74%,92% 88%,74% 100%,0 100%);opacity:0}#carga.pronta::after{opacity:1}
+        #carga .cnome{position:absolute;left:0;right:0;bottom:calc(100% - var(--chao) + 5vh);display:grid;justify-items:center}
+        #carga .cnome span{position:relative;font:400 min(24vw,52vh)/.74 Letreiro,'Arial Narrow',Impact,sans-serif;letter-spacing:-.022em;color:#16161e14;-webkit-text-stroke:2px #16161e40;white-space:nowrap}
+        #carga .cnome b{position:absolute;inset:-.1em -.12em;padding:.1em .12em;font-weight:400;color:#d8142c;-webkit-text-stroke:0;text-shadow:.012em .010em 0 #1d2f8a,.024em .020em 0 #1d2f8a,.036em .030em 0 #1d2f8a,.048em .040em 0 #1d2f8a;clip-path:polygon(0 0,calc(var(--p)*1.04% + .10em) 0,calc(var(--p)*1.04% - .02em) 22%,calc(var(--p)*1.04% + .12em) 41%,calc(var(--p)*1.04%) 63%,calc(var(--p)*1.04% + .09em) 82%,calc(var(--p)*1.04% - .03em) 100%,0 100%);transition:clip-path .35s ease-out}
+        #carga .cleva{position:absolute;left:0;right:46px;top:calc(var(--chao) - 46px);transform:translateX(calc(var(--p)*1%));transition:transform .35s ease-out}
+        #carga .cbola{width:46px;height:46px}#carga .cbola svg{display:block;width:100%;height:100%;transform:rotate(calc(var(--p)*22deg));transition:transform .35s ease-out}
         @media (prefers-reduced-motion:reduce){#carga,#carga *{animation:none!important;transition:none!important}}
       </style>
-      <div class="grade"></div>
-      <div class="cnome" aria-hidden="true">FINTA 26<b>FINTA 26</b></div>
-      <div class="cpista"><i></i><div class="cleva"><div class="cbola"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" fill="#fff" stroke="#0a1033" stroke-width="4"/><path d="M0-9 8.6-2.8 5.3 7.3H-5.3L-8.6-2.8ZM0-9V-19M8.6-2.8 18-6M5.3 7.3 11 15.4M-5.3 7.3-11 15.4M-8.6-2.8-18-6" fill="#0a1033" stroke="#0a1033" stroke-width="2.6" stroke-linejoin="round"/></svg></div></div></div>
+      <div class="cnome" aria-hidden="true"><span>Fominha<b>Fominha</b></span></div>
+      <div class="cleva"><div class="cbola"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" fill="#fff" stroke="#16161e" stroke-width="3.4"/><path d="M0-9 8.6-2.8 5.3 7.3H-5.3L-8.6-2.8ZM0-9V-19M8.6-2.8 18-6M5.3 7.3 11 15.4M-5.3 7.3-11 15.4M-8.6-2.8-18-6" fill="#16161e" stroke="#16161e" stroke-width="2.6" stroke-linejoin="round"/></svg></div></div>
     </div>
-    <noscript>O Finta 26 precisa de JavaScript para rodar.</noscript>
+    <noscript>O Fominha precisa de JavaScript para rodar.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

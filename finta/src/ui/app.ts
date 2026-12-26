@@ -32,6 +32,7 @@ import { sound } from '../audio/sound.ts';
 import { narrator } from '../audio/voz.ts';
 import type { Quality, Shot, Stage } from '../render/stage.ts';
 import { closetScreen } from './closet.ts';
+import { LEMA, NOME } from '../data/nome.ts';
 import { titles } from '../meta/closet.ts';
 import { placed, places } from '../meta/lugar.ts';
 
@@ -40,6 +41,9 @@ const root = document.getElementById('ui')!;
 export const qualityNow = (): Quality => { const s = store.data.settings; return s.quality !== 'auto' ? s.quality : s.auto || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high'); };
 // Choices that change the whole page at once.
 export function reading() { const s = store.data.settings; document.body.classList.toggle('calmo', s.still); document.documentElement.style.fontSize = Math.round((s.text || 1) * 100) + '%'; vision(s.vision === 'contrast'); }
+// Every poster has its two inks and its stretch of the wall, always the same ones.
+const PAIRS = [['#ffd21f', '#ff5f45'], ['#25c7b4', '#ffe04a'], ['#ff86bd', '#ffc21f'], ['#ffe04a', '#58c86a'], ['#8fb0ff', '#ff9ac4']], turnOf = (title: string) => ({ Carreira: 0, Modos: 1, 'Vestiário': 2, 'Álbum': 3, Ajustes: 4 } as Record<string, number>)[title] ?? [...title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 5;
+const inks = (title: string) => { const [a, b] = PAIRS[turnOf(title)]; return { '--fa': a, '--fb': b }; };
 export type View = { el: HTMLElement; shot: Shot; back?: () => void; skip?: () => void };
 type Screen = () => View; const CALM = { level: 0 as const, ahead: 0 };
 export class App {
@@ -61,12 +65,12 @@ export class App {
   // Films the last goal over the current screen and gives the file to the person.
   private film: Film | null = null; clip(g: Game, b: HTMLElement) {
     if (this.film) return; const keep = [...root.children], film = this.film = new Film(this.stage, g); root.replaceChildren(h('div.gravando', { role: 'status' }, h('i'), 'Gravando o clipe'));
-    void film.done.then(file => { root.replaceChildren(...keep); b.focus(); if (file.size < 2000) { this.toast(T('Este navegador não gravou o clipe')); return; } save(file, 'finta26-gol-' + new Date().toISOString().slice(0, 10) + '.' + film.ext); store.bump('clipes'); const c = close(); store.write(); this.toast(c.feats.length ? T('Conquista: {n}', { n: T(c.feats[0].name) }) : T('Clipe salvo na pasta de downloads')); });
+    void film.done.then(file => { root.replaceChildren(...keep); b.focus(); if (file.size < 2000) { this.toast(T('Este navegador não gravou o clipe')); return; } save(file, 'fominha-gol-' + new Date().toISOString().slice(0, 10) + '.' + film.ext); store.bump('clipes'); const c = close(); store.write(); this.toast(c.feats.length ? T('Conquista: {n}', { n: T(c.feats[0].name) }) : T('Clipe salvo na pasta de downloads')); });
   }
   clipButton(g: Game) { return g.goalCut.length && canFilm() ? h('button.botao', { on: (e: MouseEvent) => this.clip(g, e.currentTarget as HTMLElement) }, 'Salvar clipe do gol') : null; }
   frame(now: number) { input.poll(now); sound.tick(); if (!this.game) sound.feel(CALM); this.watch(now); if (this.film) { if (!this.film.frame(now)) this.film = null; } else if (this.game) { this.game.frame(now); this.hud?.frame(); } else this.stage.menu(now, this.shot, store.data.settings.still); }
-  go(screen: Screen) {
-    document.body.classList.remove('partida');    this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.back = s.back ?? null; this.skip = s.skip ?? null; this.layer = null; root.replaceChildren(s.el);
+  private along = 0; go(screen: Screen) {
+    this.along = 0;    document.body.classList.remove('partida');    this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.stage.wall = this.along % 5; this.back = s.back ?? null; this.skip = s.skip ?? null; this.layer = null; root.replaceChildren(s.el);
     if (input.lastDevice !== 'touch') (s.el.querySelector<HTMLElement>('[autofocus]') ?? s.el.querySelector<HTMLElement>('.principal') ?? s.el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
   }
   show(shot: Shot) { this.shot = shot; }
@@ -89,7 +93,7 @@ export class App {
   face(s: Setup) {
     if (!s.rival || s.first) { this.play(s); return; } const r = rivalOf(s.rival), size = (n: string) => ({ '--n': Math.max(4, n.length) / 2 }), wait = store.data.settings.still ? 1600 : 2600; let went = false, ready = false, asked = false; this.stage.place(arenaOf(s.arena));
     const on = () => { if (went || !el.isConnected) return; if (!ready) { asked = true; el.classList.add('espera'); return; } went = true; this.play(s); }, el = h('button.duelo', { on, label: T('Jogar contra {n}', { n: r.name }), style: { '--dura': wait + 'ms' } }, h('span.onde', null, h('b', null, arenaOf(s.arena).name), h('span.soft', null, LEVEL_NAMES[s.level])), h('span.nome.meu', { style: size(s.me.name) }, s.me.name), h('span.nome.dele', { style: size(r.name) }, r.name), h('span.dica-duelo.soft', null, r.tip), h('span.fala', null, '“', T(r.says[0]), '”'), h('i.tempo'));
-    this.wipe(); this.go(() => ({ el, skip: on, back: () => { went = true; this.go(this.hub); }, shot: { cx: 0, cy: .66, height: 1.62, tint: TINT[s.arena], acts: [{ side: 'player', look: s.me.look, x: -.62, mood: 'foco' }, { side: 'bot', look: s.foe.look, x: .62, mood: 'confianca' }] } })); el.focus(); let seen = 0; const start = () => { if (went || !el.isConnected) return; if (++seen < 4) { requestAnimationFrame(start); return; } el.classList.add('vai'); setTimeout(on, wait); }; const after = (ms: number) => new Promise<void>(r => setTimeout(r, ms)); void Promise.race([Promise.all([this.stage.warm(s.me.look), this.stage.warm(s.foe.look)]), after(3000)]).then(start); void Promise.race([this.stage.scout(), after(15000)]).then(() => { ready = true; if (asked) on(); });
+    this.wipe(); this.go(() => ({ el, skip: on, back: () => { went = true; this.go(this.hub); }, shot: { cx: 0, cy: .66, height: 1.62, wall: 1, tint: TINT[s.arena], acts: [{ side: 'player', look: s.me.look, x: -.62, mood: 'foco' }, { side: 'bot', look: s.foe.look, x: .62, mood: 'confianca' }] } })); el.focus(); let seen = 0; const start = () => { if (went || !el.isConnected) return; if (++seen < 4) { requestAnimationFrame(start); return; } el.classList.add('vai'); setTimeout(on, wait); }; const after = (ms: number) => new Promise<void>(r => setTimeout(r, ms)); void Promise.race([Promise.all([this.stage.warm(s.me.look), this.stage.warm(s.foe.look)]), after(3000)]).then(start); void Promise.race([this.stage.scout(), after(15000)]).then(() => { ready = true; if (asked) on(); });
   }
   play(s: Setup) {
     this.skip = null; this.wipe(); document.body.classList.add('partida'); this.game?.close(); this.last = s; this.stage.place(arenaOf(s.arena)); const g = this.game = new Game(s, this.stage); this.hud = new Hud(g, () => this.pause()); this.layer = null; root.replaceChildren(this.hud.el); (document.activeElement as HTMLElement)?.blur();
@@ -119,17 +123,17 @@ export class App {
     const d = store.data, n = this.next(), r = rivalOf(n.rival), l = levelOf(d.xp), left = picksLeft(d); void this.stage.ready([this.dressed(n.rival, d.look)]); setTimeout(() => { if (!this.game) { const s = this.setup(n.mode, n.rival, n.level); void this.stage.warm(s.foe.look); void this.stage.warm(s.me.look); } }, 700); this.stage.place(arenaOf(r.arena));
     const place = (name: string, run: () => void, news = false) => h('button.item', { on: run }, name, news ? h('i.ponto', { title: T('Novidade') }) : null);
     return {
-      shot: { cx: 0, cy: .70, height: 1.56, shift: -.17, acts: [{ side: 'player', look: { ...d.look, name: d.name, num: d.number }, x: 0, turn: -.32, mood: 'confianca' }] },
+      shot: { cx: 0, cy: .70, height: 1.56, shift: -.17, ball: { n: Number(d.look.ball ?? 0), x: .35, y: .118, r: .113, rest: true }, acts: [{ side: 'player', look: { ...d.look, name: d.name, num: d.number }, x: 0, turn: -.32, mood: 'confianca' }] },
       el: h('div.hub', null,
-        h('header.topo', null, h('div.marca', null, h('img', { src: 'img/finta.svg', alt: '' }), h('h1', null, 'FINTA 26')), h('span.fichas', { label: T('{n} fichas', { n: d.coins }), role: 'img' }, String(d.coins)), h('button.perfil', { label: T('{a}, nível {n}', { a: d.name, n: l.level }), on: () => this.go(trailScreen(this)) }, h('span.anel', { style: { '--ate': 100 * l.into / Math.max(1, l.next) + '%' } }, String(l.level)), h('b', null, d.name), left ? h('i.ponto') : null), label('', I.ajustes, 'Ajustes', () => this.go(this.settings))),
+        h('header.topo', null, h('div.marca', null, h('h1.nome-jogo', null, NOME), h('span.lema', null, LEMA)), h('span.fichas', { label: T('{n} fichas', { n: d.coins }), role: 'img' }, String(d.coins)), h('button.perfil', { label: T('{a}, nível {n}', { a: d.name, n: l.level }), on: () => this.go(trailScreen(this)) }, h('span.anel', { style: { '--ate': 100 * l.into / Math.max(1, l.next) + '%' } }, String(l.level)), h('b', null, d.name), left ? h('i.ponto') : null), label('', I.ajustes, 'Ajustes', () => this.go(this.settings))),
         h('main.menu', null, h('button.principal.jogar', { on: this.playNext }, 'JOGAR', h('small', null, T(n.mode === 'cup' ? 'Copa, contra {n}' : 'Contra {n}', { n: r.name }))),
           place('Carreira', () => this.go(careerScreen(this))), place('Modos', () => this.go(modesScreen(this)), !dailyDone()), place('Vestiário', () => this.go(closetScreen(this)), left > 0), place('Álbum', () => this.go(albumScreen(this))),
           store.memory ? h('div.aviso', null, 'Este navegador não deixa salvar. Seu progresso vale só até você fechar esta página.') : null)),
     };
   };
-  sheet(title: string, body: HTMLElement[], o: { shot?: Shot; back?: () => void; extra?: HTMLElement | null; wide?: boolean } = {}) {
-    const back = o.back ?? (() => this.go(this.hub)), d = store.data;
-    return { back, shot: o.shot ?? (o.wide ? { cx: 0, cy: .72, height: 1.9, acts: [] } : { cx: .0, cy: .72, height: 1.9, shift: -.26, acts: [{ side: 'player' as const, look: { ...d.look, name: d.name, num: d.number }, x: 0, turn: -.2 }] }), el: h('div.folha' + (o.wide ? '.cheia' : ''), null, h('header.cabeca', null, h('button.redondo', { on: back, label: 'Voltar' }, icon(I.voltar, 22)), h('h2', null, title), o.extra), h('main.corpo', null, body)) };
+  sheet(title: string, body: HTMLElement[], o: { shot?: Shot; back?: () => void; extra?: HTMLElement | null; wide?: boolean; bare?: boolean } = {}) {
+    const back = o.back ?? (() => this.go(this.hub)), d = store.data; this.along = turnOf(title) + 1;
+    return { back, shot: o.shot ?? (o.wide ? { cx: 0, cy: .72, height: 1.9, acts: [] } : { cx: .0, cy: .72, height: 1.9, shift: -.26, acts: [{ side: 'player' as const, look: { ...d.look, name: d.name, num: d.number }, x: 0, turn: -.2 }] }), el: h('div.folha' + (o.wide ? '.cheia' : '') + (o.bare ? '.nua' : ''), { style: inks(title) }, h('header.cabeca', null, h('button.redondo', { on: back, label: 'Voltar' }, icon(I.voltar, 22)), h('h2', null, title), o.extra), h('main.corpo', null, body)) };
   }
   // One choice among few, side by side.
   seg(name: string, list: [string | number, string][], now: string | number, pick: (v: any) => void) { return h('div.campo-op', null, name ? h('b', null, name) : null, h('div.seg', { role: 'group', label: name || 'Nível' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(String(v) === String(now)), on: () => pick(v) }, t)))); }
@@ -159,7 +163,7 @@ export class App {
     }
     return this.sheet(c?.week ? 'Copa da semana' : 'Copa Eclipse', body, { wide: !!c, back: () => this.go(modesScreen(this)) });
   };
-  practice: Screen = () => { const go = (name: string, note: string, path: string, run: () => void) => h('button.modo', { on: run }, icon(path, 34), h('span', null, h('strong', null, name), h('small', null, note))); return this.sheet('Treino', [h('div.modos', { style: { 'grid-template-columns': 'repeat(auto-fit,minmax(170px,1fr))' } }, go('Primeiros passos', 'Cinco lições curtas', I.cone, this.train), go('Desafios', 'Trinta tarefas de habilidade', I.mira, () => this.go(skillsScreen(this))), go('Laboratório', 'Campo aberto, todos os poderes', I.ajustes, this.lab))], { back: () => this.go(modesScreen(this)) }); };
+  practice: Screen = () => { const go = (name: string, note: string, path: string, run: () => void) => h('button.modo', { on: run }, icon(path, 34), h('span', null, h('strong', null, name), h('small', null, note))); return this.sheet('Treino', [h('div.modos', { style: { 'grid-template-columns': 'repeat(auto-fit,minmax(170px,1fr))' } }, go('Primeiros passos', 'Seis lições curtas', I.cone, this.train), go('Desafios', 'Trinta e cinco tarefas de habilidade', I.mira, () => this.go(skillsScreen(this))), go('Laboratório', 'Campo aberto, todos os poderes', I.ajustes, this.lab))], { back: () => this.go(modesScreen(this)) }); };
   trained: Screen = () => this.sheet('Treino completo', [h('div.pilha', null, h('p', null, 'Na partida é a mesma bola, com alguém disputando. Quem fizer 5 gols primeiro vence.'), h('div.fileira', null, h('button.principal', { on: this.playNext }, 'Jogar'), h('button.botao', { on: this.train }, 'Repetir')))], { shot: { cx: 0, cy: .72, height: 1.9, shift: -.24, acts: [{ side: 'player', look: store.data.look, x: 0, act: 'festa' }] } });
   soundPanel() {
     const s = store.data.settings, slider = (id: 'volume' | 'crowd' | 'music', text: string) => { const out = h('output', null, String(Math.round(s[id] * 100))); return h('label.linha', null, h('span', null, text), h('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(s[id] * 100)), oninput: (e: InputEvent) => { s[id] = Number((e.target as HTMLInputElement).value) / 100; s.muted = false; out.textContent = String(Math.round(s[id] * 100)); store.write(); sound.init(); }, onchange: () => sound.play('hit', .8) }), out); };
@@ -173,7 +177,7 @@ export class App {
       Som: () => [this.soundPanel()],
       Jogo: () => [h('div.campo-op', null, h('b', null, 'Idioma'), langRow(() => this.go(this.settings))), seg('Ritmo da partida', [[1, 'Normal'], [.85, 'Calmo'], [.7, 'Lento']], 'speed'), this.seg('Física', [['', 'Nova'], ['1', 'Do jogo atual']], s.classic ? '1' : '', v => { s.classic = !!v; save(); }), h('div', null, check([['replay', 'Replay do gol']]))],
       Imagem: () => [this.seg('Qualidade', [['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']], s.quality, v => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); }), seg('Cores', [['normal', 'Do jogo'], ['contrast', 'Alto contraste']], 'vision'), seg('Tamanho do texto', [[1, 'Normal'], [1.15, 'Grande'], [1.3, 'Maior']], 'text'), h('div', null, check([['zoom', 'Câmera de cinema'], ['shake', 'Tremor'], ['still', 'Menos movimento']]))],
-      Teclas: () => [h('div', null, names.map(([id, text]) => h('label.linha', null, h('span', null, text), h('div.fileira', null, s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code)))), h('span')))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta.')],
+      Teclas: () => [h('div', null, names.map(([id, text]) => h('label.linha', null, h('span', null, text), h('div.fileira', null, s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code)))), h('span')))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta, Y cabeceia.')],
     };
     const draw = () => clear(host, h('div.fileira.grupos', { role: 'group', label: 'Parte' }, Object.keys(parts).map(k => h('button.botao', { 'aria-pressed': String(k === this.tab), on: () => { this.tab = k; draw(); } }, k))), parts[this.tab]() as any);
     draw(); return this.sheet('Ajustes', [host], { extra: h('button.elo', { on: () => this.go(creditsScreen(this)) }, 'Créditos') });

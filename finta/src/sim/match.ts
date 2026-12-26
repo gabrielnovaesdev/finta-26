@@ -77,6 +77,7 @@ export class Match {
     for (const s of SIDES) this.party(s);
     if (this.phase === 'goal') return this.events;
     this.roll(); if (this.extra && this.live) this.rollExtra();
+    if (this.feel && !this.rules.solo) this.bodies(); // a ball squeezed between two bodies pushes them: they still do not enter one another
     return this.events;
   }
   // The second ball follows the same laws, but powers belong to the first one.

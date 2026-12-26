@@ -114,7 +114,7 @@ def t_gorro(P):
 def t_viseira(P):
     v = bill(P, .946); return np.minimum(smax(np.abs(skull(P) - .0110) - .0038, np.abs(HEADLINE(P, .938)) - .0120, .002), v)
 def t_boina(P):
-    R = turn('z', -17) @ turn('x', -6); q = (P - V(.020, .990, -.012)) @ R; d = blob(q, (0, 0, 0), (.104, .042, .100)) + .0016 * np.sin(np.arctan2(q[..., 0], q[..., 2]) * 8) * step(.05, .10, norm(q)); band = smax(np.abs(skull(P) - .0100) - .0040, np.abs(HEADLINE(P, .950)) - .0090, .002); return np.minimum(smin(np.maximum(d, -(skull(P) - .004)), band, .010), limb(q, (0, .038, 0), (.002, .053, 0), [(0, .0036), (1, .0030)]))
+    R = turn('z', -17) @ turn('x', -6); q = (P - V(.016, .982, -.014)) @ R; d = np.minimum(blob(q, (0, 0, 0), (.104, .042, .100)), dome(P, .0135, .946, .14)) + .0016 * np.sin(np.arctan2(q[..., 0], q[..., 2]) * 8) * step(.05, .10, norm(q)); band = smax(np.abs(skull(P) - .0120) - .0045, np.abs(HEADLINE(P, .950)) - .0090, .002); return np.minimum(smin(np.maximum(d, -(skull(P) - .004)), band, .012), limb(q, (0, .038, 0), (.002, .053, 0), [(0, .0036), (1, .0030)]))
 def t_pescador(P):
     y = P[..., 1]; r = np.sqrt(P[..., 0] ** 2 + ((P[..., 2] + .012) * .90) ** 2); top = np.maximum(np.maximum(r - .083 + (y - .95) * .16, y - 1.018), .944 - y); skirt = np.maximum(np.abs(r - .086 - (.952 - y) * .92) * .72 - .0038, np.maximum(y - .956, .914 - y)); return smax(smin(top, skirt, .008), -(skull(P) - .002), .003)
 def t_fones(P):

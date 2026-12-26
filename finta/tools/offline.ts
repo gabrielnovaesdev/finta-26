@@ -10,7 +10,7 @@ await new Promise<void>(ok => server.listen(5299, '127.0.0.1', ok));
 const web = await browser(); let bad = '';
 try {
   const p = await web.page(), { send, run } = p, errors = p.errors; const t0 = performance.now(); await send('Page.navigate', { url: 'http://127.0.0.1:5299/' });
-  const ready = () => p.until('document.title.startsWith("Finta 26") && !!document.querySelector("button") && document.body.innerText.length > 40');
+  const ready = () => p.until('document.title.startsWith("Fominha") && !!document.querySelector("button") && document.body.innerText.length > 40');
   console.log('com internet:', await ready(), Math.round(performance.now() - t0) + ' ms', (sent / 1e6).toFixed(2) + ' MB no primeiro carregamento');
   let kept = ''; for (let i = 0; i < 60 && !kept.startsWith('activated'); i++) { await nap(250); kept = await run('navigator.serviceWorker.getRegistration().then(async r => [(r?.active ?? r?.waiting ?? r?.installing)?.state, (await caches.keys()).join(), (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).length))).join()].join(" "))') ?? 'nada'; }
   console.log('guardado:', kept); if (!kept.startsWith('activated')) { bad = 'a guarda falhou'; console.log('recusados:', await run('fetch("sw.js").then(r => r.text()).then(async t => { const l = JSON.parse(t.match(/FILES = (.*?);/)[1]), c = await caches.open("prova"), out = []; await Promise.all(l.map(f => c.add(new Request(f, { cache: "no-cache" })).catch(e => out.push(f + " " + e)))); return out.join("\\n") || "nenhum"; })')); }

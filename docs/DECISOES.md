@@ -1,8 +1,21 @@
-# Decisões do Finta 26
+# Decisões do Fominha (antes, Finta 26)
 
 A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
+
+**Etapa 13, identidade própria e cabeceio (26/12/2026).** A pedido: auditoria jogando, nome e menu autênticos, corpos sem atravessar nada e um botão de cabecear.
+
+- **O jogo se chama Fominha.** É a palavra da pelada para quem não solta a bola, e aqui ninguém tem para quem passar. Lema: "Um contra um. Ninguém passa a bola." Nome e lema ficam em `src/data/nome.ts`. Uma busca simples não achou jogo com esse nome na Steam nem no Google Play; isso não substitui uma consulta de marca. Saves, códigos `F26-` e o endereço continuam os mesmos, para ninguém perder nada.
+- **O menu é um muro de campinho.** O nome e as opções são pintados na cal, as telas são cartazes lambe-lambe, o placar é de placas penduradas no prego. Saem o azul-escuro com verde-limão, o itálico condensado, os cantos arredondados e o brilho, que são a cara de interface genérica.
+- **A letra foi desenhada para o jogo.** `tools/letreiro.py` gera a fonte com pincel de abridor de letras, duas versões de cada letra que se alternam, acentos e algarismos de largura igual. São 15 KB.
+- **Cada tela tem seu par de tintas e seu trecho do muro**, sempre os mesmos. Vermelho é o nome, amarelo é a ação principal.
+- **Cabecear tem botão próprio** (F ou K, Y ou RB, "Cabecear" no toque). Em pé sai firme, subindo no pulo sai reto, na descida vai para o chão, e atrás de bola baixa vira peixinho. Encostar a cabeça sem o botão continua valendo como antes. O modo clássico não muda.
+- **Ninguém entra em nada.** Trave, plataformas e o outro jogador empurram o corpo para fora no mesmo passo. Bola presa entre dois jogadores também não junta os dois.
+- **O joelho cede antes de o quadril andar.** Perna reta arrastava o corpo atrás do pé. O maior salto do quadril entre dois quadros caiu de 17,2% para 8,5% da altura.
+- **A barra da camisa fica na frente do short.** Com a coxa levantada, o short furava a camisa em todos os uniformes. O pano solto agora vem alguns centímetros para perto da câmera, sem mudar a silhueta.
+- **O ruído da parede vem pronto.** Calcular reboco, sombra de árvore e terra ponto a ponto levava o menu a 7,5 ms em 1080p. Guardado numa textura de 512 por 512, são 3,8 ms.
+- **Ensaio com as mesmas luzes.** A roupa nova era preparada numa cena sem as luzes do menu, e a placa refazia o trabalho. A parada ao vestir uma camisa animada pela primeira vez caiu de cerca de 350 ms para cerca de 80 ms.
 
 **Etapa 12, direção de arte (26/12/2026).** A pedido: mais beleza, menos texto, peças raras com vida própria, menu e carregamento novos. Referências: Hi-Fi Rush (mundo 3D pintado como 2D, rosto com sombra própria), Guilty Gear Xrd (controle fino do limite da sombra), Rocket League (a peça rara é desejada porque se mexe). Regras que ficam valendo:
 

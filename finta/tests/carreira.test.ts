@@ -25,8 +25,8 @@ const reset = () => { store.open(null); store.data = fresh(); };
 test('dados: 24 rivais em 8 capítulos, três por capítulo, tudo o que prometem existe', () => {
   assert.equal(RIVALS.length, 24); for (let c = 1; c <= 8; c++) { const l = RIVALS.filter(r => r.chapter === c); assert.equal(l.length, 3); assert(l[2].boss && l[2].power && l[2].turn && STORIES[c].panels.length === 3); }
   for (const r of ALL_RIVALS) { assert(GOALS[r.goal], r.goal); if (r.gift) assert(itemOf(r.gift.split(':')[0], Number(r.gift.split(':')[1])), r.gift); for (const [k, v] of Object.entries(r.look)) if (typeof v === 'number' && v && k !== 'num') assert(itemOf(k, v) || k === 'build', r.id + ' ' + k + ' ' + v); }
-  assert.equal(new Set(RIVALS.map(r => r.goal)).size, 24); assert.equal(CONTRACTS.length, 20); const all = [...CLASSIC, ...RIVALS.flatMap(r => r.power ?? []), 'magnet', 'ice', 'swirl', 'colossus']; assert.deepEqual([...all].sort(), [...ALL_POWERS].sort());
-  for (let i = 0; i < 300; i++) { const o = offers(i); assert.equal(new Set(o).size, 3); assert(o.filter(x => GOALS[x].hard).length < 2); } assert.equal(new Set(Array.from({ length: 60 }, (_, i) => offers(i)).flat()).size, 20);
+  assert.equal(new Set(RIVALS.map(r => r.goal)).size, 24); assert.equal(CONTRACTS.length, 22); const all = [...CLASSIC, ...RIVALS.flatMap(r => r.power ?? []), 'magnet', 'ice', 'swirl', 'colossus']; assert.deepEqual([...all].sort(), [...ALL_POWERS].sort());
+  for (let i = 0; i < 300; i++) { const o = offers(i); assert.equal(new Set(o).size, 3); assert(o.filter(x => GOALS[x].hard).length < 2); } assert.equal(new Set(Array.from({ length: 60 }, (_, i) => offers(i)).flat()).size, 22);
 });
 test('carreira do zero até ECLIPSE só com comandos', () => {
   reset(); const d = store.data; let n = 0, stories = 0; assert.deepEqual(pool(), CLASSIC); assert(!rivalOpen('nene') && !chapterOpen(2)); const seen = new Set<string>();

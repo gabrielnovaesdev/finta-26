@@ -74,6 +74,6 @@ export const FEATS: Feat[] = [
     { id: 'cab_ar', name: 'Terceiro andar', goal: 'Marque cabeceando no ar', need: 1, now: some(g => g.nod.startsWith('ar')) },
     { id: 'cab_chao', name: 'No contrapé', goal: 'Marque cabeceando a bola para o chão', need: 1, now: some(g => g.nod.endsWith('_chao')) },
     { id: 'cab_peixe', name: 'Peixe grande', goal: 'Marque de peixinho', need: 1, now: some(g => g.nod.startsWith('peixinho')), piece: 'party:17' },
-    { id: 'cab3', name: 'Cabeçudo', goal: 'Faça 3 gols de cabeça em uma partida', need: 3, best: true, now: some(g => g.how === 'cabeca'), piece: 'trail:12' },
+    { id: 'cab3', name: 'Cabeçudo', goal: 'Faça 3 gols de cabeça em uma partida', need: 3, best: true, now: some(g => g.how === 'cabeca'), piece: 'trail:13' },
     { id: 'cab100', name: 'Testa de ferro', goal: 'Dê 100 testadas', need: 100, now: d => d.nods, piece: 'hat:28' } ]),
 ];

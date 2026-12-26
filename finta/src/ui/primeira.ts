@@ -6,6 +6,7 @@ import { store } from '../meta/save.ts';
 import { arenaOf } from '../data/arenas.ts';
 import { ALL_ITEMS, swatch, type Item } from '../data/wardrobe.ts';
 import { mini } from './mini.ts';
+import { LEMA, NOME } from '../data/nome.ts';
 import { way } from '../meta/closet.ts';
 import { closetScreen } from './closet.ts';
 import type { Shot } from '../render/stage.ts';
@@ -13,7 +14,7 @@ export const isNew = () => { const d = store.data; return !d.matches && !d.made 
 export const langRow = (done: () => void) => h('div.fileira.linguas', { role: 'group', label: 'Idioma' }, ([['pt', 'Português'], ['en', 'English'], ['es', 'Español']] as const).map(([id, name]) => h('button.botao', { lang: id, 'aria-pressed': String(store.data.settings.lang === id), on: async () => { await language(id); store.data.settings.lang = id; store.write(); document.documentElement.lang = id === 'pt' ? 'pt-BR' : id; done(); } }, name)));
 export const welcome = (app: App) => (): View => {
   const d = store.data; app.stage.place(arenaOf('terrao')); setTimeout(() => { if (!app.game) void app.stage.warm(app.setup('career', 'pipoca', 'easy').foe.look); }, 500);
-  return { shot: { cx: 0, cy: .70, height: 1.56, shift: -.2, acts: [{ side: 'player', look: d.look, x: 0, turn: -.32, mood: 'confianca' }] }, el: h('div.abertura', null, h('h1', null, 'FINTA 26'), h('p', null, 'Futebol de um contra um. Cinco gols vencem.'), h('button.principal', { on: () => first(app) }, 'JOGAR'), h('button.elo', { on: () => { d.seen.push('tutorial'); store.write(); app.go(app.hub); } }, 'Já sei jogar'), langRow(() => app.go(welcome(app)))) };
+  return { shot: { cx: 0, cy: .70, height: 1.56, shift: -.2, ball: { n: 0, x: .35, y: .118, r: .113, rest: true }, acts: [{ side: 'player', look: d.look, x: 0, turn: -.32, mood: 'confianca' }] }, el: h('div.abertura', null, h('h1.nome-jogo', null, NOME), h('p.lema', null, LEMA), h('button.principal', { on: () => first(app) }, 'JOGAR'), h('button.elo', { on: () => { d.seen.push('tutorial'); store.write(); app.go(app.hub); } }, 'Já sei jogar'), langRow(() => app.go(welcome(app)))) };
 };
 export const first = (app: App) => { const go = () => { if (!app.game && document.querySelector('.abertura')) app.play(app.setup('career', 'pipoca', 'easy', { arena: 'terrao', first: true, rules: { count: 120 } })); }; document.querySelector('.abertura .principal')?.classList.add('espera'); void Promise.race([app.stage.scout(), new Promise(r => setTimeout(r, 15000))]).then(go); };
 // The craque in a minute: name, number, skin, hair and shirt. The rest waits in the dressing room.
