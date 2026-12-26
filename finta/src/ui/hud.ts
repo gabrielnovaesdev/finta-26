@@ -5,7 +5,7 @@ import { POWERS } from '../data/powers.ts';
 import { teamColours } from '../data/wardrobe.ts';
 import { rivalOf } from '../data/rivals.ts';
 import { arenaOf } from '../data/arenas.ts';
-import { SIDE_COLOR } from '../render/overlay.ts';
+import { SIDE_COLOR } from '../data/cores.ts';
 import { input, keyName, type Action } from '../input/input.ts';
 import { store } from '../meta/save.ts';
 import { SIDES, type Side } from '../sim/field.ts';

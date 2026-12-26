@@ -6,7 +6,7 @@ import type { LevelId } from '../data/levels.ts';
 export interface Outfit { name: string; look: Look }
 export interface CupState { seed: number; level: LevelId; rivals: string[]; games: [number, number][]; paid: string[]; week?: number; mod?: string }
 export interface Settings {
-  volume: number; crowd: number; music: number; voice: boolean; muted: boolean; quality: 'auto' | 'low' | 'mid' | 'high'; shake: boolean; still: boolean; zoom: boolean; vision: 'normal' | 'contrast'; text: number; lang: 'pt' | 'en' | 'es'; rumble: boolean; classic: boolean; replay: boolean; auto: '' | 'low' | 'mid';
+  volume: number; crowd: number; music: number; voice: boolean; muted: boolean; quality: 'auto' | 'low' | 'mid' | 'high'; shake: boolean; still: boolean; zoom: boolean; vision: 'normal' | 'contrast'; text: number; speed: number; lang: 'pt' | 'en' | 'es'; rumble: boolean; classic: boolean; replay: boolean; auto: '' | 'low' | 'mid';
   keys: Record<string, string[]>; level: LevelId;
 }
 export interface Save {
@@ -24,7 +24,7 @@ export const fresh = (): Save => ({
   v: 2, look: { ...BASE }, name: 'HERO', number: 10, crest: '', made: false, outfits: [], owned: [], xp: 0, coins: 0, matches: 0, wins: 0, streak: 0, best: 0, proWins: 0, picks: 0,
   stars: {}, powers: [], night: 0, cup: null, titles: { easy: 0, normal: 0, hard: 0, pro: 0 }, trained: false, count: {}, feats: {}, album: [], pages: [], skill: {}, league: null,
   daily: { day: 0, done: 0, week: 0 }, seen: [], habits: [], arenas: [],
-  settings: { volume: .8, crowd: .6, music: .5, voice: true, muted: false, quality: 'auto', shake: true, still: false, zoom: true, vision: 'normal', text: 1, lang: 'pt', rumble: true, classic: false, replay: true, auto: '', keys: structuredClone(KEYS), level: 'normal' },
+  settings: { volume: .8, crowd: .6, music: .5, voice: true, muted: false, quality: 'auto', shake: true, still: false, zoom: true, vision: 'normal', text: 1, speed: 1, lang: 'pt', rumble: true, classic: false, replay: true, auto: '', keys: structuredClone(KEYS), level: 'normal' },
 });
 
 // XP: the next level costs 250 + 90 per level already reached.

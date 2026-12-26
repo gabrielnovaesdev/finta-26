@@ -25,9 +25,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: finta/package-lock.json
+      # O jogo novo fica na raiz do endereço. O antigo continua em /classico/.
+      - run: npm ci && npx vite build
+        working-directory: finta
+      - run: cp -r "Finta 26" finta/dist/classico && rm -rf finta/dist/classico/tests
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: Finta 26
+          path: finta/dist
       - id: deployment
         uses: actions/deploy-pages@v4

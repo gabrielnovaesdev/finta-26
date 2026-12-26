@@ -79,6 +79,20 @@ Cada partida rende XP, multiplicado pela dificuldade, e os níveis abrem as rari
 
 O botão **Foto** exporta o personagem em PNG de 1024 × 1024. O progresso fica salvo no navegador, e **Exportar JSON** leva o perfil para outro lugar.
 
+## ◆ A nova versão
+
+A pasta `finta/` guarda o próximo Finta 26, em 3D: 24 rivais, 10 arenas, 20 poderes, 329 peças e carreira completa. O jogo antigo continua em `Finta 26/`.
+
+```bash
+cd finta
+npm ci
+npm run dev     # http://localhost:5226
+npm test        # regras, conteúdo e traduções
+npm run build   # pasta dist/, pronta para publicar
+```
+
+O plano e as decisões estão em `docs/`.
+
 ## ◆ Rodando localmente
 
 Não há nada para instalar. Abra `Finta 26/index.html` no navegador, ou sirva a pasta:

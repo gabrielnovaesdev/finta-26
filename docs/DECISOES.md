@@ -60,6 +60,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 **Primeira partida sem tela de treino.** O rival espera ao lado do gol até o primeiro gol sair. Quem marca só andando ainda aprende a chutar e a pular, com o jogo correndo.
 
+**Sem internet, uma versão por vez.** Na montagem, a lista de arquivos sai da pasta já gravada e vira o conteúdo do `sw.js`. Ou a versão inteira é guardada, ou nada é. Uma versão nova espera o jogo ser fechado, para nunca misturar arquivos de duas. `node tools/offline.ts` prova: abre o jogo, desliga o servidor e abre de novo. Primeiro carregamento: 6,1 MB, já com a cópia guardada (meta 8).
+
+**Alto contraste não depende só de cor.** Azul contra laranja, triângulo contra quadrado, anel cheio contra tracejado. O ritmo da partida (100%, 85% ou 70%) muda só a velocidade do relógio do jogo; as regras e a física são as mesmas.
+
+**Trailer feito pelo jogo.** `tools/trailer.ts` procura, por semente, partidas com gols bonitos, joga de novo e filma. Mudou o visual, é só rodar outra vez.
+
+**Medidas da Etapa 10.** GTX 1650, 1080p, alta, visual mais pesado: 5,1 a 5,4 ms nas dez arenas, 95% até 6,2 (meta 8,3); na baixa, 3 ms. São médias de blocos de 8 quadros; esperando a placa a cada quadro, a mediana sobe para 10 ms. Memória de vídeo: 92 MB (meta 400). Contra o nível normal, em 1.000 partidas cada: fácil 27% de vitórias, normal 52%, difícil 78%, profissional 84%.
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

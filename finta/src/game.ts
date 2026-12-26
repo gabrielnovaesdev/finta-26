@@ -23,7 +23,7 @@ export class Game {
   onReplay: (on: boolean) => void = () => {}; private reel = new Reel(); replay: { list: Frame[]; at: number; t: number } | null = null; live = false; // live: someone waits on the other side of the net
   readonly setup: Setup; readonly note = new Diary(); private stage: Stage;
   constructor(setup: Setup, stage: Stage) {
-    this.setup = setup; this.stage = stage; this.m = build(setup); this.tape = new Recorder(setup);
+    this.setup = setup; this.stage = stage; if (!['versus', 'online', 'lab'].includes(setup.mode)) this.slow = store.data.settings.speed || 1; this.m = build(setup); this.tape = new Recorder(setup);
     if (setup.mode === 'training') this.m.scenario = this.training = new Training(this.m);
     if (setup.mode === 'skill' && setup.skill) this.m.scenario = this.skill = new SkillRun(this.m, skillOf(setup.skill));
     if (setup.first) this.m.scenario = this.first = new First(this.m);
@@ -66,7 +66,7 @@ export class Game {
   stopReplay() { if (!this.replay) return; this.replay = null; this.left = 0; this.snap(); this.stage.cut(); input.clear(); if (this.over) this.endAt = performance.now() + 120; this.onReplay(false); }
   private feel(e: Event) { if (e.type === 'hit' && e.side === 'player') input.rumble(.3 + e.force * .4, 70); if (e.type === 'goal') input.rumble(.9, 260); if (e.type === 'post') input.rumble(e.force * .6, 90); }
   draw(now: number) {
-    const s = store.data.settings, r = this.replay, m = r ? r.list[r.at].m : this.m, k: Scene3 = { m, replay: !!r, zoomOn: s.zoom, before: this.before, blend: m.powers.freeze || m.phase === 'count' || this.over && !r ? 1 : Math.min(1, this.left / STEP_MS), names: { player: this.setup.me.name, bot: this.setup.foe.name }, still: s.still, shakeOn: s.shake, mark: this.training?.mark, skill: this.skill };
+    const s = store.data.settings, r = this.replay, m = r ? r.list[r.at].m : this.m, k: Scene3 = { m, replay: !!r, high: s.vision === 'contrast', zoomOn: s.zoom, before: this.before, blend: m.powers.freeze || m.phase === 'count' || this.over && !r ? 1 : Math.min(1, this.left / STEP_MS), names: { player: this.setup.me.name, bot: this.setup.foe.name }, still: s.still, shakeOn: s.shake, mark: this.training?.mark, skill: this.skill };
     this.stage.match(now, k);
   }
   // The laboratory changes the rules while the match runs.

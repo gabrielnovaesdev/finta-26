@@ -13,6 +13,8 @@ import { POWERS } from '../data/powers.ts';
 import { GOALS } from '../data/goals.ts';
 import { bar, careerScreen, pickScreen, resultScreen, story, trailScreen } from './career.ts';
 import { typing } from './teclado.ts';
+import { creditsScreen } from './creditos.ts';
+import { vision } from '../data/cores.ts';
 import { langRow } from './primeira.ts';
 import { closed, dayLine, finish, modRow, modesScreen, skillsScreen } from './modes.ts';
 import { albumScreen } from './album.ts';
@@ -35,6 +37,8 @@ import { ALL_ITEMS } from '../data/wardrobe.ts';
 const root = document.getElementById('ui')!;
 // Automatic quality starts high on a computer and low on a phone, and only goes down when the picture is late.
 export const qualityNow = (): Quality => { const s = store.data.settings; return s.quality !== 'auto' ? s.quality : s.auto || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high'); };
+// Choices that change the whole page at once.
+export function reading() { const s = store.data.settings; document.documentElement.style.fontSize = Math.round((s.text || 1) * 100) + '%'; vision(s.vision === 'contrast'); }
 export type View = { el: HTMLElement; shot: Shot; back?: () => void };
 type Screen = () => View; const CALM = { level: 0 as const, ahead: 0 };
 export class App {
@@ -147,9 +151,10 @@ export class App {
   }
   settings: Screen = () => {
     const s = store.data.settings, host = h('div.colunas'), names: [string, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['jump', 'Pular'], ['kick', 'Chutar'], ['pause', 'Pausar']];
-    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel(), h('h3', null, 'Idioma'), langRow(() => this.go(this.settings))), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Imagem'), h('div.fileira', { role: 'group', label: 'Qualidade' }, ([['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']] as const).map(([v, t]) => h('button.botao', { 'aria-pressed': String(s.quality === v), on: () => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); } }, t))),
+    const pickRow = (label: string, list: [string | number, string][], k: 'vision' | 'text' | 'speed') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group', label }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String((s[k] || 1) === v), on: () => { (s as any)[k] = v; store.write(); reading(); draw(); } }, t))));
+    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel(), h('h3', null, 'Idioma'), langRow(() => this.go(this.settings)), h('h3', null, 'Leitura'), pickRow('Cores', [['normal', 'Do jogo'], ['contrast', 'Alto contraste']], 'vision'), pickRow('Tamanho do texto', [[1, 'Normal'], [1.15, 'Grande'], [1.3, 'Maior']], 'text'), pickRow('Ritmo da partida', [[1, 'Normal'], [.85, 'Calmo'], [.7, 'Lento']], 'speed')), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Imagem'), h('div.fileira', { role: 'group', label: 'Qualidade' }, ([['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']] as const).map(([v, t]) => h('button.botao', { 'aria-pressed': String(s.quality === v), on: () => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); } }, t))),
         ([['shake', 'Tremor'], ['zoom', 'Câmera de cinema'], ['replay', 'Replay do gol'], ['still', 'Menos movimento']] as const).map(([k, t]) => h('label.linha', null, h('span', null, t), h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; store.write(); } }))), h('h3', null, 'Física'), h('div.fileira', null, [[false, 'Nova'], [true, 'Do jogo atual']].map(([v, t]) => h('button.botao', { 'aria-pressed': String(!!s.classic === v), on: () => { s.classic = v as boolean; store.write(); draw(); } }, t as string))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta.')));
-    draw(); return this.sheet('Ajustes', [host], { wide: true });
+    draw(); return this.sheet('Ajustes', [host], { wide: true, extra: h('button.elo', { on: () => this.go(creditsScreen(this)) }, 'Créditos') });
   };
 }
 void bossOf; void pickScreen; void plainMode;

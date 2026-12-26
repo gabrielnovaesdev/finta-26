@@ -843,6 +843,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 7. Trailer com cenas reais do jogo.
 8. Página de apresentação e imagem de compartilhamento.
 
+**Situação:** feita na branch `evolucao`, menos o que depende de pessoas e aparelhos. Entraram alto contraste (cores e formas por jogador, bola contornada, fundo escurecido), tamanho do texto, ritmo da partida, funcionamento sem internet, ícones para instalar, créditos e licenças, trailer de 28 segundos filmado pelo próprio jogo, página `sobre.html` e imagem de compartilhamento. O fluxo de publicação já monta o jogo novo na raiz e o antigo em `/classico/`; só passa a valer quando a `main` receber esta branch. O save da versão atual foi convertido no mesmo endereço do jogo antigo, em servidor local. **Faltam:** dois celulares reais, um computador fraco, o teste com 10 pessoas e o save no endereço real.
+
 **Aceite:** metas da seção 10; nenhum erro grave aberto; saves da versão atual testados no endereço real.
 
 ### Etapa 11. Depois do lançamento
