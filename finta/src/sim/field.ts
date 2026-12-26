@@ -73,7 +73,7 @@ export function freeStep(b: Ball, f: Flight | null, age: number) {
 // Bounce of the new physics: each floor gives back its share and trades spin for speed.
 export function floor(b: Ball, s: { bounce: number; roll: number; grip: number }, f: Flight | null) {
   b.y = GROUND - b.radius; const hard = Math.abs(b.vy);
-  if (f?.type === 'drill' && (f.stage ?? 0) < 3) { b.vy = -4.2; f.stage = (f.stage ?? 0) + 1; b.vx = Math.sign(b.vx || f.dir || 1) * Math.max(Math.abs(b.vx) * .99, 9); return; }
+  if (f?.type === 'drill' && (f.stage ?? 0) < 3) { b.vy = -3.3; f.stage = (f.stage ?? 0) + 1; b.vx = Math.sign(b.vx || f.dir || 1) * Math.max(Math.abs(b.vx) * .99, 9); return; }
   b.vy = hard < .35 ? 0 : -hard * (f?.type === 'elastic' ? .96 : f?.type === 'anchor' ? .22 : s.bounce);
   const slip = b.vx - b.spin * b.radius, bite = s.grip * Math.min(1, .25 + hard * .16); b.vx -= slip * bite * .5; b.spin += slip * bite * 1.4 / b.radius; b.vx *= hard < 1 ? 1 - (1 - s.roll) * .72 : s.roll;
   if (!b.vy) b.spin += (b.vx / b.radius - b.spin) * .4;
