@@ -826,6 +826,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 7. Narração em português, com opção de desligar.
 8. Textos preparados para inglês e espanhol.
 
+**Situação:** feita, com partes que só pessoas podem aprovar. Quem abre o jogo pela primeira vez vê um título com um botão, entra na partida contra PIPOCA e aprende andar, chutar, pular e marcar dentro dela, com o relógio parado; o craque é criado depois. São dez temas originais tocados pelo próprio jogo, um por arena, que ganham camadas com a pressão, o placar e os últimos dez segundos; som de ambiente e torcida por arena; narração pela voz do aparelho, com botão para desligar; jogo completo em português, inglês e espanhol; letras na tela para quem usa controle e troca de abas nos botões de cima. As 16 telas foram percorridas por completo só com setas, e conferidas em 1280×720, 812×375 e 375×812. Um jogador que aperta quase ao acaso marca o primeiro gol em até 20 segundos em 90% das vezes. **Falta:** o teste com uma pessoa de verdade, o controle físico na mão e a avaliação de ouvido.
+
 **Aceite:** pessoa nova marca o primeiro gol em até 90 segundos sem ajuda; todas as telas funcionam com teclado, toque e controle; som avaliado de ouvido por você.
 
 ### Etapa 10. Polimento e lançamento

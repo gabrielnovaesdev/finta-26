@@ -32,5 +32,7 @@ export function moveFocus(root: HTMLElement, d: 'up' | 'down' | 'left' | 'right'
     if (e === now) continue; const q = e.getBoundingClientRect(), dx = q.x + q.width / 2 - cx, dy = q.y + q.height / 2 - cy, along = d === 'left' ? -dx : d === 'right' ? dx : d === 'up' ? -dy : dy, side = d === 'left' || d === 'right' ? Math.abs(dy) : Math.abs(dx);
     if (along < 6) continue; const c = along + side * 2.2; if (c < cost) { cost = c; best = e; }
   }
+  // Nothing further that way: the page itself moves, so a long list can be read without a mouse.
+  if (!best && (d === 'up' || d === 'down')) { const box = [...root.querySelectorAll<HTMLElement>('.corpo, .fim > section')].find(e => e.scrollHeight > e.clientHeight + 4); box?.scrollBy({ top: (d === 'down' ? .6 : -.6) * box.clientHeight }); }
   best?.focus(); best?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true;
 }

@@ -6,7 +6,7 @@ export type Action = 'left' | 'right' | 'jump' | 'kick';
 const ACTIONS: Action[] = ['left', 'right', 'jump', 'kick'];
 class Input {
   private down = new Set<string>(); private pressed = [0, 0]; private touches = [0, 1].map(() => ({ left: false, right: false, jump: false, kick: false })); private pads: { held: number; nav: Record<string, number> }[] = [];
-  onPause: () => void = () => {}; onNav: (d: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back') => boolean = () => false; capture: ((code: string) => void) | null = null; playing = false; versus = false; lastDevice: 'keys' | 'touch' | 'pad' = 'keys';
+  onPause: () => void = () => {}; onNav: (d: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next') => boolean = () => false; capture: ((code: string) => void) | null = null; playing = false; versus = false; lastDevice: 'keys' | 'touch' | 'pad' = 'keys';
   start() {
     addEventListener('keydown', e => {
       if (this.capture) { e.preventDefault(); const run = this.capture; this.capture = null; run(e.code); return; }
@@ -52,7 +52,7 @@ class Input {
       const tap = (id: string, on: boolean, every = 0) => { const t = was.nav[id]; if (!on) { delete was.nav[id]; return false; } if (t === undefined) { was.nav[id] = now + (every ? 380 : 1e12); return true; } if (every && now >= t) { was.nav[id] = now + every; return true; } return false; };
       const who = this.versus ? list.filter(p => p?.connected).length === 1 ? 1 : Math.min(n, 1) : 0; if (tap('jump', jump) && this.playing) this.pressed[who] |= JUMP; if (tap('kick', kick) && this.playing) this.pressed[who] |= KICK;
       if (tap('start', b(9))) this.onPause();
-      if (!this.playing) { for (const [id, on] of [['up', up], ['down', down], ['left', left], ['right', right]] as const) if (tap('n' + id, on, 130)) this.onNav(id); if (tap('ok', b(0))) this.onNav('ok'); if (tap('back', b(1))) this.onNav('back'); }
+      if (!this.playing) { for (const [id, on] of [['up', up], ['down', down], ['left', left], ['right', right]] as const) if (tap('n' + id, on, 130)) this.onNav(id); if (tap('ok', b(0))) this.onNav('ok'); if (tap('back', b(1))) this.onNav('back'); if (tap('prev', b(4))) this.onNav('prev'); if (tap('next', b(5))) this.onNav('next'); }
       was.held = (left ? LEFT : 0) | (right ? RIGHT : 0) | (jump ? HOLD : 0); this.pads[n++] = was;
     }
     this.pads.length = n;

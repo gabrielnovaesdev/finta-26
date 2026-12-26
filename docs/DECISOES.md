@@ -52,6 +52,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 **Dia e semana pela data, sem servidor.** A data vira semente, então todos recebem a mesma situação. O dia fica gravado na partida quando ela começa: terminar depois da meia-noite conta para o dia em que começou. Não há sequência de dias nem perda por faltar.
 
+**Trilha própria, sem Tone.js.** O plano previa a biblioteca. Um sequenciador pequeno, sobre o áudio que o jogo já tinha, resolve o que é preciso: dez temas em padrões de 16 passos e camadas que entram e saem. Medido sem ouvir: volume médio entre -15 e -21 dB antes do ajuste, nivelado por tema, sem estouro de sinal inválido.
+
+**Narração pela voz do aparelho.** Só são usadas vozes instaladas no próprio aparelho, então nenhum texto sai dele e funciona sem internet. O custo é que a voz muda de aparelho para aparelho e pode soar robótica. Sem voz no idioma, o jogo fica em silêncio. Pode ser desligada nos Ajustes.
+
+**A frase em português é a chave.** `tools/textos.ts` lê o código e lista todo texto visível; o teste falha se faltar tradução ou se uma lacuna `{n}` não bater. Os idiomas só são baixados quando escolhidos (23 kB cada). As traduções foram feitas por mim e pedem a leitura de alguém nativo.
+
+**Primeira partida sem tela de treino.** O rival espera ao lado do gol até o primeiro gol sair. Quem marca só andando ainda aprende a chutar e a pular, com o jogo correndo.
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

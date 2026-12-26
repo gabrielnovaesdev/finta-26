@@ -12,6 +12,8 @@ import { RIVALS, bossOf, numOf, rivalOf } from '../data/rivals.ts';
 import { POWERS } from '../data/powers.ts';
 import { GOALS } from '../data/goals.ts';
 import { bar, careerScreen, pickScreen, resultScreen, story, trailScreen } from './career.ts';
+import { typing } from './teclado.ts';
+import { langRow } from './primeira.ts';
 import { closed, dayLine, finish, modRow, modesScreen, skillsScreen } from './modes.ts';
 import { albumScreen } from './album.ts';
 import { dailyDone, weekOf, weekly } from '../meta/daily.ts';
@@ -24,6 +26,7 @@ import { LEVEL_IDS, LEVEL_NAMES, type LevelId } from '../data/levels.ts';
 import { DEUS, palette, type Look } from '../data/kit.ts';
 import { input, keyName } from '../input/input.ts';
 import { sound } from '../audio/sound.ts';
+import { narrator } from '../audio/voz.ts';
 import type { Quality, Shot, Stage } from '../render/stage.ts';
 import { closetScreen } from './closet.ts';
 import { openCount, placeOpen, titles } from '../meta/closet.ts';
@@ -33,15 +36,18 @@ const root = document.getElementById('ui')!;
 // Automatic quality starts high on a computer and low on a phone, and only goes down when the picture is late.
 export const qualityNow = (): Quality => { const s = store.data.settings; return s.quality !== 'auto' ? s.quality : s.auto || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high'); };
 export type View = { el: HTMLElement; shot: Shot; back?: () => void };
-type Screen = () => View;
+type Screen = () => View; const CALM = { level: 0 as const, ahead: 0 };
 export class App {
   game: Game | null = null; hud: Hud | null = null; private shot!: Shot; private layer: HTMLElement | null = null; private back: (() => void) | null = null; private last: Setup | null = null; signed = '';
   readonly stage: Stage;
   constructor(stage: Stage) {
     this.stage = stage;
     input.onPause = () => { if (this.game && !this.game.over) { if (this.game.paused) this.resume(); else this.pause(); } };
-    input.onNav = d => { const top = this.layer ?? root; if (d === 'ok') { const e = document.activeElement as HTMLElement; if (e && top.contains(e)) e.click(); else moveFocus(top, 'down'); return true; } if (d === 'back') { if (this.back) { sound.play('back'); this.back(); return true; } return false; } return moveFocus(top, d); };
+    input.onNav = d => { const top = this.layer ?? root; if (d === 'ok') { const e = document.activeElement as HTMLElement; if (e && top.contains(e)) { if (e.matches('input[type=text]')) this.letters(e as HTMLInputElement); else e.click(); } else moveFocus(top, 'down'); return true; } if (d === 'prev' || d === 'next') return this.turn(top, d === 'next' ? 1 : -1); if (d === 'back') { if (this.back) { sound.play('back'); this.back(); return true; } return false; } return moveFocus(top, d); };
   }
+  // Shoulder buttons walk the tabs of the screen.
+  private turn(top: HTMLElement, by: number) { const row = top.querySelector('.abas') ?? top.querySelector('.grupos'), l = [...row?.querySelectorAll<HTMLElement>('button') ?? []], i = l.findIndex(b => b.getAttribute('aria-pressed') === 'true'); if (!l.length) return false; l[(i + by + l.length) % l.length].click(); return true; }
+  private letters(f: HTMLInputElement) { const was = this.back, end = () => { this.layer?.remove(); this.layer = null; this.back = was; f.focus(); }, box = typing(f, end); this.layer = box; this.back = end; root.append(box); box.querySelector('button')!.focus(); }
   private pace: number[] = []; private before = 0;
   private watch(now: number) {
     const d = now - this.before, g = this.game, s = store.data.settings; this.before = now; if (!g || g.paused || s.quality !== 'auto' || this.stage.quality === 'low' || document.hidden || d > 250 || d <= 0) { this.pace = []; return; }
@@ -53,9 +59,9 @@ export class App {
     void film.done.then(file => { root.replaceChildren(...keep); b.focus(); if (file.size < 2000) { this.toast(T('Este navegador não gravou o clipe')); return; } save(file, 'finta26-gol-' + new Date().toISOString().slice(0, 10) + '.' + film.ext); store.bump('clipes'); const c = close(); store.write(); this.toast(c.feats.length ? T('Conquista: {n}', { n: T(c.feats[0].name) }) : T('Clipe salvo na pasta de downloads')); });
   }
   clipButton(g: Game) { return g.goalCut.length && canFilm() ? h('button.botao', { on: (e: MouseEvent) => this.clip(g, e.currentTarget as HTMLElement) }, 'Salvar clipe do gol') : null; }
-  frame(now: number) { input.poll(now); this.watch(now); if (this.film) { if (!this.film.frame(now)) this.film = null; } else if (this.game) { this.game.frame(now); this.hud?.frame(); } else this.stage.menu(now, this.shot, store.data.settings.still); }
+  frame(now: number) { input.poll(now); sound.tick(); if (!this.game) sound.feel(CALM); this.watch(now); if (this.film) { if (!this.film.frame(now)) this.film = null; } else if (this.game) { this.game.frame(now); this.hud?.frame(); } else this.stage.menu(now, this.shot, store.data.settings.still); }
   go(screen: Screen) {
-    this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.back = s.back ?? null; this.layer = null; root.replaceChildren(s.el);
+    document.body.classList.remove('partida');    this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.back = s.back ?? null; this.layer = null; root.replaceChildren(s.el);
     if (input.lastDevice !== 'touch') (s.el.querySelector<HTMLElement>('[autofocus], .principal') ?? s.el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
   }
   show(shot: Shot) { this.shot = shot; }
@@ -73,13 +79,13 @@ export class App {
   }
   setup(mode: Mode, rival: string, level: LevelId, o: Partial<Setup> = {}): Setup { const d = store.data, contract = mode === 'career' && this.signed ? { contract: this.signed } : {}; return { ...contract, ...(d.settings.classic ? {} : { deck: pool(d) }), ...(rival === 'sombra' ? { habits: d.habits } : {}), mode, rival, level, seed: crypto.getRandomValues(new Uint32Array(1))[0], arena: rivalOf(rival).arena, time: 60, goals: 5, classic: d.settings.classic, me: { name: d.name, look: { ...d.look, name: d.name, num: d.number } }, foe: { name: rivalOf(rival).name, look: { ...this.dressed(rival, d.look), name: rivalOf(rival).name } }, ...o }; }
   play(s: Setup) {
-    this.game?.close(); this.last = s; this.stage.place(arenaOf(s.arena)); const g = this.game = new Game(s, this.stage); this.hud = new Hud(g, () => this.pause()); this.layer = null; root.replaceChildren(this.hud.el); (document.activeElement as HTMLElement)?.blur();
-    g.onEvent = e => this.hud?.hear(e); g.onReplay = on => this.hud?.replay(on); g.onFeat = n => { this.hud?.say(T('Conquista: {n}', { n: T(n) }), true); sound.play('pass'); }; g.onEnd = () => { if (s.mode === 'training') { store.data.trained = true; played('training'); store.write(); this.go(this.trained); } else if (finish(this, s, g)) return; else { this.signed = ''; const r = settle(s, g.m, g.note); sound.play(r.result === 'win' ? 'win' : r.result === 'loss' ? 'loss' : 'draw'); this.dayNote = dayLine(s, g); const view = resultScreen(this, s, r)(); this.go(() => view); } };
+    document.body.classList.add('partida'); this.game?.close(); this.last = s; this.stage.place(arenaOf(s.arena)); const g = this.game = new Game(s, this.stage); this.hud = new Hud(g, () => this.pause()); this.layer = null; root.replaceChildren(this.hud.el); (document.activeElement as HTMLElement)?.blur();
+    g.onEvent = e => this.hud?.hear(e); g.onReplay = on => this.hud?.replay(on); g.onFeat = n => { this.hud?.say(T('Conquista: {n}', { n: T(n) }), true); sound.play('pass'); }; g.onEnd = () => { if (s.mode === 'training') { store.data.trained = true; played('training'); store.write(); this.go(this.trained); } else if (finish(this, s, g)) return; else { this.signed = ''; const r = settle(s, g.m, g.note); if (r.champion) narrator.tell('taca', s.me.name, s.foe.name); sound.play(r.result === 'win' ? 'win' : r.result === 'loss' ? 'loss' : 'draw'); this.dayNote = dayLine(s, g); const view = resultScreen(this, s, r)(); this.go(() => view); } };
   }
   again() { if (this.last) this.play({ ...this.last, contract: undefined, seed: this.last.seed + 1 }); }
   private dayNote: HTMLElement | null = null;
   extraResult(r: Report): HTMLElement { return h('div.pilha.extra', null, this.dayNote, closed(r.closed)); }
-  playNext = () => { const d0 = store.data, n = this.next(), go = () => this.play(this.setup(n.mode, n.rival, n.level, n.mode === 'cup' && d0.cup?.mod ? { mods: [d0.cup.mod] } : {})); if (n.mode === 'career' && !store.data.seen.includes('hist0') && !firstWins()) this.go(story(this, 0, go)); else go(); };
+  playNext = () => { const d0 = store.data, n = this.next(), go = () => this.play(this.setup(n.mode, n.rival, n.level, n.mode === 'cup' && d0.cup?.mod ? { mods: [d0.cup.mod] } : {})); if (n.mode === 'career' && !store.data.seen.includes('hist0') && firstWins() < 3) this.go(story(this, 0, go)); else go(); };
   train = () => this.play(this.setup('training', 'farol', 'normal', { rival: null, arena: 'luzes' }));
 
   lab = async () => (await import('./lab.ts')).openLab(this);
@@ -102,7 +108,7 @@ export class App {
         h('header.topo', null, h('div.marca', null, h('img', { src: 'img/finta.svg', alt: '' }), h('h1', null, 'FINTA 26')), h('button.perfil', { on: () => this.go(trailScreen(this)) }, h('strong', null, d.name), h('span', null, T('Nível {n}', { n: l.level })), bar(l.into, l.next), left ? h('i.novo', null, String(left)) : null), h('span.fichas', { label: T('{n} fichas', { n: d.coins }) }, String(d.coins)), h('button.botao', { on: () => this.go(this.settings) }, 'Ajustes')),
         h('main.cartaz', null,
           h('div', null, h('strong.nome', { style: { '--n': Math.max(4, d.name.length) / 2 } }, d.name)),
-          h('div.centro', null, h('span.teal', null, h('b', null, n.when)), h('button.principal', { on: this.playNext }, 'JOGAR'), h('span', null, T('{a}, nível {l}, até 5 gols', { a: arenaOf(r.arena).name, l: LEVEL_NAMES[n.level].toLowerCase() })), store.memory ? h('div.aviso', null, 'Este navegador não deixa salvar. Seu progresso vale só até você fechar esta página.') : null, d.trained ? null : h('button.elo', { on: this.train }, 'Treino rápido')),
+          h('div.centro', null, h('span.teal', null, h('b', null, n.when)), h('button.principal', { on: this.playNext }, 'JOGAR'), h('span', null, T('{a}, nível {l}, até 5 gols', { a: arenaOf(r.arena).name, l: T(LEVEL_NAMES[n.level]).toLowerCase() })), store.memory ? h('div.aviso', null, 'Este navegador não deixa salvar. Seu progresso vale só até você fechar esta página.') : null, d.trained ? null : h('button.elo', { on: this.train }, 'Treino rápido')),
           h('div', null, h('strong.nome.dela', { style: { '--n': Math.max(4, r.name.length) / 2 } }, r.name), h('span.traco-rival', null, h('b', null, r.strong), r.weak ? [' · ', h('span.teal', null, r.weak)] : null))),
         h('nav.lugares', null, place('Carreira', T('{n} de 72 estrelas', { n: starsOf(d) }), () => this.go(careerScreen(this))), place('Copa Eclipse', d.cup && !cup.over(d.cup) ? T('Rodada {n}', { n: d.cup.games.length + 1 }) : 'Quatro rivais sorteados', () => this.go(this.cupScreen)), place('Modos', dailyDone() ? 'Livre, 1 contra 1, Sobrevivência' : 'Há um desafio do dia', () => this.go(modesScreen(this))), place('Treino', 'Lições e laboratório', () => this.go(this.practice)), place('Vestiário', T('{a} de {b} peças', { a: openCount(), b: ALL_ITEMS.length }), () => this.go(closetScreen(this))), place('Álbum', T('{a} de {b} figurinhas', { a: d.album.length, b: STICKERS.length }), () => this.go(albumScreen(this))))),
     };
@@ -137,11 +143,11 @@ export class App {
   trained: Screen = () => this.sheet('Treino completo', [h('div.pilha', null, h('p', null, 'Na partida é a mesma bola, com alguém disputando. Quem fizer 5 gols primeiro vence.'), h('div.fileira', null, h('button.principal', { on: this.playNext }, 'Jogar'), h('button.botao', { on: this.train }, 'Repetir')))], { shot: { cx: 0, cy: .72, height: 2.1, shift: -.24, acts: [{ side: 'player', look: store.data.look, x: 0, act: 'festa' }] } });
   soundPanel() {
     const s = store.data.settings, slider = (id: 'volume' | 'crowd' | 'music', text: string) => { const out = h('output', null, String(Math.round(s[id] * 100))); return h('label.linha', null, h('span', null, text), h('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(s[id] * 100)), oninput: (e: InputEvent) => { s[id] = Number((e.target as HTMLInputElement).value) / 100; s.muted = false; out.textContent = String(Math.round(s[id] * 100)); store.write(); sound.init(); }, onchange: () => sound.play('hit', .8) }), out); };
-    return h('div', null, slider('volume', 'Volume'), slider('crowd', 'Torcida'), h('label.linha', null, h('span', null, 'Silenciar'), h('input', { type: 'checkbox', checked: s.muted, onchange: (e: Event) => { s.muted = (e.target as HTMLInputElement).checked; store.write(); sound.sync(); } })));
+    return h('div', null, slider('volume', 'Volume'), slider('music', 'Música'), slider('crowd', 'Torcida'), h('label.linha', null, h('span', null, 'Narração'), h('input', { type: 'checkbox', checked: s.voice, onchange: (e: Event) => { s.voice = (e.target as HTMLInputElement).checked; store.write(); if (!s.voice) narrator.stop(); else narrator.tell('inicio', store.data.name, rivalOf(this.next().rival).name); } })), h('label.linha', null, h('span', null, 'Silenciar'), h('input', { type: 'checkbox', checked: s.muted, onchange: (e: Event) => { s.muted = (e.target as HTMLInputElement).checked; store.write(); sound.sync(); } })));
   }
   settings: Screen = () => {
     const s = store.data.settings, host = h('div.colunas'), names: [string, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['jump', 'Pular'], ['kick', 'Chutar'], ['pause', 'Pausar']];
-    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel()), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Imagem'), h('div.fileira', { role: 'group', label: 'Qualidade' }, ([['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']] as const).map(([v, t]) => h('button.botao', { 'aria-pressed': String(s.quality === v), on: () => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); } }, t))),
+    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel(), h('h3', null, 'Idioma'), langRow(() => this.go(this.settings))), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Imagem'), h('div.fileira', { role: 'group', label: 'Qualidade' }, ([['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']] as const).map(([v, t]) => h('button.botao', { 'aria-pressed': String(s.quality === v), on: () => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); } }, t))),
         ([['shake', 'Tremor'], ['zoom', 'Câmera de cinema'], ['replay', 'Replay do gol'], ['still', 'Menos movimento']] as const).map(([k, t]) => h('label.linha', null, h('span', null, t), h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; store.write(); } }))), h('h3', null, 'Física'), h('div.fileira', null, [[false, 'Nova'], [true, 'Do jogo atual']].map(([v, t]) => h('button.botao', { 'aria-pressed': String(!!s.classic === v), on: () => { s.classic = v as boolean; store.write(); draw(); } }, t as string))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta.')));
     draw(); return this.sheet('Ajustes', [host], { wide: true });
   };

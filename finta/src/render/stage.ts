@@ -72,7 +72,8 @@ export class Stage {
   async photo(shot: Shot, w: number, h: number): Promise<HTMLCanvasElement> {
     this.forced = [w, h]; this.last = performance.now() - 16; (this.renderer as any)._nodes?.nodeFrame?.update(); /* a picture is a frame of its own: without this the passes keep the last one */ this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
   }
-  place(a: ArenaInfo) { this.arena.place(a.id); (light.rimColor.value as Color).set(this.arena.rim); this.dust.tint(this.arena.dust); }
+  onPlace: (id: string) => void = () => {};
+  place(a: ArenaInfo) { this.arena.place(a.id); this.onPlace(a.id); (light.rimColor.value as Color).set(this.arena.rim); this.dust.tint(this.arena.dust); }
   // A jump in time: the camera and the trail start again.
   cut() { this.cine.cut(); this.trail.clear(); this.fx.sparks.clear(); this.trailOf = ''; this.scored = 0; }
   reset() { this.trailOf = ''; this.cine.cut(); this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
@@ -137,6 +138,8 @@ export class Stage {
   // Menus: the same athletes in the same arena, seen by a still camera.
   menu(now: number, shot: Shot, still = false) {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), H = BODIES.B.height;
+    // An upright phone: the two athletes come closer together and the picture opens a little.
+    if (aspect < .8 && shot.acts.length > 1) shot = { ...shot, height: shot.height * 1.25, acts: shot.acts.map(a => ({ ...a, x: a.x * .36 })) };
     this.lens.look(shot.cx + (shot.shift ?? 0) * shot.height * aspect, shot.cy, shot.height * aspect, aspect, 1.3); light.line.value = .0026 + 1.1 / (this.canvas.height / shot.height * H / PX);
     this.twin.mesh.visible = this.twin.line.visible = false; this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.paper.update(-1, 0, 1); this.arena.platforms([]); this.shade(0); this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
     for (const s of SIDES) {

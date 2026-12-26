@@ -12,7 +12,7 @@ import type { Look } from '../data/kit.ts';
 
 export type Mode = 'career' | 'free' | 'cup' | 'training' | 'versus' | 'lab' | 'survival' | 'skill' | 'daily' | 'online' | 'league';
 export interface Side0 { name: string; look: Look }
-export interface Setup { mode: Mode; seed: number; arena: string; level: LevelId; rival: string | null; time: number; goals: number; me: Side0; foe: Side0; deck?: string[]; rules?: Partial<Rules>; classic?: boolean; plain?: boolean; contract?: string; habits?: number[]; mods?: string[]; start?: { score: [number, number]; timer: number }; day?: number; skill?: string; feel?: Partial<Feel> }
+export interface Setup { mode: Mode; seed: number; arena: string; level: LevelId; rival: string | null; time: number; goals: number; me: Side0; foe: Side0; deck?: string[]; rules?: Partial<Rules>; classic?: boolean; plain?: boolean; contract?: string; habits?: number[]; mods?: string[]; start?: { score: [number, number]; timer: number }; day?: number; skill?: string; first?: boolean; feel?: Partial<Feel> }
 // SOMBRA copies four habits of the player: where they stay, how much they jump, head the ball and press.
 const mirror = (l: Level, h: number[] = []): Partial<Level> => h.length < 4 ? {} : { hold: Math.min(.72, Math.max(.4, 1 - h[0])), header: Math.min(1, Math.max(.2, h[1])), block: Math.min(1, Math.max(.15, h[2])), timing: Math.min(1, Math.max(.6, h[3])), speed: Math.max(l.speed, 4.4) };
 const QUIRKS = ['tired', 'after', 'shy', 'still', 'starved', 'smug', 'lure'] as const;

@@ -1,4 +1,5 @@
 // The career on screen: map of chapters, rival card, contract, story strips, choice of three, trail of levels and the end of a match.
+import { createScreen } from './primeira.ts';
 import { clear, h, icon } from './dom.ts';
 import { T } from './text.ts';
 import type { App, View } from './app.ts';
@@ -88,7 +89,7 @@ export const resultScreen = (app: App, s: Setup, r: Report) => (): View => {
       r.pieces.length ? h('div.prateleira.novas', null, r.pieces.slice(0, 4).map(chip), r.pieces.length > 4 ? h('small.soft', null, T('e mais {n} no vestiário', { n: r.pieces.length - 4 })) : null) : null, app.extraResult(r),
       h('div.metas', null, r.near.map(n => h('div.meta', null, h('b', null, n.name), h('span', null, n.text), bar(n.have, n.need)))),
       r.result !== 'win' && rival && rival.id !== 'sombra' ? h('p', null, h('b', null, rival.tip)) : null,
-      h('div.fileira', null, more ? h('button.principal', { on }, 'Continuar') : s.mode === 'cup' ? h('button.principal', { on: () => app.go(app.cupScreen) }, 'Ver tabela') : r.next ? h('button.principal', { on: () => app.go(careerScreen(app)) }, T('Próximo: {n}', { n: rivalOf(r.next).name })) : h('button.principal', { on: () => app.again() }, r.result === 'win' ? 'Jogar de novo' : 'Revanche'), app.clipButton(g), h('button.botao', { on: menu }, 'Menu')))),
+      h('div.fileira', null, !store.data.made ? h('button.principal', { on: () => app.go(createScreen(app)) }, 'Criar meu craque') : more ? h('button.principal', { on }, 'Continuar') : s.mode === 'cup' ? h('button.principal', { on: () => app.go(app.cupScreen) }, 'Ver tabela') : r.next ? h('button.principal', { on: () => app.go(careerScreen(app)) }, T('Próximo: {n}', { n: rivalOf(r.next).name })) : h('button.principal', { on: () => app.again() }, r.result === 'win' ? 'Jogar de novo' : 'Revanche'), app.clipButton(g), h('button.botao', { on: menu }, 'Menu')))),
   };
 };
 void ALL_ITEMS; void key; void titles;

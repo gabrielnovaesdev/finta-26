@@ -7,15 +7,17 @@ import { Training } from './meta/training.ts';
 import { input } from './input/input.ts';
 import { sound } from './audio/sound.ts';
 import { store } from './meta/save.ts';
+import { narrator } from './audio/voz.ts';
 import type { Scene3, Snap, Stage } from './render/stage.ts';
 import { Reel, type Frame } from './render/reprise.ts';
 import { Diary } from './meta/diary.ts';
 import { SkillRun } from './meta/skills.ts';
+import { First } from './meta/primeira.ts';
 import { skillOf } from './data/desafios.ts';
 import { peek } from './meta/feats.ts';
 
 export class Game {
-  m: Match; tape: Recorder; before!: Snap; paused = false; over = false; training: Training | null = null; skill: SkillRun | null = null; onFeat: (name: string) => void = () => {}; goalCut: Frame[] = []; private told = new Set<string>();
+  m: Match; tape: Recorder; before!: Snap; paused = false; over = false; training: Training | null = null; skill: SkillRun | null = null; first: First | null = null; onFeat: (name: string) => void = () => {}; goalCut: Frame[] = []; private told = new Set<string>();
   slow = 1; private last = 0; private left = 0; private resume = 0; private endAt = 0;
   onEvent: (e: Event) => void = () => {}; onEnd: () => void = () => {}; onStep: () => void = () => {};
   onReplay: (on: boolean) => void = () => {}; private reel = new Reel(); replay: { list: Frame[]; at: number; t: number } | null = null; live = false; // live: someone waits on the other side of the net
@@ -24,6 +26,7 @@ export class Game {
     this.setup = setup; this.stage = stage; this.m = build(setup); this.tape = new Recorder(setup);
     if (setup.mode === 'training') this.m.scenario = this.training = new Training(this.m);
     if (setup.mode === 'skill' && setup.skill) this.m.scenario = this.skill = new SkillRun(this.m, skillOf(setup.skill));
+    if (setup.first) this.m.scenario = this.first = new First(this.m);
     stage.reset(); stage.dress('player', setup.me.look); stage.dress('bot', setup.foe.look); this.snap(); input.clear(); input.playing = true; input.versus = setup.mode === 'versus';
   }
   private snap(m = this.m) { const { player: p, bot: b, ball: o } = m; this.before = { player: { x: p.x, y: p.y, frame: p.frame }, bot: { x: b.x, y: b.y, frame: b.frame }, ball: { x: o.x, y: o.y } }; }
@@ -37,15 +40,18 @@ export class Game {
     if (!this.paused && !this.resume && !this.over) {
       this.left += dt * this.slow;
       while (this.left >= STEP_MS - 1e-6 && !this.over && !this.replay) { this.left -= STEP_MS; this.step(); }
-      const b = this.m.ball, near = Math.abs(b.x - 560) / 490; sound.excite(this.m.live ? Math.min(1, .2 + .55 * near ** 3 + .35 * near * Math.max(0, b.vx * Math.sign(b.x - 560)) / 14) : this.over ? .1 : .3);
+      const b = this.m.ball, near = Math.abs(b.x - 560) / 490; sound.excite(this.m.live ? Math.min(1, .2 + .55 * near ** 3 + .35 * near * Math.max(0, b.vx * Math.sign(b.x - 560)) / 14) : this.over ? .1 : .3); this.listen();
     }
     if (this.endAt && !this.replay && now >= this.endAt) { this.endAt = 0; input.playing = false; this.onEnd(); return; }
     this.draw(now);
   }
+  // The band follows the match: pressure near a goal lasts a little, the last ten seconds stay.
+  private hot = 0; private listen() { const m = this.m, solo = m.rules.solo || this.setup.mode === 'lab', end = !solo && m.live && m.timer <= 10; if (m.live && Math.abs(m.ball.x - 560) > 330) this.hot = m.now + 150; sound.feel({ level: solo ? 1 : end ? 3 : m.now < this.hot || m.phase === 'goal' ? 2 : 1, ahead: solo ? 1 : Math.sign(m.score.player - m.score.bot) }); }
+  private narrate(list: Event[]) { const s = this.setup; if (['training', 'lab', 'skill'].includes(s.mode)) return; const n = this.note.saves; for (const e of list) { narrator.hear(e, this.m, s.me.name, s.foe.name, e.type === 'goal' && e.side === 'player' && !!this.note.goals[this.note.goals.length - 1]?.lob); } if (this.m.live && this.m.timer === 10 && this.m.clock % 60 === 0) narrator.tell('dez', s.me.name, s.foe.name); if (n > this.kept) { this.kept = n; narrator.tell('defesa', s.me.name, s.foe.name); } } private kept = 0;
   step() {
     this.snap(); const a = input.take(0), b = this.setup.mode === 'versus' ? input.take(1) : 0; this.tape.add(a, b);
     const list = this.m.step({ player: a, bot: b }); if (list.length) { this.stage.hear(list, this.m); for (const e of list) { sound.hear(e); this.feel(e); this.onEvent(e); } }
-    this.note.see(this.m, list); this.reel.add(this.m, list); if (list.some(e => e.type === 'kickoff' || e.type === 'end') && this.note.goals[this.note.goals.length - 1]?.mine) { const c = this.reel.cut(108, 62); if (c.length) this.goalCut = c; }
+    this.note.see(this.m, list); this.narrate(list); this.reel.add(this.m, list); if (list.some(e => e.type === 'kickoff' || e.type === 'end') && this.note.goals[this.note.goals.length - 1]?.mine) { const c = this.reel.cut(108, 62); if (c.length) this.goalCut = c; }
     if (!['skill', 'training', 'lab', 'versus', 'online'].includes(this.setup.mode) && list.some(e => ['goal', 'power', 'hit', 'header', 'body', 'end'].includes(e.type))) for (const f of peek(this.note, this.told)) this.onFeat(f.name); this.onStep(); const over = this.m.phase === 'over' && !this.over; if (over) { this.over = true; this.endAt = performance.now() + 500; }
     if (over || list.some(e => e.type === 'kickoff')) { const cut = store.data.settings.replay && !this.live && !this.training && !['lab', 'skill', 'online'].includes(this.setup.mode) ? this.reel.cut() : []; this.reel.clear(); if (cut.length) { this.replay = { list: cut, at: 0, t: 0 }; this.left = 0; this.stage.cut(); input.clear(); this.onReplay(true); } }
   }
@@ -64,5 +70,5 @@ export class Game {
     this.stage.match(now, k);
   }
   // The laboratory changes the rules while the match runs.
-  close() { this.over = true; input.playing = false; input.versus = false; input.clear(); }
+  close() { if (!this.over) narrator.stop(); this.over = true; input.playing = false; input.versus = false; input.clear(); }
 }
