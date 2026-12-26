@@ -1,20 +1,86 @@
-// Rivals as data: look, style and place. A style bends the level the player chose, so Hard stays harder than Normal.
+// Rivals as data: look, style, place, challenge and prize. A style bends the level the player chose, so Hard stays harder than Normal.
+// Styles change choices, never the rules: every rival runs, jumps and kicks like the player.
 import { DEUS, type Look } from './kit.ts';
 import type { Level } from './levels.ts';
+import { LUA } from './wardrobe.ts';
 
+// How to play against someone, used by the tests: who follows the tip must do better than who does the opposite.
+export type Way = 'alto' | 'baixo' | 'espera' | 'pressiona';
+export const WAYS: Record<Way, Partial<Level>> = { alto: { header: .9, loft: true }, baixo: { header: .9, flat: true }, espera: { hold: .66, block: 1, pace: { attack: .95 } }, pressiona: { hold: .42, block: .95 } };
+export interface Turn { when: 'fim' | 'perdendo' | 'vento' | 'empate22' | 'meio' | 'gols3'; say: string; style(l: Level): Partial<Level> }
 export interface RivalInfo {
   id: string; name: string; chapter: number; boss?: boolean; arena: string; strong: string; weak: string; tip: string; look: Look; alt: number;
-  style(l: Level): Partial<Level>;
+  goal: string; gift?: string; power?: string; right: Way; wrong: Way; says: [string, string, string]; // enters, wins, loses
+  style(l: Level): Partial<Level>; more?: Partial<Level>; turn?: Turn; // more: habits of the old rivals that only the new physics shows
 }
 const look = (o: Partial<Look>): Look => ({ body: 0, skin: 0, gaze: 0, shorts: 0, hair: 0, hairColor: '#161d27', eyes: 0, mouth: 4, clothes: 1, shoes: 0, hat: 0, ...o } as Look);
+const up = (v: number, k: number) => Math.min(1, v + k);
 export const RIVALS: RivalInfo[] = [
-  { id: 'farol', name: 'FAROL', chapter: 2, boss: true, arena: 'luzes', strong: 'Fecha o chão', weak: 'Quase não cabeceia', tip: 'Jogue por cima dele', alt: 4,
-    style: l => ({ block: Math.max(l.block, .8), header: l.header * .55 }), look: look({ skin: 5, hair: 4, gaze: 7, hat: 1, clothes: 6, shorts: 1, shoes: 6 }) },
-  { id: 'bigorna', name: 'BIGORNA', chapter: 3, boss: true, arena: 'porto', strong: 'Ataca sem parar', weak: 'Volta devagar', tip: 'Roube a bola e puxe o contra-ataque', alt: 9,
-    style: l => ({ hold: .44, block: l.block * .4, timing: Math.min(1, l.timing + .06), pace: { recover: .72, defend: .78, shadow: .82, evade: .8 } }), look: look({ skin: 4, gaze: 3, mouth: 5, clothes: 11, shorts: 10, shoes: 11 }) },
-  { id: 'mare', name: 'MARÉ', chapter: 4, boss: true, arena: 'costa', strong: 'Domina a bola alta', weak: 'Pula em qualquer chute perto dela', tip: 'Chute no vazio e passe por baixo', alt: 2,
-    style: l => ({ header: Math.min(1, l.header + .3), horizon: l.horizon + 14, bite: .9, pace: { attack: .8 } }), look: look({ skin: 6, hair: 9, hairColor: '#e6cf94', gaze: 1, mouth: 2, clothes: 7, shorts: 2, shoes: 12 }) },
-  { id: 'eclipse', name: 'ECLIPSE', chapter: 8, boss: true, arena: 'luzes', strong: 'Sem ponto fraco', weak: '', tip: 'Vença no Profissional para abrir DEUS', alt: 3,
-    style: () => ({}), look: look({ skin: 6, ...DEUS, hairColor: '#fff4c4' }) },
+  { id: 'pipoca', name: 'PIPOCA', chapter: 1, arena: 'terrao', strong: 'Corre o campo todo', weak: 'Chuta fora de hora', tip: 'Espere o chute no vazio e saia com a bola', alt: 6, goal: 'folga', gift: 'hat:14', right: 'espera', wrong: 'pressiona', says: ['Eu não paro nunca!', 'Viu só? Pulei mais que milho.', 'Ufa. Deixa eu respirar.'],
+    style: l => ({ speed: l.speed + .25, timing: l.timing * .62, error: l.error + 8, hold: .46 }), look: look({ build: 0, skin: 3, face: 1, hair: 9, hairColor: '#3b2418', hat: 14, mouth: 1, clothes: 16, shorts: 14, socks: 5, shoes: 9, trail: 1 }) },
+  { id: 'tamanco', name: 'TAMANCO', chapter: 1, arena: 'terrao', strong: 'Chute forte em corrida', weak: 'Demora a virar', tip: 'Jogue por cima: ele demora a voltar', alt: 4, goal: 'cabeca', gift: 'shoes:16', right: 'alto', wrong: 'espera', says: ['Sai da frente que lá vem bicuda.', 'Essa aí furou a rede.', 'Virei tarde. De novo.'],
+    style: l => ({ timing: up(l.timing, .2), turnLag: 2, header: l.header * .5, hold: .52 }), look: look({ build: 2, skin: 5, brow: 1, hair: 20, beard: 3, clothes: 6, shorts: 14, socks: 5, shoes: 16 }) },
+  { id: 'nene', name: 'SEU NENÊ', chapter: 1, boss: true, arena: 'terrao', strong: 'Sempre bem colocado', weak: 'Cansa no fim', tip: 'Não se atire. Jogue por cima e corra no fim', alt: 2, goal: 'fim', gift: 'clothes:15', power: 'turbo', right: 'alto', wrong: 'pressiona', says: ['Nesse chão eu jogo há quarenta anos.', 'A bola vem pra quem espera, menino.', 'Você corre bonito. Vai lá mostrar pra cidade.'],
+    style: l => ({ horizon: l.horizon + 14, error: l.error * .7, block: up(l.block, .15), tired: .68 }), turn: { when: 'fim', say: 'SEU NENÊ cansou. Vá para cima', style: l => ({ block: l.block * .6 }) }, look: look({ build: 2, skin: 6, hair: 8, hairColor: '#d8dde8', beard: 4, hat: 5, mouth: 6, clothes: 15, shorts: 14, socks: 5, shoes: 16, gear: 5 }) },
+
+  { id: 'radar', name: 'RADAR', chapter: 2, arena: 'luzes', strong: 'Lê toda bola alta', weak: 'Não vê bola rasteira', tip: 'Chute rasteiro e com calma: ele pula por cima', alt: 2, goal: 'longe', gift: 'eyes:13', right: 'baixo', wrong: 'pressiona', says: ['Sinal captado.', 'Eu já sabia onde ela ia cair.', 'Essa passou por baixo do radar.'],
+    style: l => ({ header: 1, horizon: l.horizon + 20, under: .8 }), look: look({ skin: 2, hair: 14, hat: 7, eyes: 13, clothes: 17, shorts: 15, socks: 6, shoes: 17 }) },
+  { id: 'neon', name: 'NEON', chapter: 2, arena: 'luzes', strong: 'Avança pelo alto', weak: 'Deixa o gol aberto', tip: 'Defenda e chute para o gol vazio', alt: 8, goal: 'primeira', gift: 'trail:2', right: 'espera', wrong: 'pressiona', says: ['Pisca que eu passo.', 'Acendeu o placar!', 'Apagaram minha luz.'],
+    style: l => ({ header: up(l.header, .3), hold: .40, block: l.block * .3, speed: l.speed + .1 }), look: look({ build: 0, skin: 4, hair: 10, hairColor: '#ff4f8a', hair2: '#3df2ff', eyes: 3, mouth: 2, clothes: 18, shorts: 15, socks: 6, shoes: 17, gear: 6, trail: 2 }) },
+  { id: 'farol', name: 'FAROL', chapter: 2, boss: true, arena: 'luzes', strong: 'Fecha o chão', weak: 'Quase não cabeceia', tip: 'Jogue por cima dele', alt: 4, goal: 'cobertura', gift: 'clothes:17', power: 'anchor', right: 'alto', wrong: 'pressiona', says: ['Pelo chão ninguém passa.', 'Eu aviso todo mundo. Ninguém escuta.', 'Por cima. Ninguém tinha tentado assim.'],
+    style: l => ({ block: Math.max(l.block, .8), header: l.header * .55 }), turn: { when: 'perdendo', say: 'FAROL saiu do gol. O campo dele está aberto', style: l => ({ block: l.block, header: up(l.header, .1), hold: .45 }) }, look: look({ skin: 5, hair: 4, gaze: 7, hat: 1, clothes: 6, shorts: 1, shoes: 6 }) },
+
+  { id: 'conteiner', name: 'CONTÊINER', chapter: 3, arena: 'porto', strong: 'Guarda o gol', weak: 'Não sai dele', tip: 'Chute por cima e não se amontoe na área dele', alt: 7, goal: 'quatro', gift: 'gear:7', right: 'alto', wrong: 'pressiona', says: ['Pode chutar. Eu não saio daqui.', 'Carga entregue: zero gols pra você.', 'Abriram minha porta.'],
+    style: l => ({ leash: 300, block: up(l.block, .2), speed: l.speed - .1 }), look: look({ build: 2, skin: 5, hair: 20, hat: 16, mouth: 5, clothes: 19, shorts: 16, shoes: 18, gear: 7 }) },
+  { id: 'fagulha', name: 'FAGULHA', chapter: 3, arena: 'porto', strong: 'Perigosa com poder', weak: 'Fraca sem eles', tip: 'Chegue antes nos poderes e ataque no começo', alt: 3, goal: 'dois_poderes', gift: 'trail:3', right: 'pressiona', wrong: 'espera', says: ['Cuidado, eu pego fogo.', 'Uma faísca e pronto.', 'Molharam o pavio.'],
+    style: l => ({ timing: up(l.timing, .08), speed: l.speed + .15, starved: .62 }), look: look({ build: 0, skin: 2, gaze: 5, hair: 17, hairColor: '#ff6926', mouth: 7, clothes: 20, shorts: 16, shoes: 6, trail: 3 }) },
+  { id: 'bigorna', name: 'BIGORNA', chapter: 3, boss: true, arena: 'porto', strong: 'Ataca sem parar', weak: 'Volta devagar', tip: 'Roube a bola e puxe o contra-ataque', alt: 9, goal: 'defesas', gift: 'shoes:18', power: 'drill', right: 'espera', wrong: 'pressiona', says: ['Aqui se joga no peso.', 'Bateu, amassou.', 'Aço também entorta.'],
+    style: l => ({ hold: .44, block: l.block * .4, timing: Math.min(1, l.timing + .06), pace: { recover: .72, defend: .78, shadow: .82, evade: .8 } }), turn: { when: 'gols3', say: 'BIGORNA esquentou: chuta de qualquer lugar', style: l => ({ hold: .42, block: l.block * .3, timing: 1, pace: { recover: .7, defend: .76, shadow: .8, evade: .8 } }) }, look: look({ skin: 4, gaze: 3, mouth: 5, clothes: 11, shorts: 10, shoes: 11 }) },
+
+  { id: 'salitre', name: 'SALITRE', chapter: 4, arena: 'costa', strong: 'Chute alto por cima', weak: 'Não disputa pelo alto', tip: 'Devolva por cima. Quem recua leva o chute', alt: 6, goal: 'altinha', gift: 'hat:17', right: 'alto', wrong: 'espera', says: ['O vento me conhece.', 'Por cima, com sal.', 'Você joga grudado demais.'],
+    style: l => ({ loft: true, header: l.header * .5, timing: up(l.timing, .1) }), look: look({ skin: 3, hair: 13, hairColor: '#e6cf94', hat: 17, mouth: 2, clothes: 22, shorts: 17, socks: 7, shoes: 19 }) },
+  { id: 'coral', name: 'CORAL', chapter: 4, arena: 'costa', strong: 'Mata no contra-ataque', weak: 'Espera demais', tip: 'Não espere junto com ele: ponha a bola no alto', alt: 7, goal: 'sem_sofrer', gift: 'party:10', right: 'alto', wrong: 'espera', says: ['Vem. Eu espero.', 'Bastou um segundo.', 'Esperei demais.'],
+    style: l => ({ leash: 520, timing: up(l.timing, .1), horizon: l.horizon + 14, block: up(l.block, .15) }), look: look({ build: 0, skin: 6, hair: 11, hairColor: '#ff4f8a', eyes: 14, clothes: 21, shorts: 17, socks: 7, shoes: 19, party: 10 }) },
+  { id: 'mare', name: 'MARÉ', chapter: 4, boss: true, arena: 'costa', strong: 'Domina a bola alta', weak: 'Pula em qualquer chute perto dela', tip: 'Espere ela pular e passe por baixo', alt: 2, goal: 'poucos_gols', gift: 'back:4', power: 'wind', right: 'espera', wrong: 'alto', says: ['A água sobe, a bola também.', 'Tudo que sobe é meu.', 'Você me fez pular à toa.'],
+    style: l => ({ header: Math.min(1, l.header + .3), horizon: l.horizon + 14, bite: .9, pace: { attack: .8 } }), turn: { when: 'meio', say: 'MARÉ virou: agora ela avança', style: l => ({ header: 1, horizon: l.horizon + 14, bite: .6, hold: .46 }) }, more: { under: 1 }, look: look({ skin: 6, hair: 9, hairColor: '#e6cf94', gaze: 1, mouth: 2, clothes: 7, shorts: 2, shoes: 12 }) },
+
+  { id: 'cerol', name: 'CEROL', chapter: 5, arena: 'laje', strong: 'Chuta de qualquer lugar', weak: 'Deixa as costas livres', tip: 'Defenda o chute e responda na hora', alt: 1, goal: 'depois_defesa', gift: 'back:5', right: 'espera', wrong: 'pressiona', says: ['Minha linha corta tudo.', 'Mandei no ângulo.', 'Cortaram a minha pipa.'],
+    style: l => ({ hold: .52, timing: 1, error: l.error * .7, block: l.block * .7, pace: { recover: .86 } }), look: look({ build: 0, skin: 7, hair: 4, hat: 18, mouth: 1, clothes: 24, shorts: 18, shoes: 20, back: 5 }) },
+  { id: 'gambiarra', name: 'GAMBIARRA', chapter: 5, arena: 'laje', strong: 'Lê a bola na grade', weak: 'Erra o chute reto', tip: 'Espere o rebote: ela erra o chute reto', alt: 5, goal: 'tres_seguidos', gift: 'shoes:20', right: 'espera', wrong: 'pressiona', says: ['Tem jeito pra tudo.', 'Bateu na grade e entrou. Era o plano.', 'Essa eu não consigo consertar.'],
+    style: l => ({ horizon: l.horizon + 26, timing: l.timing * .66 }), look: look({ skin: 4, hair: 15, hairColor: '#6b3f22', eyes: 4, face: 7, clothes: 9, shorts: 18, shoes: 20, gear: 1 }) },
+  { id: 'majestade', name: 'MAJESTADE', chapter: 5, boss: true, arena: 'laje', strong: 'Chuta de primeira', weak: 'Erra bola parada', tip: 'Amorteça a bola e deixe que pare perto dela', alt: 3, goal: 'ar', gift: 'clothes:23', power: 'boomerang', right: 'espera', wrong: 'pressiona', says: ['Ajoelhe-se ou jogue.', 'A coroa continua aqui em cima.', 'Fique com a laje. A coroa eu levo.'],
+    style: l => ({ timing: 1, still: .22, header: up(l.header, .1) }), turn: { when: 'perdendo', say: 'MAJESTADE recuou para o trono', style: l => ({ timing: 1, still: .22, leash: 420, block: up(l.block, .2) }) }, look: look({ skin: 6, brow: 4, hair: 8, hat: 9, gaze: 5, mouth: 2, clothes: 23, shorts: 9, shoes: 1, gear: 3 }) },
+
+  { id: 'vagao', name: 'VAGÃO', chapter: 6, arena: 'estacao', strong: 'Avança em linha reta', weak: 'Não freia', tip: 'Deixe passar e chute do outro lado', alt: 7, goal: 'folga3', gift: 'clothes:26', right: 'espera', wrong: 'pressiona', says: ['Próxima parada: o seu gol.', 'Passei e nem vi.', 'Perdi a estação.'],
+    style: l => ({ speed: l.speed + .45, turnLag: 4, slide: true, timing: 1 }), look: look({ build: 2, skin: 2, hair: 20, beard: 2, clothes: 26, shorts: 19, shoes: 21 }) },
+  { id: 'eco', name: 'ECO', chapter: 6, arena: 'estacao', strong: 'Guarda o poder para a hora certa', weak: 'Espera demais e perde o poder', tip: 'Com poder na mão ela espera. Tire a bola de perto do seu gol', alt: 5, goal: 'sem_poder', gift: 'trail:6', right: 'espera', wrong: 'pressiona', says: ['Ouviu? Ouviu? Ouviu?', 'O silêncio também marca gol.', 'Guardei tanto que esqueci.'],
+    style: l => ({ patience: true, horizon: l.horizon + 6, block: up(l.block, .05) }), look: look({ build: 0, skin: 5, hair: 7, hat: 7, eyes: 7, clothes: 7, shorts: 19, shoes: 21, trail: 6 }) },
+  { id: 'maquinista', name: 'MAQUINISTA', chapter: 6, boss: true, arena: 'estacao', strong: 'Usa o vento do trem', weak: 'Perde tempo depois do trem', tip: 'Segure no aviso e jogue por cima quando o trem sair', alt: 9, goal: 'virada', gift: 'hat:19', power: 'mirage', right: 'alto', wrong: 'pressiona', says: ['Todos a bordo.', 'No horário, como sempre.', 'Atrasei. Isso nunca aconteceu.'],
+    style: l => ({ after: .7, horizon: l.horizon + 6 }), turn: { when: 'vento', say: 'O trem vem com MAQUINISTA', style: l => ({ after: .7, speed: l.speed + .3, timing: 1, hold: .44 }) }, look: look({ skin: 3, hair: 6, hairColor: '#d8dde8', beard: 2, hat: 19, mouth: 6, clothes: 25, shorts: 19, shoes: 21, gear: 2 }) },
+
+  { id: 'condor', name: 'CONDOR', chapter: 7, arena: 'serra', strong: 'Ganha todas pelo alto', weak: 'Demora a descer', tip: 'Chute quando os pés dele saírem do chão', alt: 3, goal: 'rapido', gift: 'entry:5', right: 'baixo', wrong: 'pressiona', says: ['Daqui de cima você é pequeno.', 'O ar é meu.', 'O chão é mais longe do que parece.'],
+    style: l => ({ header: 1, horizon: l.horizon + 16, bite: .4, under: .75 }), look: look({ skin: 4, gaze: 8, hair: 12, clothes: 27, shorts: 20, socks: 8, shoes: 22, gear: 8 }) },
+  { id: 'geada', name: 'GEADA', chapter: 7, arena: 'serra', strong: 'Congela quem tem pressa', weak: 'Não cria nada sozinha', tip: 'Tenha paciência e deixe que ela venha', alt: 4, goal: 'posse', gift: 'trail:7', right: 'espera', wrong: 'pressiona', says: ['Devagar. Tudo congela.', 'Você esfriou.', 'Derreti.'],
+    style: l => ({ hold: .64, block: up(l.block, .2), horizon: l.horizon + 8, pace: { attack: .9 } }), look: look({ skin: 1, gaze: 7, hair: 16, hairColor: '#9ff0ff', eyes: 9, clothes: 2, shorts: 20, socks: 8, shoes: 22 }) },
+  { id: 'temporal', name: 'TEMPORAL', chapter: 7, boss: true, arena: 'serra', strong: 'Muda de estilo no 2 a 2', weak: 'Fica previsível quando vence', tip: 'Se ele mudar, mude também', alt: 7, goal: 'poder_gol', gift: 'clothes:28', power: 'thunder', right: 'espera', wrong: 'pressiona', says: ['Conte os segundos depois do clarão.', 'Eu avisei que ia chover.', 'O tempo abriu para você.'],
+    style: l => ({ hold: .47, header: up(l.header, .15), smug: .8 }), turn: { when: 'empate22', say: 'TEMPORAL mudou o jogo: agora fecha o chão e espera', style: l => ({ leash: 440, block: up(l.block, .3), timing: up(l.timing, .08), smug: .8 }) }, look: look({ build: 2, skin: 7, gaze: 9, brow: 6, hair: 1, hairColor: '#fff36b', tattoo: 3, mouth: 5, clothes: 28, shorts: 20, socks: 8, shoes: 12 }) },
+
+  { id: 'penumbra', name: 'PENUMBRA', chapter: 8, arena: 'templo', strong: 'Joga colada na trave', weak: 'Lenta para sair da área', tip: 'Não entre na área dela: chame para fora', alt: 9, goal: 'cinco', gift: 'hat:21', right: 'espera', wrong: 'pressiona', says: ['Você não me viu chegar.', 'A sombra fecha o gol.', 'Luz demais.'],
+    style: l => ({ leash: 330, block: up(l.block, .1), header: l.header * .8, pace: { attack: .8, defend: .92 } }), look: look({ skin: 7, hat: 21, eyes: 16, clothes: 29, shorts: 21, socks: 9, shoes: 23, gear: 9 }) },
+  { id: 'corona', name: 'CORONA', chapter: 8, arena: 'templo', strong: 'Disputa todos os poderes', weak: 'Larga o gol para buscá-los', tip: 'Quando surgir um poder, ataque o gol vazio', alt: 6, goal: 'dois_poder_gol', gift: 'ball:8', right: 'espera', wrong: 'pressiona', says: ['Todo brilho é meu.', 'Peguei, usei, marquei.', 'Fui buscar luz e perdi o gol.'],
+    style: l => ({ lure: true, timing: up(l.timing, .05), speed: l.speed + .1 }), look: look({ skin: 5, gaze: 9, hair: 18, hairColor: '#ffd700', clothes: 30, shorts: 21, socks: 9, shoes: 23, trail: 8, ball: 8 }) },
+  { id: 'eclipse', name: 'ECLIPSE', chapter: 8, boss: true, arena: 'templo', strong: 'Sem ponto fraco', weak: '', tip: 'Vença no Profissional para abrir DEUS', alt: 3, goal: 'vitoria_clara', gift: 'clothes:29', power: 'snake', right: 'alto', wrong: 'pressiona', says: ['O sol já se pôs para outros vinte e três.', 'Volte quando clarear.', 'Então é assim que amanhece.'],
+    style: () => ({}), turn: { when: 'perdendo', say: 'ECLIPSE escureceu: agora vai com tudo', style: l => ({ hold: .5, timing: 1, horizon: l.horizon + 10 }) }, look: look({ skin: 6, ...DEUS, hairColor: '#fff4c4' }) },
 ];
-export const rivalOf = (id: string) => RIVALS.find(r => r.id === id) ?? RIVALS[0];
+// Two who are in no chapter. One opens with every star; the other is the player.
+export const SECRETS: RivalInfo[] = [
+  { id: 'luanova', name: 'LUA NOVA', chapter: 0, boss: true, arena: 'templo', strong: 'Tudo que os outros têm', weak: '', tip: 'Vence quem errar por último', alt: 40, goal: 'folga', right: 'alto', wrong: 'baixo', says: ['Setenta e duas estrelas. E uma lua.', 'O céu continua escuro.', 'Fique com o meu manto.'],
+    style: l => ({ speed: Math.max(l.speed, 4.6), header: 1, block: up(l.block, .1), horizon: l.horizon + 16, error: l.error * .5 }), turn: { when: 'meio', say: 'LUA NOVA mostrou a outra face', style: l => ({ speed: Math.max(l.speed, 4.6), header: 1, timing: 1, hold: .48, horizon: l.horizon + 20, error: l.error * .4 }) }, look: look({ skin: 9, ...LUA, hairColor: '#dfe6ff' }) },
+  { id: 'sombra', name: 'SOMBRA', chapter: 0, boss: true, arena: 'luzes', strong: 'Joga como você', weak: 'Joga como você', tip: 'O que ganharia de você?', alt: 13, goal: 'folga', right: 'alto', wrong: 'pressiona', says: ['...', '...', '...'], style: () => ({}), look: look({ skin: 12 }) },
+];
+export const ALL_RIVALS = [...RIVALS, ...SECRETS];
+export const rivalOf = (id: string) => ALL_RIVALS.find(r => r.id === id) ?? RIVALS.find(r => r.id === 'farol')!;
+export const numOf = (id: string) => 2 + Math.max(0, ALL_RIVALS.findIndex(r => r.id === id)); // shirt number
+export const inChapter = (c: number) => RIVALS.filter(r => r.chapter === c);
+export const bossOf = (c: number) => RIVALS.find(r => r.chapter === c && r.boss)!;
+export const CHAPTERS = 8;

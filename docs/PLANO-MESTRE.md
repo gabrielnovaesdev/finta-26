@@ -410,34 +410,34 @@ Toda arena pode ser jogada sem a regra própria na partida livre.
 
 Cada rival é uma combinação de peças, um estilo de IA e uma peça exclusiva. Os estilos mudam as escolhas, nunca as regras, como hoje. Os quatro rivais atuais viram chefes e mantêm a personalidade. Vencer um chefe também coloca um poder novo no sorteio do campo, para os dois lados.
 
-| Cap. | Rival | Forte | Fraco | Vencer libera |
-| --- | --- | --- | --- | --- |
-| 1 | PIPOCA | Corre o campo todo | Chuta fora de hora | Boné Pipoca |
-| 1 | TAMANCO | Chute forte em corrida | Demora a virar | Chuteira Couro Gasto |
-| 1 | **SEU NENÊ**, chefe | Posicionamento | Cansa no fim | Terrão da Vila, coleção Várzea, poder Turbo |
-| 2 | RADAR | Lê bola alta | Não vê rasteira | Visor Radar |
-| 2 | NEON | Avança pelo alto | Deixa o gol aberto | Rastro Neon |
-| 2 | **FAROL**, chefe | Fecha o chão | Quase não cabeceia | Luzes da Cidade, poder Âncora |
-| 3 | CONTÊINER | Guarda o gol | Não sai dele | Colete Doca |
-| 3 | FAGULHA | Caça poderes | Fraco sem eles | Rastro de Fagulha |
-| 3 | **BIGORNA**, chefe | Ataca sem parar | Volta devagar | Porto Rubro, poder Britadeira |
-| 4 | SALITRE | Chute alto por cima | Perde no corpo | Cabelo Maresia |
-| 4 | CORAL | Contra-ataque | Espera demais | Comemoração Onda |
-| 4 | **MARÉ**, chefe | Bola alta | Pula em qualquer chute perto dela | Costa Solar, poder Vento |
-| 5 | CEROL | Chute com curva | Repete o canto | Pipa nas costas |
-| 5 | GAMBIARRA | Usa as grades | Erra chute reto | Óculos Gambiarra |
-| 5 | **MAJESTADE**, chefe | Chuta de primeira | Erra bola parada | Laje 26, poder Bumerangue |
-| 6 | VAGÃO | Avança em linha reta | Não freia | Jaqueta Linha 26 |
-| 6 | ECO | Guarda poder para a hora certa | Espera demais e perde o poder | Fones Eco |
-| 6 | **MAQUINISTA**, chefe | Usa o vento do trem | Perde tempo após o trem | Estação Fantasma, poder Miragem |
-| 7 | CONDOR | Salto altíssimo | Demora a descer | Asas de Condor |
-| 7 | GEADA | Prende o jogo | Erra sob pressão | Cabelo Geada |
-| 7 | **TEMPORAL**, chefe | Muda de estilo no 2 × 2 | Fica previsível quando vence | Serra do Vento, poder Trovão |
-| 8 | PENUMBRA | Joga colado na trave | Lento para sair da área | Máscara Penumbra |
-| 8 | CORONA | Disputa todos os poderes | Larga o gol para buscá-los | Bola Corona |
-| 8 | **ECLIPSE**, chefe final | Sem ponto fraco | Nenhum | Templo do Eclipse, poder Serpente |
+| Cap. | Rival | Forte | Fraco | Desafio | Vencer libera |
+| --- | --- | --- | --- | --- | --- |
+| 1 | PIPOCA | Corre o campo todo | Chuta fora de hora | Vença por 2 gols ou mais | Chapéu de palha |
+| 1 | TAMANCO | Chute forte em corrida | Demora a virar | Faça um gol de cabeça | Barro seco |
+| 1 | **SEU NENÊ**, chefe | Sempre bem colocado | Cansa no fim | Marque nos últimos 20 segundos | Terrão, poder Turbo |
+| 2 | RADAR | Lê toda bola alta | Não vê bola rasteira | Marque chutando do seu campo | Letreiro |
+| 2 | NEON | Avança pelo alto | Deixa o gol aberto | Faça um gol chutando a bola que vem | Dois tons |
+| 2 | **FAROL**, chefe | Fecha o chão | Quase não cabeceia | Faça um gol passando a bola por cima do rival | Letreiro, poder Âncora |
+| 3 | CONTÊINER | Guarda o gol | Não sai dele | Marque 4 gols | Luva de solda |
+| 3 | FAGULHA | Perigosa com poder | Fraca sem eles | Pegue 2 poderes | Fagulha |
+| 3 | **BIGORNA**, chefe | Ataca sem parar | Volta devagar | Salve 3 bolas que iam entrar | Bico de aço, poder Britadeira |
+| 4 | SALITRE | Chute alto por cima | Não disputa pelo alto | Cabeceie 3 vezes sem a bola cair | Pescador de coral |
+| 4 | CORAL | Mata no contra-ataque | Espera demais | Vença sem sofrer gol | Luneta |
+| 4 | **MARÉ**, chefe | Domina a bola alta | Pula em qualquer chute perto dela | Vença sofrendo no máximo 2 gols | Prancha, poder Vento |
+| 5 | CEROL | Chuta de qualquer lugar | Deixa as costas livres | Salve um gol e marque em seguida | Pipa |
+| 5 | GAMBIARRA | Lê a bola na grade | Erra o chute reto | Faça 3 gols seguidos | Lata de tinta |
+| 5 | **MAJESTADE**, chefe | Chuta de primeira | Erra bola parada | Faça um gol com chute no ar | Grafite, poder Bumerangue |
+| 6 | VAGÃO | Avança em linha reta | Não freia | Vença por 3 gols ou mais | Bilhete |
+| 6 | ECO | Guarda o poder para a hora certa | Espera demais e perde o poder | Vença sem que o rival pegue 2 poderes | Vapor |
+| 6 | **MAQUINISTA**, chefe | Usa o vento do trem | Perde tempo depois do trem | Vença depois de estar perdendo | Quepe, poder Miragem |
+| 7 | CONDOR | Ganha todas pelo alto | Demora a descer | Marque nos primeiros 15 segundos | Olhar no horizonte |
+| 7 | GEADA | Congela quem tem pressa | Não cria nada sozinha | Vença com 60% de posse | Aurora |
+| 7 | **TEMPORAL**, chefe | Muda de estilo no 2 a 2 | Fica previsível quando vence | Faça um gol com chute de poder | Cume, poder Trovão |
+| 8 | PENUMBRA | Joga colada na trave | Lenta para sair da área | Marque 5 gols | Chifres de sombra |
+| 8 | CORONA | Disputa todos os poderes | Larga o gol para buscá-los | Pegue 2 poderes e vença | Penumbra |
+| 8 | **ECLIPSE**, chefe | Sem ponto fraco | Nenhum | Vença sofrendo no máximo 1 gol | Estilhaço, poder Serpente |
 
-Vencer ECLIPSE no Profissional abre a coleção DEUS, como hoje. **Secretos:** LUA NOVA, com as 72 estrelas, e SOMBRA, que joga como você.
+Vencer um chefe também abre a arena do capítulo seguinte. Vencer ECLIPSE no Profissional abre a coleção DEUS, como hoje. **Secretos:** LUA NOVA, com as 72 estrelas, e SOMBRA, que joga como você.
 
 **Estrelas por rival:** 1 por vencer, 1 por cumprir o desafio dele, 1 por vencer no Difícil ou acima.
 
@@ -790,6 +790,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 9. LUA NOVA, SOMBRA e coleção DEUS Lua Nova.
 10. Entrada dos poderes novos no sorteio, conforme chefes e níveis.
 11. Simulador de economia que roda nos testes.
+
+**Situação:** feita. São 24 rivais em 8 capítulos, com três estrelas cada, mais LUA NOVA (72 estrelas) e SOMBRA (copia quatro hábitos seus). Os oito chefes mudam uma vez no jogo, com aviso na tela. Há 20 contratos, três por noite; fichas, loja, prêmio em cada um dos 50 níveis e escolha 1 de 3 a cada cinco; nove histórias de três quadros desenhadas pelo próprio jogo; copa sorteada entre os rivais já encontrados; e as três metas mais próximas no fim da partida. A tabela de rivais da seção 6.2 foi refeita com o que mediu melhor: onde a fraqueza do plano não dava vantagem de verdade, mudei a fraqueza e a dica. Falta alguém jogar a carreira inteira para dizer se a dificuldade sobe no ritmo certo.
 
 **Aceite:** carreira completa do zero por comandos automáticos; cada rival vence mais quando enfrentado do jeito errado; saves atuais entram no ponto certo; ritmo real a até 20% da tabela da seção 7.
 

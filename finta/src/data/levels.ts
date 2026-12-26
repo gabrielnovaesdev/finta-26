@@ -2,6 +2,22 @@
 export interface Level {
   speed: number; reaction: number; replan: number; horizon: number; error: number; timing: number; header: number; block: number; shot: number;
   hold?: number; bite?: number; pace?: Record<string, number>;
+  // Habits of the rivals of the career. Each one is a strength or a weakness a person can see and use.
+  quirks?: boolean;  // set by the builder when any habit below is present
+  leash?: number;    // never goes further than this from its goal
+  turnLag?: number;  // steps it needs to change direction; with slide it keeps running the old way
+  slide?: boolean;
+  under?: number;    // chance of jumping over a low shot
+  tired?: number;    // speed left in the last 20 seconds
+  starved?: number;  // timing left with no power on the pitch
+  lure?: boolean;    // leaves everything for a power
+  patience?: boolean; // keeps a shot power until it is close
+  still?: number;    // timing left with a stopped ball
+  shy?: number;      // speed left in a body fight
+  loft?: boolean;    // waits for the high contact
+  flat?: boolean;    // takes the low contact
+  after?: number;    // speed left right after the wind of the place
+  smug?: number;     // timing left while it is winning
 }
 export type LevelId = 'easy' | 'normal' | 'hard' | 'pro';
 export const LEVELS: Record<LevelId, Level> = {

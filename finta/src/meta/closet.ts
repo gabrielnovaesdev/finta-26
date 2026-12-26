@@ -5,7 +5,7 @@ import type { Look } from '../data/kit.ts';
 import { RIVALS } from '../data/rivals.ts';
 import { levelOf, store } from './save.ts';
 
-export const bits = (n: number) => (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
+import { bits, chapterOpen } from './economy.ts';
 export const chapterStars = (c: number) => { const list = RIVALS.filter(r => r.chapter === c); return { have: list.reduce((n, r) => n + bits(store.data.stars[r.id] ?? 0), 0), all: list.length * 3 }; };
 export const key = (it: { cat: string; n: number }) => it.cat + ':' + it.n;
 export const titles = () => Object.values(store.data.titles).reduce((a, b) => a + b, 0);
@@ -28,8 +28,8 @@ export function way(it: Item): Way {
   if (kind === 'lua') return { open: !!d.stars.luanova, text: T('Vença LUA NOVA') };
   const f = FEATS[key(it)]; return { open: false, text: f ? T('Conquista {n}: {g}', { n: T(f.name), g: T(f.goal) }) : T('Conquista especial') };
 }
-// Two places are prizes: the parade for the full album, the crown for the whole DEUS set.
-export const placeOpen = (a: { prize?: string }) => !a.prize || (a.prize === 'deus' ? store.data.proWins > 0 : album.have() >= album.all);
+// Places open with the chapters; the three of the published game never close. Two are prizes: the parade for the full album, the crown for DEUS.
+export const placeOpen = (a: { id: string; chapter: number; prize?: string }) => !a.prize ? ['luzes', 'porto', 'costa'].includes(a.id) || chapterOpen(a.chapter) : (a.prize === 'deus' ? store.data.proWins > 0 : album.have() >= album.all);
 export const owns = (cat: string, n: number) => { const it = itemOf(cat, n); return !it || way(it).open; };
 export function buy(it: Item) { const w = way(it), d = store.data; if (w.open || w.price === undefined || d.coins < w.price) return false; d.coins -= w.price; d.owned.push(key(it)); store.write(); return true; }
 export const openCount = () => ALL_ITEMS.filter(i => way(i).open).length;

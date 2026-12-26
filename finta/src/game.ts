@@ -9,13 +9,14 @@ import { sound } from './audio/sound.ts';
 import { store } from './meta/save.ts';
 import type { Scene3, Snap, Stage } from './render/stage.ts';
 import { Reel, type Frame } from './render/reprise.ts';
+import { Diary } from './meta/diary.ts';
 
 export class Game {
   m: Match; tape: Recorder; before!: Snap; paused = false; over = false; training: Training | null = null;
   slow = 1; private last = 0; private left = 0; private resume = 0; private endAt = 0;
   onEvent: (e: Event) => void = () => {}; onEnd: () => void = () => {}; onStep: () => void = () => {};
   onReplay: (on: boolean) => void = () => {}; private reel = new Reel(); replay: { list: Frame[]; at: number; t: number } | null = null; live = false; // live: someone waits on the other side of the net
-  readonly setup: Setup; private stage: Stage;
+  readonly setup: Setup; readonly note = new Diary(); private stage: Stage;
   constructor(setup: Setup, stage: Stage) {
     this.setup = setup; this.stage = stage; this.m = build(setup); this.tape = new Recorder(setup);
     if (setup.mode === 'training') this.m.scenario = this.training = new Training(this.m);
@@ -40,7 +41,7 @@ export class Game {
   step() {
     this.snap(); const a = input.take(0), b = this.setup.mode === 'versus' ? input.take(1) : 0; this.tape.add(a, b);
     const list = this.m.step({ player: a, bot: b }); if (list.length) { this.stage.hear(list, this.m); for (const e of list) { sound.hear(e); this.feel(e); this.onEvent(e); } }
-    this.reel.add(this.m, list); this.onStep(); const over = this.m.phase === 'over' && !this.over; if (over) { this.over = true; this.endAt = performance.now() + 500; }
+    this.note.see(this.m, list); this.reel.add(this.m, list); this.onStep(); const over = this.m.phase === 'over' && !this.over; if (over) { this.over = true; this.endAt = performance.now() + 500; }
     if (over || list.some(e => e.type === 'kickoff')) { const cut = store.data.settings.replay && !this.live && !this.training && this.setup.mode !== 'lab' ? this.reel.cut() : []; this.reel.clear(); if (cut.length) { this.replay = { list: cut, at: 0, t: 0 }; this.left = 0; this.stage.cut(); input.clear(); this.onReplay(true); } }
   }
   // Half speed until the ball crosses the line. Any button skips it.

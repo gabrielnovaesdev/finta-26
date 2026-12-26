@@ -33,6 +33,12 @@ export function table(c: CupState): Row[] {
   return rows.sort((a, b) => b.points - a.points || (b.scored - b.conceded) - (a.scored - a.conceded) || b.scored - a.scored || a.lot - b.lot);
 }
 export const place = (c: CupState) => table(c).findIndex(r => r.id === 'voce') + 1;
+// The draw: three of the rivals already met, from the first chapters to the last, and a boss in the final.
+export function draw(seed: number, open: { id: string; chapter: number; boss?: boolean }[]): string[] {
+  const d = dice(seed ^ 0x2f6e), bosses = open.filter(r => r.boss), last = bosses.length ? bosses[Math.max(0, bosses.length - 1 - Math.floor(d() * Math.min(2, bosses.length)))] : open[open.length - 1], bag = open.filter(r => r !== last);
+  for (let i = bag.length - 1; i > 0; i--) { const k = Math.floor(d() * (i + 1)); [bag[i], bag[k]] = [bag[k], bag[i]]; }
+  return [...bag.slice(0, 3).sort((a, b) => a.chapter - b.chapter), last].map(r => r.id);
+}
 export const create = (level: LevelId, seed: number, rivals = ['farol', 'bigorna', 'mare', 'eclipse']): CupState => ({ seed, level, rivals, games: [], paid: [] });
 // The last rival plays one level above the cup.
 export const levelAt = (c: CupState, round = c.games.length): LevelId => round === ROUNDS - 1 ? NEXT[c.level] : c.level;

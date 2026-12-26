@@ -19,7 +19,7 @@ export class Hud {
     this.score = { player: h('span.gols', null, '0'), bot: h('span.gols', null, '0') }; this.clock = h('div.relogio', { role: 'timer' }, String(s.time)); this.power = { player: h('div.poder.meu', { hidden: true }), bot: h('div.poder.dele', { hidden: true }) };
     const side = (k: Side, name: string) => h('div.lado' + (k === 'bot' ? '.dela' : ''), { style: { '--cor': colours[k] } }, h('b', null, name.toUpperCase()), this.score[k]);
     this.el = h('div.jogo', null, solo ? null : h('div.placar', null, side('player', s.me.name), this.clock, side('bot', s.foe.name)), this.power.player, this.power.bot, h('button.botao.pausar', { on: onPause }, 'Pausar'), this.count, this.touch());
-    if (s.rival) { const r = rivalOf(s.rival); this.card = h('div.ficha', null, h('small', null, arenaOf(s.arena).name), h('strong', null, r.name), h('span', null, h('b', null, r.strong), r.weak ? ' · ' : '', r.weak ? h('span.teal', null, r.weak) : null)); this.el.append(this.card); }
+    if (s.rival) { const r = rivalOf(s.rival); this.card = h('div.ficha', null, h('small', null, arenaOf(s.arena).name), h('strong', null, r.name), h('span.fala', null, '“', T(r.says[0]), '”'), h('span', null, h('b', null, r.strong), r.weak ? ' · ' : '', r.weak ? h('span.teal', null, r.weak) : null)); this.el.append(this.card); }
     if (solo) { this.tip = h('div.dica', { role: 'status' }); this.el.append(this.tip); }
   }
   private touch() {
@@ -32,10 +32,15 @@ export class Hud {
   hear(e: Event) {
     const s = this.game.setup;
     if (e.type === 'count') clear(this.count, h('span', null, e.what === '0' ? 'Já!' : e.what!));
+    if (e.type === 'shift' && s.rival) this.say(rivalOf(s.rival).turn?.say ?? '');
+    if (e.type === 'aviso' && !store.data.seen.includes('onda' + s.arena)) { store.data.seen.push('onda' + s.arena); this.say(arenaOf(s.arena).rule); }
     if (e.type === 'start') { clear(this.count); this.card?.remove(); this.card = null; }
     if (e.type === 'goal' && e.side) { this.banner?.remove(); const name = e.side === 'player' ? s.me.name : s.foe.name; this.banner = h('div.faixa-gol', { role: 'status', style: { '--cor': teamColours(e.side === 'player' ? s.me.look : s.foe.look)[0] } }, 'GOL', h('span', null, name.toUpperCase())); this.el.append(this.banner); }
     if (e.type === 'kickoff' || e.type === 'end') { this.banner?.remove(); this.banner = null; }
   }
+  // One short line over the match: a boss that changed, a place that speaks for the first time.
+  private line: HTMLElement | null = null;
+  say(text: string, gold = false) { if (!text) return; this.line?.remove(); const l = this.line = h('div.recado' + (gold ? '.ouro' : ''), { role: 'status' }, text); this.el.append(l); setTimeout(() => l.remove(), 3200); }
   replay(on: boolean) { this.el.classList.toggle('reprise', on); this.reel?.remove(); this.reel = null; if (on) { this.banner?.remove(); this.banner = null; this.reel = h('button.tarja', { on: () => this.game.stopReplay() }, h('b', null, 'REPLAY'), h('span', null, input.lastDevice === 'touch' ? 'Toque para pular' : 'Chute para pular')); this.el.append(this.reel); } }
   frame() {
     const { m } = this.game, P = m.powers;

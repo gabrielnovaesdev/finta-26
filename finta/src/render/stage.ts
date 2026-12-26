@@ -69,7 +69,7 @@ export class Stage {
   async ready(looks: Look[]) { await Promise.all([...new Set(looks.flatMap(l => this.cast.player.needs(l)))].map(armario.load)); }
   // A picture of a menu scene, bigger than the screen.
   async photo(shot: Shot, w: number, h: number): Promise<HTMLCanvasElement> {
-    this.forced = [w, h]; this.last = performance.now() - 16; this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
+    this.forced = [w, h]; this.last = performance.now() - 16; (this.renderer as any)._nodes?.nodeFrame?.update(); /* a picture is a frame of its own: without this the passes keep the last one */ this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
   }
   place(a: ArenaInfo) { this.arena.place(a.id); (light.rimColor.value as Color).set(this.arena.rim); this.dust.tint(this.arena.dust); }
   // A jump in time: the camera and the trail start again.

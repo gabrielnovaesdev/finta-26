@@ -4,6 +4,8 @@
 import { cross, BOUNCE, Dice, GOAL, GROUND, W, fakeAt, floor, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
 import type { Brain, Char, Match, Order } from '../sim/match.ts';
 import type { Level } from '../data/levels.ts';
+import type { Turn } from '../data/rivals.ts';
+import { SHOTS } from '../sim/powers.ts';
 
 interface Seen { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; spin: number; px: number; pvx: number; kicking: boolean }
 interface Plan { target: number; kick: boolean; jumpIn: number; mode: string }
@@ -15,10 +17,26 @@ export class Rival implements Brain {
   readonly dice: Dice; level: Level; mode = 'idle';
   private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private hop = 0; private lured = false; private fooled = 0; private shot = -1;
   private m!: Match; private flip = false; private bars!: Bars;
-  constructor(level: Level, seed = 1) { this.level = level; this.dice = new Dice(seed); }
+  private base: Level; private way = 0; private lag = 0; private calm = 0; turn: { of: Turn; level: Level } | null = null; private turned = false; private ducked = false;
+  constructor(level: Level, seed = 1) { this.level = this.base = level; this.dice = new Dice(seed); }
   join(m: Match, side: Side) { m.brains[side] = this; m.aim[side] = { noise: this.level.shot, random: () => this.dice.next() }; return this; }
   reset() { this.seen = []; this.plan = null; this.wait = this.cool = this.hop = 0; this.mode = 'idle'; }
 
+  // Bosses change once in the match, in plain sight; the one of the station changes with every train.
+  private changed(m: Match, side: Side): boolean {
+    const a = m.score[side], b = m.score[other(side)], w = this.turn!.of.when;
+    return w === 'fim' ? m.timer <= 20 : w === 'perdendo' ? b - a >= 2 : w === 'empate22' ? a === 2 && b === 2 : w === 'meio' ? m.timer <= m.rules.time / 2 : w === 'gols3' ? a + b >= 3 : m.wave.phase === 'onda';
+  }
+  // The level of this very moment: the numbers of the rival plus what is happening to it.
+  private moment(m: Match, side: Side): Level {
+    if (this.turn && (!this.turned || this.turn.of.when === 'vento')) { const now = this.changed(m, side); if (now && !this.turned) m.emit('shift', side, m[side].x, m[side].y, 1, this.turn.of.when); this.turned = now; }
+    const L = this.turned ? this.turn!.level : this.base; let { speed, timing, hold } = L; const b = m.ball, P = m.powers, me = m[side], foe = m[other(side)], close = Math.abs(foe.x - me.x) < 110;
+    if (m.wave.phase === 'onda') this.calm = 260; else if (this.calm > 0) this.calm--;
+    if (L.tired && m.timer <= 20) speed *= L.tired; if (L.after && this.calm > 0 && m.wave.phase !== 'onda') speed *= L.after; if (L.shy && close) speed *= L.shy;
+    if (L.still && Math.hypot(b.vx, b.vy) < 2.2) timing *= L.still; if (L.starved && !P.buffs[side]) { timing *= L.starved; speed *= .94; }
+    if (L.smug && m.score[side] > m.score[other(side)]) timing *= L.smug; if (L.lure && P.item) hold = .44;
+    return { ...L, speed, timing, hold };
+  }
   // Ball path with the integrator of the match, ground and wall bounces, no players.
   path(start: Spot & { radius: number; gravity: number; spin?: number }, n: number): Spot[] {
     const F = this.m.feel, g = this.flip ? -1 : 1, b = { ...start, elasticity: .8, angle: 0, spin: start.spin ?? 0, ...(F ? { curve: F.curve, wind: g * (this.m.ball.wind ?? 0), fence: this.m.ball.fence } : {}) } as Ball, out: Spot[] = [], P = this.m.powers, line = this.m.rules.line, f = P.flight && { ...P.flight, dir: (P.flight.dir ?? 1) * g };
@@ -80,14 +98,17 @@ export class Rival implements Brain {
       if (hit) { plan.mode = 'attack'; plan.target = hit.x + err; plan.jumpIn = hit.jumpIn; }
       else { plan.mode = 'shadow'; plan.target = Math.max(W * (L.hold || .6), Math.min(line - 60, seen.x + 110)) + err; }
     }
+    if (L.lure && this.m.powers.item && threat < 0 && !behind) { const x = this.m.powers.item.x, at = this.flip ? W - x : x; if (seen.x > at) plan.target = Math.min(plan.target, seen.x + reach); }
+    if (L.leash && (plan.mode === 'attack' || plan.mode === 'shadow' || plan.mode === 'block')) { const edge = line - L.leash; if (plan.target < edge) { plan.target = edge; plan.jumpIn = -1; } }
     plan.target = Math.max(40, Math.min(W - 40, plan.target));
     return plan;
   }
   // Kick only facing the other goal and when the foot meets the ball.
   private wantsKick(me: Me, seen: Seen) {
     if (me.isKicking || this.cool > 0 || me.facing !== -1) return false;
-    const route = this.path(seen, 7);
-    for (let d = 3; d <= 6; d++) {
+    const L = this.level, u = L.patience ? this.m.powers.buffs[this.flip ? 'player' : 'bot'] : null; if (u && SHOTS.includes(u.type) && me.x > 600) return false;
+    const route = this.path(seen, 7), safe = seen.x < W - GOAL - 150;
+    for (let d = L.loft && safe ? 5 : 3; d <= (L.flat && safe ? 4 : 6); d++) {
       const f = foot({ ...me, x: me.x + me.vx * d }, d + 1), q = route[d - 1];
       if (Math.hypot(q.x - f.x, q.y - f.y) > seen.radius + 10) continue;
       if (this.dice.next() < this.level.timing) return true;
@@ -97,6 +118,7 @@ export class Rival implements Brain {
   }
   think(m: Match, side: Side): Order {
     this.m = m; this.flip = side === 'player'; const P = m.powers; this.bars = this.flip ? { player: P.bars.bot, bot: P.bars.player } : P.bars;
+    if (this.turn || this.base.quirks) this.level = this.moment(m, side);
     const L = this.level, c = m[side], foe = m[other(side)], jumpSpeed = m.jumpSpeed(side);
     const me: Me = { x: this.flip ? W - c.x - c.width : c.x, y: c.y, vx: 0, vy: c.vy, width: c.width, height: c.height, scale: c.scale, facing: this.flip ? -c.facing : c.facing, isGrounded: c.isGrounded, isKicking: c.isKicking };
     if (this.cool > 0) this.cool--;
@@ -110,8 +132,10 @@ export class Rival implements Brain {
       if (seen.kicking && !this.lured && me.isGrounded && Math.abs(seen.px - me.x - me.width / 2) < 260 && this.dice.next() < L.bite) { plan.jumpIn = 0; this.hop = 0; }
       this.lured = seen.kicking;
     }
+    if (L.under) { const near = me.x + me.width / 2 - seen.x, low = seen.vx > 4.5 && seen.y > GROUND - 78 && near > 30 && near < 230; if (low && !this.ducked && me.isGrounded && this.dice.next() < L.under) { plan.jumpIn = 0; plan.mode = 'evade'; this.hop = 0; } this.ducked = low; }
     let vx = 0, jump = false;
     if (Math.abs(gap) > 6) { me.facing = Math.sign(gap); vx = Math.sign(gap) * Math.min(L.speed * (L.pace?.[plan.mode] ?? 1), m.feel ? Math.sqrt(1.7 * m.feel.stop * Math.abs(gap)) : Math.abs(gap)); } else me.facing = -1;
+    if (L.turnLag) { const d = Math.sign(vx); if (d && this.way && d !== this.way) { if (this.lag < L.turnLag) { this.lag++; vx = L.slide ? this.way * L.speed * .8 : 0; me.facing = this.way; } else { this.way = d; this.lag = 0; } } else { if (d) this.way = d; this.lag = 0; } }
     if (plan.jumpIn === 0 && me.isGrounded && this.hop <= 0) {
       // Headers need nerve: lower levels sometimes stay on the ground.
       if (plan.mode === 'evade' || plan.mode === 'recover' || (L.bite && seen.kicking) || this.dice.next() < L.header) jump = true; else this.hop = 24;

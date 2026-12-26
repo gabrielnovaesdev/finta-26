@@ -32,6 +32,12 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 | Visuais sorteados conferidos por imagem | 208, sem peça atravessada | 200 |
 | Todos os moldes juntos | 4,4 MB | |
 
+**A dica do rival precisa ser verdade.** `tools/rivais.ts` põe cada rival contra alguém que segue a dica e contra alguém que faz o contrário. No fim, seguir a dica rende em média 22 pontos percentuais a mais de vitórias, em 40 partidas por lado. O teste da carreira falha se a média cair abaixo de 11, ou se mais de um rival punir quem segue a dica.
+
+**Um caderno só para contratos, desafios e conquistas.** `meta/diary.ts` lê os eventos da partida e anota o que houve. Contratos e desafios são perguntas a esse caderno, sem código na partida. Todos os 27 objetivos aconteceram em 76 partidas simuladas.
+
+**Ritmo medido.** Com 60% de vitórias: nível 5 em 9 partidas, 10 em 27, 20 em 95, 30 em 202, 50 em 530. A tabela do plano dizia 10, 32, 103, 214 e 556.
+
 **Teto de luz no fundo.** Tudo que fica atrás da bola passa por uma curva que segura a luminância em 0,092, sem mudar a cor. É o que garante 7 para 1 contra a bola branca em qualquer cenário novo, sem ajustar um por um. Só lâmpadas de verdade escapam, porque são pontos. Medido em janelas do tamanho da bola, na área de jogo das dez arenas: mediana de 9,6 a 16,4. De 1,5% a 6,9% das janelas ficam abaixo de 7: são as que pegam trave, atleta, plataforma ou refletor.
 
 **Cenário por código.** As dez arenas são desenhadas na hora em que o lugar abre (4 a 9 ms de montagem) e descartadas na troca. Nenhum arquivo por arena, contra a meta de até 5 MB cada.
