@@ -2,7 +2,7 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three/webgpu';
 import { abs, atan, attribute, color, cos, dot, float, floor, fract, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { light } from './tinta';
-import { clamp, smooth } from './pose';
+import { clamp, smooth } from './clips';
 
 const GOLD = '#f2c55c', HALO = '#45ffe1';
 const glow = (o = {}) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, ...o });
@@ -123,6 +123,37 @@ export class Confetti {
 }
 
 // A black sun behind the scorer when all six DEUS pieces are on.
+// Soft dark disc under whatever is near the ground: it says how high things are, in every quality.
+export class Contact {
+  readonly mesh: Mesh; private power = uniform(0);
+  constructor(wide: number) {
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), d: any = uv().sub(.5).length().mul(2); m.colorNode = vec4(color('#02060f'), smoothstep(1, .15, d).mul(this.power)); this.mesh = new Mesh(new PlaneGeometry(wide, wide * .62), m); this.mesh.rotation.x = -Math.PI / 2; this.mesh.renderOrder = -1;
+  }
+  set(x: number, ground: number, height: number, k = .5) { const near = clamp(1 - height / 2.2); this.mesh.visible = near > .02; this.mesh.position.set(x, ground + .012, 0); this.mesh.scale.setScalar(.55 + .45 * near); this.power.value = k * near * near; }
+}
+// Two ribbons of the DEUS kit: a short rope of points that trails the waist.
+export class Ribbons {
+  readonly mesh: Mesh; private rope: Vector3[][]; private old: Vector3[][]; private geo = new BufferGeometry(); private pos: Float32Array; private fresh = true;
+  constructor(tone = '#f2c55c') {
+    const N = 9, idx: number[] = []; this.rope = [0, 1].map(() => Array.from({ length: N }, () => new Vector3())); this.old = this.rope.map(r => r.map(p => p.clone())); this.pos = new Float32Array(2 * N * 2 * 3);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < N - 1; i++) { const a = (r * N + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    this.geo.setAttribute('position', new BufferAttribute(this.pos, 3)); this.geo.setIndex(idx); const m = new MeshBasicNodeMaterial({ side: DoubleSide }); m.colorNode = vec4(color(tone).mul(1.25), 1); this.mesh = new Mesh(this.geo, m); this.mesh.frustumCulled = false;
+  }
+  hide() { this.mesh.visible = false; this.fresh = true; }
+  update(on: boolean, at: Vector3, back: Vector3, dt: number, size: number, time: number) {
+    this.mesh.visible = on; if (!on) { this.fresh = true; return; } const L = .058 * size, n = Math.max(1, Math.ceil(dt / .009)), h = dt / n;
+    this.rope.forEach((rope, r) => {
+      const old = this.old[r], root = at.clone().addScaledVector(back, .055 * size); root.y -= r * .016 * size; root.z += (r - .5) * .05 * size;
+      if (this.fresh || rope[0].distanceTo(root) > .8) rope.forEach((p, i) => { p.copy(root).addScaledVector(back, i * L * .6); p.y -= i * L * .7; old[i].copy(p); });
+      for (let s = 0; s < n; s++) {
+        for (let i = 1; i < rope.length; i++) { const p = rope[i], v = p.clone().sub(old[i]).multiplyScalar(.955); old[i].copy(p); p.add(v); p.y -= 5.2 * h * h; p.x += (back.x * 1.7 + Math.sin(time * 5 + i * .8 + r * 2) * .9) * h * h; p.z += Math.cos(time * 4.1 + i + r) * .8 * h * h; if (p.y < .02) p.y = .02; }
+        rope[0].copy(root); for (let k = 0; k < 3; k++) for (let i = 1; i < rope.length; i++) { const d = rope[i].clone().sub(rope[i - 1]), l = d.length() || 1e-6; if (i === 1) rope[i].copy(rope[0]).addScaledVector(d, L / l); else { const e = (l - L) / l / 2; rope[i].addScaledVector(d, -e); rope[i - 1].addScaledVector(d, e); } } rope[0].copy(root);
+      }
+      const N = rope.length; for (let i = 0; i < N; i++) { const p = rope[i], w = .013 * size * (1 - i / N * .55), o = (r * N + i) * 6; this.pos.set([p.x, p.y + w, p.z, p.x, p.y - w, p.z + w * .6], o); }
+    });
+    this.fresh = false; this.geo.attributes.position.needsUpdate = true;
+  }
+}
 export class Eclipse {
   readonly mesh: Mesh; readonly power = uniform(0);
   constructor() {

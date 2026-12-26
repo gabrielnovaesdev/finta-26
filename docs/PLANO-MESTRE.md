@@ -714,6 +714,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 9. Tela de inspeção com todas as animações, velocidades e visuais.
 10. Medição automática de pé patinando e de saltos bruscos.
 
+**Situação:** feita, sem a sua aprovação em vídeo. Veja tudo no Estúdio (`?estudio=1`). Medidas em `DECISOES.md`.
+
 **Aceite:** nenhum comando espera uma animação terminar; pé de apoio desliza menos de 1% da altura; nenhuma peça atravessa o corpo nas 40 animações; você aprova os quatro lotes em vídeo.
 
 ### Etapa 4. Física e poderes

@@ -1,17 +1,16 @@
 // Foundation: replay, saves of the published game, cup and training on the new rules.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { build, type Setup } from '../src/ai/build.ts';
-import { BASE, DEUS } from '../src/data/kit.ts';
+import { build } from '../src/ai/build.ts';
+import { DEUS } from '../src/data/kit.ts';
 import { ARENAS } from '../src/data/arenas.ts';
 import { Dice } from '../src/sim/field.ts';
 import { JUMP, KICK, LEFT, Match, RIGHT } from '../src/sim/match.ts';
 import { Recorder, play } from '../src/sim/replay.ts';
-import { COUNTS, Store0, grade, levelOf, migrate } from './util.ts';
+import { COUNTS, Store0, grade, levelOf, migrate, setup } from './util.ts';
 import * as cup from '../src/meta/cup.ts';
 import { Training } from '../src/meta/training.ts';
 
-export const setup = (o: Partial<Setup> = {}): Setup => ({ mode: 'free', seed: 11, arena: 'luzes', level: 'normal', rival: 'farol', time: 60, goals: 5, me: { name: 'HERO', look: BASE }, foe: { name: 'FAROL', look: BASE }, ...o });
 
 test('replay: a fita reproduz a mesma partida, passo a passo no fim', () => {
   for (const arena of ARENAS) for (const seed of [3, 77]) {

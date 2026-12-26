@@ -13,5 +13,6 @@ if (matchMedia('(prefers-reduced-motion:reduce)').matches && !store.data.matches
 const quality: Quality = (query.get('qualidade') as Quality) ?? (s.quality === 'auto' ? touch ? 'low' : 'high' : s.quality);
 const stage = new Stage(quality, query.has('webgl')); await stage.open(document.getElementById('palco')!);
 const app = new App(stage); await document.fonts?.ready; app.go(app.hub);
-let loop = 0; const tick = (now: number) => { app.frame(now); loop = requestAnimationFrame(tick); }; loop = requestAnimationFrame(tick);
+const room = query.has('estudio') ? (await import('./ui/estudio.ts')).studio(stage, document.getElementById('ui')!) : null;
+let loop = 0; const tick = (now: number) => { if (room) room(now); else app.frame(now); loop = requestAnimationFrame(tick); }; loop = requestAnimationFrame(tick);
 if (import.meta.env.DEV) Object.assign(window, { Finta: { app, stage, store, input, sound, stop: () => cancelAnimationFrame(loop) } });

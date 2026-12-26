@@ -7,24 +7,25 @@ import type { Look } from '../data/kit.ts';
 import { foot as footAt } from '../sim/field.ts';
 import { contour, inkFor, paint, type Paint } from './tinta';
 import * as pano from './pano';
-import { clamp, kickWeight, lerp, solve, STRIDE, type Motion, type Pose } from './pose';
+import { solve, type Motion, type Pose } from './pose';
+import { clamp, type Mood } from './clips';
+import { Animator, type State } from './animator';
 import { cover, HEAD, PX, tall, wx, wy } from './mundo';
+export type { State } from './animator';
 
-const RAD = Math.PI / 180;
-export interface Tick { now: number; dt: number; camera: Vector3; ball?: { x: number; y: number }; counting?: boolean; still?: boolean; since?: number }
-export interface State { x: number; y: number; vx: number; vy: number; frame: number; grounded: boolean; facing: number; celebrate: number; scale: number; width: number; height: number }
+export interface Tick { now: number; dt: number; camera: Vector3; ball?: { x: number; y: number; vy?: number }; counting?: boolean; still?: boolean; since?: number; tired?: number; push?: number; force?: { id: string; t: number }; mood?: Mood; party?: string; ended?: 'win' | 'loss' | 'tie' | null }
 
 export class Athlete {
   readonly root = new Group();
   readonly pose: { value: Pose | null } = { value: null };
-  readonly instep = new Vector3();
+  readonly instep = new Vector3(); readonly waist = new Vector3();
   look!: Look; unit = 1; frame = 0;
   private rig: Object3D; private bones: Record<string, Bone> = {}; private rest: Record<string, Quaternion> = {}; private armature!: Object3D;
   private pieces: Record<string, SkinnedMesh> = {}; private lines: Record<string, SkinnedMesh> = {};
   private cloth: any; private short: any; private sockMap?: CanvasTexture; private bootMap?: CanvasTexture; private faceMap?: CanvasTexture; private faceKey = '';
-  private hairSway = uniform(new Vector3()); private clothSway = uniform(new Vector3());
+  private trunk = uniform(0); private limbs = uniform(0); private sockets: Record<string, Vector3> = {}; private hairSway = uniform(new Vector3()); private clothSway = uniform(new Vector3());
   private hairAt = new Vector3(); private hairV = new Vector3(); private clothAt = new Vector3(); private clothV = new Vector3();
-  private yaw = 0; private gait = 0; private run = 0; private land = 0; private brake = 0; private wasAir = false; private lastX = 0; private lastVx = 0; private lastVy = 0; private seed: number; private gaze = { yaw: 0, pitch: 0 };
+  readonly anim = new Animator(); private lastX = 0; private lastVx = 0; private seed: number; private gaze = { yaw: 0, pitch: 0 };
   private inv = new Matrix4();
 
   constructor(model: Object3D, seed = 0) {
@@ -40,6 +41,11 @@ export class Athlete {
     }
     this.proportion();
   }
+  // Three builds, only for the eye: the box of the physics is one.
+  private build(id: number) {
+    const k = [-1, 0, 1][id] ?? 0; this.trunk.value = k < 0 ? -.0055 : k * .0085; this.limbs.value = k < 0 ? -.0042 : k * .0062;
+    for (const [n, s] of [['armL', 1], ['armR', -1]] as const) { const b = this.bones[n]; if (!this.sockets[n]) this.sockets[n] = b.position.clone(); b.position.copy(this.sockets[n]); b.position.x += s * k * (k < 0 ? .005 : .009); }
+  }
   private proportion() { this.bones.head.scale.setScalar(HEAD); this.bones.handL.scale.setScalar(1.04); this.bones.handR.scale.setScalar(1.04); }
 
   dress(look: Look) {
@@ -51,11 +57,11 @@ export class Athlete {
       const main = paint(o), line = contour(o);
       for (const n of names) { const m = this.pieces[n]; if (!m) continue; (m.material as any)?.dispose?.(); m.material = main; m.visible = shown; this.lines[n].material = line; this.lines[n].visible = shown; }
     };
-    const sway = this.clothSway;
-    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85 }); set(['bracoL', 'bracoR', 'coxaL', 'coxaR'], { base: skin, gloss: 'skin' });
-    set(['camisa'], { map: this.cloth.map, glow: god ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway }); set(['gola'], { base: this.cloth.trim, gloss: god ? 'metal' : 'cloth', line: .7, ink: '#0c142e' });
-    set(['short'], { map: this.short.map, glow: look.shorts === 13 ? this.short.glow : undefined, ink: inkFor(this.short.base), sway });
-    set(['meiaL', 'meiaR'], { map: sock.map, ink: inkFor(sock.base) }); set(['chuteiraL', 'chuteiraR'], { map: boot.map, gloss: 'boot', ink: inkFor(boot.base) });
+    const sway = this.clothSway, trunk = this.trunk as any, limbs = this.limbs as any; this.build(Number(look.build ?? 1));
+    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85 }); set(['bracoL', 'bracoR', 'coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs });
+    set(['camisa'], { map: this.cloth.map, glow: god ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk }); set(['gola'], { base: this.cloth.trim, gloss: god ? 'metal' : 'cloth', line: .7, ink: '#0c142e' });
+    set(['short'], { map: this.short.map, glow: look.shorts === 13 ? this.short.glow : undefined, ink: inkFor(this.short.base), sway, bulk: trunk });
+    set(['meiaL', 'meiaR'], { map: sock.map, ink: inkFor(sock.base), bulk: limbs }); set(['chuteiraL', 'chuteiraR'], { map: boot.map, gloss: 'boot', ink: inkFor(boot.base) });
     set(['solaL', 'solaR'], { base: boot.sole, gloss: 'boot', line: .8 }); set(['cadarcoL', 'cadarcoR'], { base: boot.lace, line: .4, emit: look.shoes === 15 ? .5 : 0 });
     const style = look.hair === 19 ? 'plasma' : look.hair === 1 ? 'raio' : look.hair ? 'classico' : '';
     for (const n of ['plasma', 'raio', 'classico']) set(['cabelo_' + n], { base: hairColor, gloss: 'hair', tip: n === 'plasma' ? '#ffe9a0' : undefined, shade: n === 'plasma' ? '#5aa0b8' : undefined, ink: n === 'plasma' ? '#0b3a4a' : inkFor(hairColor), sway: this.hairSway, emit: n === 'plasma' ? .16 : 0, line: 1.05, hot: n === 'plasma' ? .8 : .5 }, style === n);
@@ -63,45 +69,25 @@ export class Athlete {
   }
   get god() { return this.look.hat === 13; }
   crown(alpha: number) { const on = this.god && alpha > .02; for (const m of [this.pieces.coroa, this.lines.coroa]) if (m) { m.visible = on; } }
-  private mood(m: pano.Mood, blink: boolean) {
+  private mood(m: Mood, blink: boolean) {
     const k = m + blink; if (k === this.faceKey) return; this.faceKey = k;
     const dark = this.look.hair === 19 ? '#1c8f86' : '#' + new Color(this.look.hairColor).multiplyScalar(.42).getHexString();
     this.faceMap = pano.face(this.look, m, blink, this.look.hair === 19 ? dark : '#1a1512', this.faceMap);
   }
 
   update(s: State, t: Tick) {
-    const { dt } = t, U = this.unit = s.height / PX / tall(HEAD), time = t.now / 1000 + this.seed;
-    const cx = s.x + s.width / 2, dx = cx - this.lastX, jumped = Math.abs(dx) > 60, moving = s.grounded && Math.abs(s.vx) > .1 && !t.counting;
-    if (jumped) { this.yaw = s.facing * 62; this.run = 0; }
-    this.run = clamp(this.run + (moving ? 1 : -1) * dt / .10);
-    this.brake = clamp(this.brake + (!moving && this.run > .05 && s.grounded ? 1 : -1) * dt / .08) * this.run;
-    this.land = this.wasAir && s.grounded ? clamp(this.lastVy / 7, .35, 1) : Math.max(0, this.land - dt / .20);
-    this.wasAir = !s.grounded; if (!s.grounded) this.lastVy = s.vy;
-    const w = kickWeight(s.frame), still = t.still, cheer = s.celebrate > 0 ? 1 : 0, sad = s.celebrate < 0 ? 1 : 0;
-    // A turn passes through the front, so the player sees the face and not a mirror flip.
-    const aim = cheer ? s.facing * 18 : sad ? s.facing * 30 : s.facing * lerp(62, 80, w);
-    this.yaw += (aim - this.yaw) * (1 - Math.exp(-dt * (cheer || sad ? 9 : 19))); const yaw = this.yaw * RAD, sn = Math.sin(yaw), co = Math.cos(yaw);
-    if (!jumped && moving) this.gait += dx * s.facing / PX / (STRIDE * U * Math.max(.6, Math.abs(sn)));
-    const rx = wx(cx), ry = wy(s.y + s.height);
-    this.root.position.set(rx, ry, 0); this.root.rotation.set(0, yaw, 0); this.root.scale.setScalar(U);
-
-    let pitch = 0, turn = 0;
-    if (t.ball && !cheer && !sad) {
-      const by = wy(t.ball.y) - (ry + .88 * U), bx = (wx(t.ball.x) - rx) * s.facing;
-      pitch = -clamp(Math.atan2(by, Math.max(.5, Math.abs(bx))) / RAD, -28, 34) * .8; turn = bx < 0 ? -26 : 0;
-    }
-    const ease = 1 - Math.exp(-dt * 9); this.gaze.pitch += (pitch - this.gaze.pitch) * ease; this.gaze.yaw += (s.facing * (-26 + turn) - this.gaze.yaw) * ease;
+    const { dt } = t, U = this.unit = s.height / PX / tall(HEAD), time = t.now / 1000 + this.seed, still = t.still, A = this.anim, cx = s.x + s.width / 2, jumped = Math.abs(cx - this.lastX) > 60;
+    const rx = wx(cx), ry = wy(s.y + s.height), cheer = s.celebrate > 0, sad = s.celebrate < 0;
+    A.update(s, { dt, time, unit: U, still, counting: t.counting, since: t.since, tired: t.tired, push: t.push, force: t.force, party: t.party, ended: t.ended, ball: t.ball ? { dx: (t.ball.x - cx) * s.facing, dy: s.y - t.ball.y + 13, vy: t.ball.vy ?? 0 } : undefined });
+    const yaw = A.yaw * Math.PI / 180, sn = Math.sin(yaw), co = Math.cos(yaw); this.root.position.set(rx, ry, 0); this.root.rotation.set(0, yaw, 0); this.root.scale.setScalar(U);
+    // The eyes follow the ball and the head stays turned to the camera.
+    let pitch = 0, turn = 0; if (t.ball && !cheer && !sad && !t.force) { const by = wy(t.ball.y) - (ry + .88 * U), bx = (wx(t.ball.x) - rx) * s.facing; pitch = -clamp(Math.atan2(by, Math.max(.5, Math.abs(bx))) * 180 / Math.PI, -28, 34) * .8; turn = bx < 0 ? -26 : 0; }
+    const ease = 1 - Math.exp(-dt * 9), side = t.force ? 0 : -26 - 12 * A.run + turn; this.gaze.pitch += (pitch - this.gaze.pitch) * ease; this.gaze.yaw += (s.facing * side - this.gaze.yaw) * ease;
     const foot = s.frame ? footAt({ x: s.x, y: s.y, width: s.width, height: s.height, facing: s.facing, scale: s.scale }, s.frame) : null;
-    const m: Motion = {
-      near: s.facing > 0 ? 'R' : 'L', frame: s.frame, run: this.run, gait: this.gait, air: s.grounded ? null : clamp(s.vy / 6.43, -1, 1), land: still ? 0 : this.land, brake: this.brake * .6,
-      cheer, sad, since: t.since ?? 1, time: still ? 0 : time, ready: 1, gaze: { yaw: this.gaze.yaw, pitch: this.gaze.pitch },
-      contact: foot ? lat => { const c = cover(wx(foot.x), wy(foot.y), lat, { x: rx, y: ry }, yaw, U, t.camera); return new Vector3(c.x, c.y, c.z); } : undefined,
-    };
-    this.apply(m); this.frame = s.frame;
-    this.mood(cheer ? 'alegria' : sad ? 'tristeza' : s.frame > 0 && s.frame < 10 ? 'esforco' : 'foco', !still && (time * .97) % 3.4 < .11);
+    this.apply({ near: A.near, body: A.body, frame: s.frame, w: A.w, feet: A.feet, gaze: this.gaze, contact: foot ? lat => { const c = cover(wx(foot.x), wy(foot.y), lat, { x: rx, y: ry }, yaw, U, t.camera); return new Vector3(c.x, c.y, c.z); } : undefined });
+    this.frame = s.frame; this.mood(t.mood ?? A.mood, !still && (time * .97) % 3.4 < .11);
     this.crown(!s.frame || s.frame >= 13 ? 1 : s.frame <= 2 ? 1 - s.frame / 2 : s.frame >= 9 ? (s.frame - 8) / 5 : 0);
-    this.swing(dt, still ? 0 : 1, jumped ? 0 : s.vx, s.grounded ? 0 : s.vy, sn, co, time);
-    this.lastX = cx; this.lastVx = s.vx;
+    this.swing(dt, still ? 0 : 1, jumped ? 0 : s.vx, s.grounded ? 0 : s.vy, sn, co, time); this.lastX = cx; this.lastVx = s.vx;
   }
 
   apply(m: Motion) {
@@ -111,7 +97,7 @@ export class Athlete {
       b.quaternion.copy(tmp.copy(up).invert().multiply(mine));
     }
     this.bones.hips.position.copy(p.hips).applyMatrix4(this.inv);
-    this.root.updateMatrixWorld(true); this.instep.copy(p.instep).applyMatrix4(this.root.matrixWorld);
+    this.root.updateMatrixWorld(true); this.instep.copy(p.instep).applyMatrix4(this.root.matrixWorld); this.waist.copy(p.hips).applyMatrix4(this.root.matrixWorld);
   }
   // Springs for hair and loose cloth. They only bend the drawing.
   private swing(dt: number, on: number, vx: number, vy: number, sn: number, co: number, time: number) {

@@ -4,6 +4,21 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
+
+**Medidas da Etapa 3**, em 6 partidas simuladas:
+
+| Medida | Resultado | Meta |
+| --- | --- | --- |
+| Apoios de pé que deslizam mais de 1% da altura | 9 de 3.200 | nenhum |
+| Deslize médio por apoio | 0,02% | menos de 1% |
+| Giro das juntas em 99,9% dos quadros | até 38° (58° no chute) | sem salto visível |
+| Braços e pernas dentro do corpo, nas 56 animações | nenhum caso | nenhum |
+
+Os 9 casos aparecem quando o rival troca de lado várias vezes em menos de meio segundo.
+
+**Tipo físico é novo, pintura continua.** No jogo publicado, a categoria "corpo" era pintura do rosto. Ela mantém os números. O tipo físico (leve, atlético, forte) entra como campo novo, só no desenho.
+
 **Proporção B.** O pedido foi seguir sem interrupção, então entrou a versão recomendada: 110 px, 4,8 cabeças.
 
 **O jogo novo é uma página própria em `finta/`.** As regras ficam em `src/sim/` e `src/ai/`, sem tela, som nem relógio. A ponte com o jogo antigo saiu. Dez partidas comparadas passo a passo com o jogo publicado deram resultado idêntico, com os oito poderes em uso.

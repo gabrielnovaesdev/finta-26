@@ -15,7 +15,7 @@ export interface Paint {
   base?: string; map?: Texture; glow?: Texture; decal?: Texture;
   shade?: string; hot?: number;          // shadow tint and strength of the third value
   gloss?: 'cloth' | 'skin' | 'hair' | 'boot' | 'metal';
-  tip?: string; ink?: string; line?: number; sway?: ReturnType<typeof uniform>; emit?: number; twoSided?: boolean;
+  tip?: string; ink?: string; line?: number; sway?: ReturnType<typeof uniform>; emit?: number; twoSided?: boolean; bulk?: ReturnType<typeof uniform>;
 }
 const mask: any = attribute('color', 'vec4'); // r occlusion, g tip or loose cloth, b contour
 
@@ -51,7 +51,7 @@ export function paint(o: Paint) {
   if (o.glow) out = out.add(texture(o.glow).rgb.mul(1.9));
   if (o.emit) out = out.add(tone.mul(o.emit));
   m.colorNode = vec4(out, 1);
-  if (o.sway) m.positionNode = positionLocal.add((o.sway as any).mul(pow(mask.g, 1.6)));
+  let p: any = positionLocal; if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any)); if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6))); if (o.bulk || o.sway) m.positionNode = p;
   if (o.twoSided) m.side = DoubleSide;
   return Object.assign(m, { base });
 }
@@ -59,6 +59,7 @@ export function contour(o: Paint) {
   const m = new MeshBasicNodeMaterial({ side: BackSide });
   m.colorNode = vec4(color(o.ink ?? INK).mul(light.dim), 1);
   let p: any = positionLocal.add(normalize(normalLocal).mul(light.line.mul(o.line ?? 1)).mul(mask.b));
+  if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any));
   if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6)));
   m.positionNode = p;
   return m;

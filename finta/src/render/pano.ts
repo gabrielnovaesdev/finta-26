@@ -1,5 +1,6 @@
 // Cloth, boots and faces drawn from data. A new shirt is one entry in SHIRTS or one palette row: no new model.
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
+import type { Mood } from './clips.ts';
 import * as KIT from '../data/kit.ts';
 import type { Look } from '../data/kit.ts';
 
@@ -113,11 +114,12 @@ export function boot(look: Look, old?: CanvasTexture) {
 }
 
 // ---- face. Units: 2560 pixels per model unit, origin on the axis at the height of the eyes.
-export type Mood = 'foco' | 'esforco' | 'alegria' | 'tristeza' | 'susto';
-interface Traits { brow: number; tilt: number; open: number; mouth: 'line' | 'grit' | 'smile' | 'sad' | 'o'; squint?: boolean }
+interface Traits { brow: number; tilt: number; open: number; mouth: 'line' | 'grit' | 'smile' | 'sad' | 'o' | 'smirk' | 'shout' | 'wave'; squint?: boolean; raise?: number }
+// Nine moods and the blink: ten expressions.
 const MOODS: Record<Mood, Traits> = {
   foco: { brow: 0, tilt: .20, open: .86, mouth: 'line' }, esforco: { brow: 5, tilt: .36, open: .66, mouth: 'grit' }, alegria: { brow: -9, tilt: -.06, open: .5, mouth: 'smile', squint: true },
-  tristeza: { brow: -6, tilt: -.30, open: .62, mouth: 'sad' }, susto: { brow: -14, tilt: -.05, open: 1.18, mouth: 'o' },
+  tristeza: { brow: -6, tilt: -.30, open: .62, mouth: 'sad' }, susto: { brow: -14, tilt: -.05, open: 1.18, mouth: 'o' }, raiva: { brow: 9, tilt: .50, open: .74, mouth: 'shout' },
+  deboche: { brow: 1, tilt: .10, open: .60, mouth: 'smirk', raise: -13 }, dor: { brow: 3, tilt: -.34, open: .3, mouth: 'wave', squint: true }, confianca: { brow: -2, tilt: .16, open: .74, mouth: 'smirk' },
 };
 export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?: CanvasTexture) {
   const iris = look.gaze === 13 ? GOLD : KIT.irisTone(look.gaze), m = MOODS[mood], god = look.gaze === 13;
@@ -140,7 +142,7 @@ export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?:
         c.lineWidth = 3.4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(-14, h * .80); c.quadraticCurveTo(10, h * .84, 32, h * .42); c.stroke();
       }
       // Brow: one heavy tapered stroke.
-      c.translate(0, -42 + m.brow); c.rotate(m.tilt * -1 * -1 * -.8); c.fillStyle = brow; c.beginPath(); c.moveTo(-43, 9); c.quadraticCurveTo(-6, -13, 45, -7); c.quadraticCurveTo(52, -4, 50, 0); c.quadraticCurveTo(0, 0, -40, 22); c.quadraticCurveTo(-48, 17, -43, 9); c.fill();
+      c.translate(0, -42 + m.brow + (k > 0 ? m.raise ?? 0 : 0)); c.rotate(m.tilt * -.8); c.fillStyle = brow; c.beginPath(); c.moveTo(-43, 9); c.quadraticCurveTo(-6, -13, 45, -7); c.quadraticCurveTo(52, -4, 50, 0); c.quadraticCurveTo(0, 0, -40, 22); c.quadraticCurveTo(-48, 17, -43, 9); c.fill();
       c.restore();
     }
     // Nose shadow and mouth.
@@ -150,6 +152,9 @@ export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?:
     if (m.mouth === 'sad') { c.beginPath(); c.moveTo(-30, y + 11); c.quadraticCurveTo(0, y - 12, 30, y + 11); c.stroke(); }
     if (m.mouth === 'grit') { const p = new Path2D(`M-38 ${y - 8} Q0 ${y - 15} 40 ${y - 12} Q42 ${y + 10} 26 ${y + 14} Q0 ${y + 17} -26 ${y + 13} Q-42 ${y + 8} -38 ${y - 8}Z`); c.fillStyle = '#fbfcff'; c.fill(p); c.lineWidth = 3; for (const x of [-20, -5, 10, 25]) { c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x, y + 14); c.stroke(); } c.beginPath(); c.moveTo(-36, y + 1); c.lineTo(38, y + 0); c.stroke(); c.lineWidth = 6.5; c.stroke(p); }
     if (m.mouth === 'smile') { const p = new Path2D(`M-46 ${y - 14} Q0 ${y - 4} 46 ${y - 14} Q38 ${y + 34} 0 ${y + 36} Q-38 ${y + 34} -46 ${y - 14}Z`); c.fillStyle = '#5b1526'; c.fill(p); c.save(); c.clip(p); c.fillStyle = '#fbfcff'; c.fillRect(-60, y - 20, 120, 19); c.fillStyle = '#e0647a'; c.beginPath(); c.ellipse(0, y + 36, 26, 15, 0, 0, TAU); c.fill(); c.restore(); c.stroke(p); }
+    if (m.mouth === 'smirk') { c.beginPath(); c.moveTo(-28, y + 3); c.quadraticCurveTo(8, y + 9, 38, y - 11); c.stroke(); c.lineWidth = 4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(42, y - 18); c.quadraticCurveTo(49, y - 10, 45, y - 3); c.stroke(); }
+    if (m.mouth === 'wave') { c.beginPath(); c.moveTo(-32, y + 6); c.quadraticCurveTo(-18, y - 8, -4, y + 3); c.quadraticCurveTo(12, y + 12, 32, y - 4); c.stroke(); }
+    if (m.mouth === 'shout') { const p = new Path2D(`M-36 ${y - 12} Q0 ${y - 20} 36 ${y - 12} Q34 ${y + 26} 0 ${y + 27} Q-34 ${y + 26} -36 ${y - 12}Z`); c.fillStyle = '#5b1526'; c.fill(p); c.save(); c.clip(p); c.fillStyle = '#fbfcff'; c.fillRect(-60, y - 22, 120, 15); c.fillRect(-60, y + 17, 120, 14); c.restore(); c.stroke(p); }
     if (m.mouth === 'o') { c.fillStyle = '#5b1526'; c.beginPath(); c.ellipse(0, y + 4, 15, 19, 0, 0, TAU); c.fill(); c.stroke(); }
     c.restore();
   }, old);

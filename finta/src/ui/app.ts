@@ -82,13 +82,13 @@ export class App {
     const host = h('div.pilha'), draw = () => clear(host, this.levels(picked === 'eclipse' ? 'pro' : d.settings.level, l => { d.settings.level = l; store.write(); draw(); }, picked === 'eclipse' ? ['pro'] : ['easy', 'normal', 'hard']),
       h('div.grade', null, LADDER.map((id, i) => { const r = rivalOf(id), can = i === 0 || !!d.stars[LADDER[i - 1]] || id === 'eclipse'; return h('button.opcao' + (d.stars[id] ? '.feita' : ''), { disabled: !can, 'aria-pressed': String(id === picked), on: () => { picked = id; draw(); this.shot = shot(); } }, h('strong', null, r.name), h('small', null, can ? arenaOf(r.arena).name : T('Vença {n}', { n: rivalOf(LADDER[i - 1]).name })), h('small.teal', null, r.strong)); })),
       h('p', null, h('b', null, rivalOf(picked).tip)), h('div', null, h('button.principal', { on: () => this.play(this.setup('career', picked, picked === 'eclipse' ? 'pro' : d.settings.level)) }, T('Enfrentar {n}', { n: rivalOf(picked).name }))));
-    const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(picked, d.look), x: .01, yaw: -.5 }] }); draw(); return this.sheet('Escada do Eclipse', [host], { shot: shot() });
+    const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(picked, d.look), x: .01, yaw: 0 }] }); draw(); return this.sheet('Escada do Eclipse', [host], { shot: shot() });
   };
   free: Screen = () => {
     const pick = { rival: 'farol', arena: 'luzes', level: store.data.settings.level, time: 60, goals: 5 }, host = h('div.pilha');
     const row = (label: string, list: [string, string][], key: 'rival' | 'arena' | 'time' | 'goals') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(String(pick[key]) === v), on: () => { (pick as any)[key] = key === 'time' || key === 'goals' ? Number(v) : v; draw(); } }, t))));
     const draw = () => { this.stage.place(arenaOf(pick.arena)); clear(host, row('Rival', RIVALS.map(r => [r.id, r.name]), 'rival'), row('Arena', ARENAS.map(a => [a.id, a.name]), 'arena'), h('b', null, 'Nível'), this.levels(pick.level, l => { pick.level = l; draw(); }), row('Tempo', [['60', '1 min'], ['90', '1 min 30'], ['180', '3 min']], 'time'), row('Gols para vencer', [['3', '3'], ['5', '5'], ['99', 'Só o tempo']], 'goals'), h('div', null, h('button.principal', { on: () => this.play(this.setup('free', pick.rival, pick.level, { arena: pick.arena, time: pick.time, goals: pick.goals })) }, 'Jogar'))); this.shot = shot(); };
-    const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(pick.rival, store.data.look), x: .01, yaw: -.5 }] }); draw(); return this.sheet('Partida livre', [host], { shot: shot() });
+    const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(pick.rival, store.data.look), x: .01, yaw: 0 }] }); draw(); return this.sheet('Partida livre', [host], { shot: shot() });
   };
   cupScreen: Screen = () => {
     const d = store.data, c = d.cup, name = (id: string) => id === 'voce' ? d.name.toUpperCase() : rivalOf(id).name, again = () => this.go(this.cupScreen), body: HTMLElement[] = [];
@@ -109,7 +109,7 @@ export class App {
   result(s: Setup, r: Report) {
     const g = this.game!, m = g.m, P = m.powers.stats, hold = P.player.hold + P.bot.hold, pct = hold ? Math.round(100 * P.player.hold / hold) : 50, l = r.to; sound.play(r.result === 'win' ? 'win' : r.result === 'loss' ? 'loss' : 'draw');
     this.go(() => ({
-      back: () => this.go(this.hub), shot: { cx: -.0, cy: .72, height: 2.2, shift: .22, acts: [{ side: 'player', look: s.me.look, x: -.05, act: r.result === 'win' ? 'festa' : r.result === 'loss' ? 'lamento' : 'parado' }] },
+      back: () => this.go(this.hub), shot: { cx: -.0, cy: .72, height: 2.2, shift: .22, acts: [{ side: 'player', look: s.me.look, x: -.05, act: r.result === 'win' ? 'vitoria' : r.result === 'loss' ? 'derrota' : 'parado' }] },
       el: h('div.fim', null, h('section', null, h('h2.' + r.result, null, r.result === 'win' ? 'VITÓRIA' : r.result === 'loss' ? 'DERROTA' : 'EMPATE'), h('div.resultado', null, m.score.player + ' × ' + m.score.bot),
         h('p.soft', null, T('Chutes {a} a {b} · Posse {c}% · Poderes {d} a {e}', { a: P.player.shots, b: P.bot.shots, c: pct, d: P.player.powers, e: P.bot.powers })),
         h('div.metas', null, h('div.meta', null, h('b', null, '+' + r.gain + ' XP'), h('span', null, l.level > r.from.level ? T('Subiu para o nível {n}', { n: l.level }) : T('Nível {n}, faltam {x} XP', { n: l.level, x: l.next - l.into })), h('div.barra', { style: { '--fill': 100 * l.into / l.next + '%' } }))),
