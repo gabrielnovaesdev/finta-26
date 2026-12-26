@@ -1,6 +1,7 @@
 // Cloth, boots and faces drawn from data. A new shirt is one entry in SHIRTS or one palette row: no new model.
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
-import type { Bridge, Look } from './jogo';
+import * as KIT from '../data/kit.ts';
+import type { Look } from '../data/kit.ts';
 
 type C = CanvasRenderingContext2D;
 const GOLD = '#f2c55c', HALO = '#45ffe1', TAU = Math.PI * 2;
@@ -55,8 +56,8 @@ function godLines(c: C, col: string, w: number) {
   }
   for (const x of [128, 640, 1024 - 512 - 128 + 0]) if (x !== 384) { c.beginPath(); c.arc(x, sleeveY(.42), 1, 0, TAU); c.stroke(); }
 }
-export function shirt(look: Look, J: Bridge, old?: { map: CanvasTexture; glow: CanvasTexture }) {
-  const [main, trim] = J.Kit.palette[look.clothes] ?? J.Kit.palette[0], god = SHIRTS[look.clothes]?.pattern === 'god';
+export function shirt(look: Look, old?: { map: CanvasTexture; glow: CanvasTexture }) {
+  const [main, trim] = KIT.palette[look.clothes] ?? KIT.palette[0], god = SHIRTS[look.clothes]?.pattern === 'god';
   const map = sheet(S, S, c => {
     shirtBase(c, look.clothes, god ? ['#141826', GOLD] : [main, trim], '10');
     if (!god) return;
@@ -77,8 +78,8 @@ export function shirt(look: Look, J: Bridge, old?: { map: CanvasTexture; glow: C
 }
 
 // ---- shorts: seam at the back, sides at a quarter and three quarters.
-export function shorts(look: Look, J: Bridge, old?: { map: CanvasTexture; glow: CanvasTexture }) {
-  const [main, , deep] = J.Kit.palette[look.clothes] ?? J.Kit.palette[0], [cloth, seam] = J.Kit.shortsTone(look.shorts, main, deep, HALO), god = look.shorts === 13, y = (h: number) => (1 - (h - .31) / .25) * 512;
+export function shorts(look: Look, old?: { map: CanvasTexture; glow: CanvasTexture }) {
+  const [main, , deep] = KIT.palette[look.clothes] ?? KIT.palette[0], [cloth, seam] = KIT.shortsTone(look.shorts, main, deep), god = look.shorts === 13, y = (h: number) => (1 - (h - .31) / .25) * 512;
   const base = god ? '#121622' : cloth;
   const map = sheet(512, 512, c => {
     c.fillStyle = base; c.fillRect(0, 0, 512, 512);
@@ -90,16 +91,16 @@ export function shorts(look: Look, J: Bridge, old?: { map: CanvasTexture; glow: 
   const glow = sheet(512, 512, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); if (god) { c.fillStyle = '#1c8f80'; for (const x of [128, 384]) { c.fillRect(x - 27, 0, 5, y(.349)); c.fillRect(x + 22, 0, 5, y(.349)); } } }, old?.glow);
   return { map, glow, base };
 }
-export function sock(look: Look, J: Bridge, old?: CanvasTexture) {
-  const [, trim] = J.Kit.palette[look.clothes] ?? J.Kit.palette[0], god = look.clothes === 14, base = god ? '#121622' : '#f4f6fb', y = (h: number) => (1 - (h - .05) / .17) * 256;
+export function sock(look: Look, old?: CanvasTexture) {
+  const [, trim] = KIT.palette[look.clothes] ?? KIT.palette[0], god = look.clothes === 14, base = god ? '#121622' : '#f4f6fb', y = (h: number) => (1 - (h - .05) / .17) * 256;
   return { base, map: sheet(256, 256, c => {
     c.fillStyle = base; c.fillRect(0, 0, 256, 256); const bar = (h: number, t: number, col: string) => { c.fillStyle = col; c.fillRect(0, y(h), 256, t); };
     if (god) { bar(.2125, 11, GOLD); bar(.200, 9, HALO); bar(.1895, 6, GOLD); } else { bar(.206, 22, trim); bar(.186, 7, trim); }
     c.strokeStyle = god ? '#1d2434' : '#d7dde9'; c.lineWidth = 3; for (let x = 8; x < 256; x += 16) { c.beginPath(); c.moveTo(x, y(.180)); c.lineTo(x, y(.075)); c.stroke(); }
   }, old) };
 }
-export function boot(look: Look, J: Bridge, old?: CanvasTexture) {
-  const n = look.shoes, god = n === 15, dark = n >= 11, accent = J.Kit.boots[n] ?? J.Kit.boots[0], base = god ? '#141826' : dark ? '#171a34' : accent;
+export function boot(look: Look, old?: CanvasTexture) {
+  const n = look.shoes, god = n === 15, dark = n >= 11, accent = KIT.boots[n] ?? KIT.boots[0], base = god ? '#141826' : dark ? '#171a34' : accent;
   const X = (z: number) => (z + .06) / .18 * 512, Y = (h: number) => (1 - h / .09) * 256, second = god ? GOLD : dark ? accent : tintOf(accent, -.34);
   return { base, sole: god ? GOLD : dark ? accent : '#e6ecf6', lace: god ? HALO : dark ? accent : '#ffffff', map: sheet(512, 256, c => {
     c.fillStyle = base; c.fillRect(0, 0, 512, 256);
@@ -118,9 +119,9 @@ const MOODS: Record<Mood, Traits> = {
   foco: { brow: 0, tilt: .20, open: .86, mouth: 'line' }, esforco: { brow: 5, tilt: .36, open: .66, mouth: 'grit' }, alegria: { brow: -9, tilt: -.06, open: .5, mouth: 'smile', squint: true },
   tristeza: { brow: -6, tilt: -.30, open: .62, mouth: 'sad' }, susto: { brow: -14, tilt: -.05, open: 1.18, mouth: 'o' },
 };
-export function face(look: Look, J: Bridge, mood: Mood, blink: boolean, brow: string, old?: CanvasTexture) {
-  const iris = look.gaze === 13 ? GOLD : J.Kit.irisTone(look.gaze, 1, HALO), m = MOODS[mood], god = look.gaze === 13;
-  const skinDark = tintOf(J.tones[look.skin] ?? J.tones[0], -.42);
+export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?: CanvasTexture) {
+  const iris = look.gaze === 13 ? GOLD : KIT.irisTone(look.gaze), m = MOODS[mood], god = look.gaze === 13;
+  const skinDark = tintOf(KIT.tones[look.skin] ?? KIT.tones[0], -.42);
   return sheet(512, 614, c => {
     c.translate(256, 614 - (.8835 - .78) * 2560); c.lineCap = 'round'; c.lineJoin = 'round';
     for (const k of [-1, 1]) {

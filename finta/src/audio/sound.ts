@@ -1,0 +1,46 @@
+// Live engine: master, effects and stands. Everything comes from voices.ts.
+import { studio } from './voices.ts';
+import { store } from '../meta/save.ts';
+import type { Event } from '../sim/match.ts';
+
+// One impact makes one sound: a ball resting on a bar touches it on every step.
+const GAP: Record<string, number> = { hover: .08, header: .09, body: .14, post: .09, deck: .12, bounce: .06, barrier: .1 };
+class Sound {
+  ctx: AudioContext | null = null; master!: GainNode; effects!: GainNode; crowd!: GainNode; musicBus!: GainNode; room!: ReturnType<typeof studio>;
+  private hum!: GainNode; private last: Record<string, number> = {}; private mood = 0; private moodAt = 0;
+  get audible() { return !store.data.settings.muted && !document.hidden; }
+  sync = () => {
+    if (!this.ctx) return; const t = this.ctx.currentTime, s = store.data.settings; // squared: the slider follows the ear
+    this.master.gain.setTargetAtTime(this.audible ? .9 * s.volume ** 2 : 0, t, .02); this.crowd.gain.setTargetAtTime(s.crowd ** 2, t, .05); this.musicBus.gain.setTargetAtTime(s.music ** 2 * .8, t, .05);
+  };
+  init = () => {
+    if (store.data.settings.muted || !window.AudioContext) return;
+    if (!this.ctx) {
+      const ctx = this.ctx = new AudioContext(); this.master = ctx.createGain(); this.effects = ctx.createGain(); this.crowd = ctx.createGain(); this.hum = ctx.createGain(); this.musicBus = ctx.createGain();
+      this.master.gain.value = 0; this.hum.gain.value = .05; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .16;
+      for (const g of [this.effects, this.crowd, this.musicBus]) g.connect(this.master); this.master.connect(lim).connect(ctx.destination); this.room = studio(ctx, this.effects);
+      // The stands: two bands of the same noise. excite() raises them when the ball is near a goal.
+      for (const [hz, q, rate] of [[430, 1.1, .82], [980, 1.5, 1]]) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = this.room.noise; s.loop = true; s.playbackRate.value = rate; f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q; s.connect(f).connect(this.hum); s.start(); }
+      const swell = ctx.createOscillator(), depth = ctx.createGain(); swell.frequency.value = .17; depth.gain.value = .012; swell.connect(depth).connect(this.hum.gain); swell.start(); this.hum.connect(this.crowd);
+    }
+    this.sync(); if (this.ctx.state === 'suspended') void this.ctx.resume();
+  };
+  start() { for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, this.init, true); document.addEventListener('visibilitychange', this.sync); }
+  play(id: string, level = 1) {
+    if (!this.ctx || !this.audible || !this.room.BANK[id]) return; const t = this.ctx.currentTime;
+    if (GAP[id] && t - (this.last[id] ?? -1) < GAP[id]) return; this.last[id] = t; this.room.BANK[id](Math.max(.15, Math.min(1, level)));
+  }
+  // 0 is an empty night, 1 is a ball on the goal line.
+  excite(v: number) { if (!this.ctx) return; const t = this.ctx.currentTime; if (Math.abs(v - this.mood) < .04 || t - this.moodAt < .15) return; this.mood = v; this.moodAt = t; this.hum.gain.setTargetAtTime(.05 + .17 * v, t, v > .5 ? .18 : .6); }
+  // Events of the match, heard from the side of the player.
+  hear(e: Event) {
+    const mine = e.side === 'player';
+    switch (e.type) {
+      case 'swing': return this.play('air'); case 'power': return this.play(mine ? 'power' : 'stolen'); case 'goal': return this.play(mine ? 'goal' : 'conceded');
+      case 'count': return this.play(e.what === '0' ? 'tick' : 'count'); case 'pass': return this.play('save'); case 'miss': return this.play('back'); case 'clash': return this.play('body', 1);
+      case 'hit': return this.play('hit', Math.min(1, .55 + e.force * .45));
+      default: this.play(e.type, e.force);
+    }
+  }
+}
+export const sound = new Sound();

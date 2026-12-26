@@ -1,0 +1,124 @@
+// Tactical rival. It only reads what a person sees on the screen: positions and speeds with a delay and an error per
+// level. It never reads keys and it uses the speed, jump and kick of the player. It thinks as if its goal were on the
+// right; on the left side the world reaches it mirrored.
+import { BOUNCE, Dice, GOAL, GROUND, W, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
+import type { Brain, Char, Match, Order } from '../sim/match.ts';
+import type { Level } from '../data/levels.ts';
+
+interface Seen { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; px: number; pvx: number; kicking: boolean }
+interface Plan { target: number; kick: boolean; jumpIn: number; mode: string }
+interface Spot { x: number; y: number; vx: number; vy: number }
+interface Hit { k: number; x: number; y: number; jumpIn: number }
+interface Me { x: number; y: number; vx: number; vy: number; width: number; height: number; scale: number; facing: number; isGrounded: boolean; isKicking: boolean }
+
+export class Rival implements Brain {
+  readonly dice: Dice; level: Level; mode = 'idle';
+  private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private hop = 0; private lured = false;
+  private m!: Match; private flip = false; private bars!: Bars;
+  constructor(level: Level, seed = 1) { this.level = level; this.dice = new Dice(seed); }
+  join(m: Match, side: Side) { m.brains[side] = this; m.aim[side] = { noise: this.level.shot, random: () => this.dice.next() }; return this; }
+  reset() { this.seen = []; this.plan = null; this.wait = this.cool = this.hop = 0; this.mode = 'idle'; }
+
+  // Ball path with the integrator of the match, ground and wall bounces, no players.
+  path(start: Spot & { radius: number; gravity: number }, n: number): Spot[] {
+    const b = { ...start, elasticity: .8, angle: 0, spin: 0 } as Ball, out: Spot[] = [], P = this.m.powers, f = P.flight;
+    for (let k = 1; k <= n; k++) {
+      travel(b, f, f ? P.tick - f.start + k : 0, this.bars);
+      if (b.y + b.radius >= GROUND) { b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(f, BOUNCE); b.vx *= .97; }
+      if (b.y <= b.radius) { b.y = b.radius; b.vy = Math.abs(b.vy) * .8; }
+      frameBounce(b, this.bars, f);
+      out.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy });
+    }
+    return out;
+  }
+  // What it believes is happening now: an old picture carried forward.
+  private perceive(foe: Char): Seen {
+    const b = this.m.ball, g = this.flip ? -1 : 1, mx = (x: number) => this.flip ? W - x : x;
+    this.seen.push({ x: mx(b.x), y: b.y, vx: g * b.vx, vy: b.vy, radius: b.radius, gravity: b.gravity, px: mx(foe.x + foe.width / 2), pvx: g * foe.vx, kicking: foe.isKicking && foe.frame < 4 });
+    if (this.seen.length > 20) this.seen.shift();
+    const at = Math.max(0, this.seen.length - 1 - this.level.reaction), old = this.seen[at], lag = this.seen.length - 1 - at;
+    return { ...old, ...(lag ? this.path(old, lag)[lag - 1] : old), px: old.px + old.pvx * lag };
+  }
+  private reach(me: Me) { return Math.abs(foot({ x: 0, y: 0, width: 0, height: 0, facing: 1, scale: me.scale }, 5).x); }
+  // Earliest point of the route it can meet, standing or with a timed jump.
+  private intercept(me: Me, route: Spot[], limit: number, side: number, jump: number): Hit | null {
+    const center = me.x + me.width / 2, stand = me.y + this.m.body.headY, run = this.level.speed;
+    for (let k = 0; k < Math.min(limit, route.length); k++) {
+      const q = route[k], x = q.x + side;
+      if (q.y >= stand - 24) { if (Math.abs(x - center) <= run * (k + 1) + 6) return { k, x, jumpIn: -1, y: q.y }; continue; }
+      if (!me.isGrounded) continue;
+      for (let t = 4; t <= Math.min(k + 1, 46); t++) {
+        if (Math.abs(q.y - (stand - (jump * t - .22 * t * (t + 1) / 2))) > 18) continue;
+        const j0 = k + 1 - t;
+        if (Math.abs(q.x + 10 - center) <= run * j0 + run * .85 * t + 8) return { k, x: q.x + 10, jumpIn: j0, y: q.y };
+      }
+    }
+    return null;
+  }
+  private decide(me: Me, seen: Seen, jump: number): Plan {
+    const L = this.level, line = W - GOAL, bar = GROUND - this.bars.bot, center = me.x + me.width / 2, reach = this.reach(me), route = this.path(seen, L.horizon);
+    const err = (this.dice.next() - .5) * 2 * L.error, plan: Plan = { target: center, kick: true, jumpIn: -1, mode: 'hold' };
+    const threat = route.findIndex(q => q.x > line && q.y > bar + seen.radius + 2), behind = seen.x > center + 8, busy = Math.abs(seen.px - seen.x) < 95 && seen.y > GROUND - 120;
+    if (behind && seen.y > bar && seen.vx < -1 && seen.x > W * .55 && threat < 0) {
+      // Back off until the rebound is low. Cross over it near the top of the jump.
+      plan.mode = 'evade'; plan.kick = false; plan.target = !me.isGrounded && me.vy > -4 ? seen.x + 48 : center - 65;
+      const pass = route.findIndex(q => q.x < center + 28);
+      if (pass >= 0 && pass < 30 && route[pass].y > GROUND - 65) plan.jumpIn = 0;
+    } else if (behind && seen.x > line - 190 && threat < 0) {
+      // Ball between it and its goal: get goal-side without touching it.
+      plan.mode = 'recover'; plan.kick = false; plan.target = Math.min(line + 10, seen.x + reach + 20);
+      if (Math.abs(seen.x - center) < 70 && seen.y > GROUND - 60) plan.jumpIn = 0;
+    } else if (threat >= 0) {
+      plan.mode = 'defend';
+      const hit = this.intercept(me, route, threat + 1, 24, jump);
+      if (hit) { plan.target = hit.x + err * .3; plan.jumpIn = hit.jumpIn; } else plan.target = line + 6;
+    } else if (busy && seen.x > seen.px - 20 && this.dice.next() < L.block) {
+      plan.mode = 'block'; plan.target = Math.min(line - 20, seen.x + 75) + err;
+      if (seen.kicking && Math.abs(seen.x - center) < 150) plan.jumpIn = 0;
+    } else {
+      const hit = this.intercept(me, route, route.length, reach, jump);
+      if (hit) { plan.mode = 'attack'; plan.target = hit.x + err; plan.jumpIn = hit.jumpIn; }
+      else { plan.mode = 'shadow'; plan.target = Math.max(W * (L.hold || .6), Math.min(line - 60, seen.x + 110)) + err; }
+    }
+    plan.target = Math.max(40, Math.min(W - 40, plan.target));
+    return plan;
+  }
+  // Kick only facing the other goal and when the foot meets the ball.
+  private wantsKick(me: Me, seen: Seen) {
+    if (me.isKicking || this.cool > 0 || me.facing !== -1) return false;
+    const route = this.path(seen, 7);
+    for (let d = 3; d <= 6; d++) {
+      const f = foot({ ...me, x: me.x + me.vx * d }, d + 1), q = route[d - 1];
+      if (Math.hypot(q.x - f.x, q.y - f.y) > seen.radius + 10) continue;
+      if (this.dice.next() < this.level.timing) return true;
+      this.cool = 10; return false;
+    }
+    return false;
+  }
+  think(m: Match, side: Side): Order {
+    this.m = m; this.flip = side === 'player'; const P = m.powers; this.bars = this.flip ? { player: P.bars.bot, bot: P.bars.player } : P.bars;
+    const L = this.level, c = m[side], foe = m[other(side)], jumpSpeed = m.jumpSpeed(side);
+    const me: Me = { x: this.flip ? W - c.x - c.width : c.x, y: c.y, vx: 0, vy: c.vy, width: c.width, height: c.height, scale: c.scale, facing: this.flip ? -c.facing : c.facing, isGrounded: c.isGrounded, isKicking: c.isKicking };
+    if (this.cool > 0) this.cool--;
+    const seen = this.perceive(foe);
+    if (!this.plan || --this.wait <= 0) { this.plan = this.decide(me, seen, jumpSpeed); this.wait = L.replan; this.mode = this.plan.mode; }
+    const plan = this.plan, gap = plan.target - (me.x + me.width / 2);
+    // A rival that bites rolls once per kick it sees nearby, even one that never touches the ball.
+    if (L.bite) {
+      if (seen.kicking && !this.lured && me.isGrounded && Math.abs(seen.px - me.x - me.width / 2) < 260 && this.dice.next() < L.bite) { plan.jumpIn = 0; this.hop = 0; }
+      this.lured = seen.kicking;
+    }
+    let vx = 0, jump = false;
+    if (Math.abs(gap) > 6) { me.facing = Math.sign(gap); vx = Math.sign(gap) * Math.min(L.speed * (L.pace?.[plan.mode] ?? 1), Math.abs(gap)); } else me.facing = -1;
+    if (plan.jumpIn === 0 && me.isGrounded && this.hop <= 0) {
+      // Headers need nerve: lower levels sometimes stay on the ground.
+      if (plan.mode === 'evade' || plan.mode === 'recover' || (L.bite && seen.kicking) || this.dice.next() < L.header) jump = true; else this.hop = 24;
+      plan.jumpIn = -1;
+    } else if (plan.jumpIn > 0) plan.jumpIn--;
+    if (this.hop > 0) this.hop--;
+    if (jump) { me.isGrounded = false; me.vy = -jumpSpeed; }
+    me.vx = me.isGrounded ? vx : vx * .85;
+    const kick = plan.kick && this.wantsKick(me, seen), g = this.flip ? -1 : 1;
+    return { vx: g * vx, facing: g * me.facing, jump, kick };
+  }
+}

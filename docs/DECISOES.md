@@ -4,6 +4,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Proporção B.** O pedido foi seguir sem interrupção, então entrou a versão recomendada: 110 px, 4,8 cabeças.
+
+**O jogo novo é uma página própria em `finta/`.** As regras ficam em `src/sim/` e `src/ai/`, sem tela, som nem relógio. A ponte com o jogo antigo saiu. Dez partidas comparadas passo a passo com o jogo publicado deram resultado idêntico, com os oito poderes em uso.
+
+**Curva de nível nova desde já.** O próximo nível custa 250 + 90 × nível. Quem tem save antigo mantém o número do nível, as peças abertas, os títulos e os degraus vencidos. Os saves antigos não são apagados.
+
+**Endereço de teste (passo 11 da Etapa 2) não foi criado.** O GitHub Pages deste repositório publica um endereço só, a partir da `main`. Publicar um teste mudaria o site atual.
+
 **A prova visual da Etapa 1 fica em `finta/` e joga a partida de verdade.** Ela serve a pasta `Finta 26/` sem alterar nada e troca só o desenho. Assim a comparação lado a lado é da mesma jogada. Para abrir: `npm --prefix finta install` na primeira vez, depois `npm --prefix finta run dev` e http://localhost:5226.
 
 **O atleta é gerado por script no Blender.** `assets-src/atleta.py` cria o corpo, as roupas, os três cabelos e a coroa, e grava `finta/public/assets/atleta.glb`. Mudou o script, roda de novo e o jogo recebe o modelo novo.

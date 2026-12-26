@@ -695,6 +695,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 10. Gravar e reproduzir uma partida inteira.
 11. Publicar em um endereço de teste, sem trocar o atual.
 
+**Situação:** feita. Falta só o endereço de teste, que depende da `main`. Ver `DECISOES.md`.
+
 **Aceite:** três partidas de comparação idênticas até a primeira mudança proposital; replay reproduz o mesmo placar; saves antigos abrem sem perda; hub, copa e treino funcionam.
 
 ### Etapa 3. Personagem e animação

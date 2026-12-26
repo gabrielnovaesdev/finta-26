@@ -47,6 +47,7 @@ export class Trail {
     const plain: any = color('#a9c4ee').mul(body.mul(.26)), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
     m.colorNode = vec4(mix(plain, god, this.heat).mul(life).mul(this.strength), 1); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
+  clear() { this.pts = []; }
   update(x: number, y: number, r: number, speed: number, comet: number, now: number) {
     const last = this.pts[0]; if (last && Math.hypot(last.x - x, last.y - y) > 1.2) this.pts = [];
     if (!last || Math.hypot(last.x - x, last.y - y) > .012) this.pts.unshift({ x, y, t: now });

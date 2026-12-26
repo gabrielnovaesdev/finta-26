@@ -16,7 +16,7 @@ export class Arena {
   readonly group = new Group();
   readonly party = uniform(0);      // 0 calm, 1 goal
   readonly partyColor = uniform(new Color('#ffda27'));
-  readonly eclipse = uniform(0);
+  readonly eclipse = uniform(0); readonly sign = uniform(1); // boards: 1 in the match, dim behind a menu
   readonly eclipseAt = uniform(new Vector3());
   readonly goals: Record<'player' | 'bot', { set(bar: number, tape: string, hot: string | null): void; hit(y: number, power: number): void; step(dt: number): void }>;
   readonly sun = new DirectionalLight('#ffffff', 2.2);
@@ -101,7 +101,7 @@ export class Arena {
     let x = 26; for (const [t, col] of [['FINTA 26', '#d9b45a'], ['LUZES DA CIDADE', '#4fb7ab'], ['ESCADA DO ECLIPSE', '#8ea3cf'], ['1 CONTRA 1', '#4fb7ab']] as const) { c.fillStyle = col; c.fillText(t, x, 52); x += c.measureText(t).width + 46; c.fillStyle = '#2b3d66'; c.fillRect(x - 28, 26, 7, 46); x += 26; }
     const t = new CanvasTexture(el); t.wrapS = RepeatWrapping; t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
     const scroll: any = vec2(uv().x.mul(26 * 96 / (.62 * 2048)).add(time.mul(.012)), uv().y), dots: any = smoothstep(.1, .45, length(fract(uv().mul(vec2(26 / .62 * 22, 22))).sub(.5)).oneMinus()).mul(.35).add(.65);
-    const board = new Mesh(new PlaneGeometry(26, .62), flat(vec4(texture(t, scroll).rgb.mul(dots).mul(.40).mul(light.dim), 1))); board.position.set(0, .36, -6.35); this.group.add(board);
+    const board = new Mesh(new PlaneGeometry(26, .62), flat(vec4(mix(color('#0a1326'), texture(t, scroll).rgb, this.sign).mul(dots).mul(.40).mul(light.dim), 1))); board.position.set(0, .36, -6.35); this.group.add(board);
     const plinth = new Mesh(new BoxGeometry(34, .16, .1), flat(vec4(color('#081020').mul(light.dim), 1))); plinth.position.set(0, .0, -6.36); this.group.add(plinth);
     const top = new Mesh(new BoxGeometry(26, .05, .16), flat(vec4(color('#31476f').mul(light.dim), 1))); top.position.set(0, .69, -6.42); this.group.add(top);
   }
