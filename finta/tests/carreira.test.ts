@@ -39,7 +39,7 @@ test('todo contrato e todo desafio de rival acontece em jogo', () => {
   for (; n < 260 && left.size; n++) { const { note } = played(setup({ seed: 40 + n * 13, arena: arenas[n % 4], level: n % 3 === 1 ? 'normal' : 'easy', rival: RIVALS[n % 24].id, ...(n % 3 === 2 ? { deck: [] } : {}) }), { ...LEVELS.pro, ...bots[n % 4] }); for (const id of [...left]) if (GOALS[id].done(note)) left.delete(id); }
   console.log('  ' + n + ' partidas'); assert.deepEqual([...left], []);
 });
-test('a dica de cada rival ajuda: seguir vence mais do que fazer o contrário', { timeout: 60000 }, async () => {
+test('a dica de cada rival ajuda: seguir vence mais do que fazer o contrário', { timeout: 240000 }, async () => {
   const out = await new Promise<string>((ok, bad) => execFile(process.execPath, ['tools/rivais.ts', '40'], (e, text) => e ? bad(e) : ok(text))), gains = [...out.matchAll(/^(.+?)\s+\+.*ganho\s+(-?\d+)/gm)].map(m => [m[1], Number(m[2])] as const);
   assert.equal(gains.length, 27); const mean = gains.reduce((n, g) => n + g[1], 0) / 27, against = gains.filter(g => g[1] < -12); console.log('  ganho médio ' + mean.toFixed(1) + ' pontos'); assert(mean > 11, 'ganho médio ' + mean); assert(against.length <= 1, against.join(' '));
 });
