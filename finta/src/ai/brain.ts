@@ -4,6 +4,7 @@
 import { cross, BOUNCE, Dice, GOAL, GROUND, W, fakeAt, floor, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
 import type { Brain, Char, Match, Order } from '../sim/match.ts';
 import type { Level } from '../data/levels.ts';
+import { NOD, brow, kindOf, type Header } from '../sim/cabeca.ts';
 import type { Turn } from '../data/rivals.ts';
 import { SHOTS } from '../sim/powers.ts';
 
@@ -11,16 +12,16 @@ interface Seen { x: number; y: number; vx: number; vy: number; radius: number; g
 interface Plan { target: number; kick: boolean; jumpIn: number; mode: string }
 interface Spot { x: number; y: number; vx: number; vy: number }
 interface Hit { k: number; x: number; y: number; jumpIn: number }
-interface Me { x: number; y: number; vx: number; vy: number; width: number; height: number; scale: number; facing: number; isGrounded: boolean; isKicking: boolean }
+interface Me { x: number; y: number; vx: number; vy: number; width: number; height: number; scale: number; facing: number; isGrounded: boolean; isKicking: boolean; size: number; busy: boolean }
 
 export class Rival implements Brain {
   readonly dice: Dice; level: Level; mode = 'idle';
-  private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private hop = 0; private lured = false; private fooled = 0; private shot = -1;
+  private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private nodCool = 0; private dull = 0; private hop = 0; private lured = false; private fooled = 0; private shot = -1;
   private m!: Match; private flip = false; private bars!: Bars;
   private base: Level; private way = 0; private lag = 0; private calm = 0; turn: { of: Turn; level: Level } | null = null; private turned = false; private ducked = false;
   constructor(level: Level, seed = 1) { this.level = this.base = level; this.dice = new Dice(seed); }
   join(m: Match, side: Side) { m.brains[side] = this; m.aim[side] = { noise: this.level.shot, random: () => this.dice.next() }; return this; }
-  reset() { this.seen = []; this.plan = null; this.wait = this.cool = this.hop = 0; this.mode = 'idle'; }
+  reset() { this.seen = []; this.plan = null; this.wait = this.cool = this.nodCool = this.dull = this.hop = 0; this.mode = 'idle'; }
 
   // Bosses change once in the match, in plain sight; the one of the station changes with every train.
   private changed(m: Match, side: Side): boolean {
@@ -92,6 +93,9 @@ export class Rival implements Brain {
       plan.mode = 'defend';
       const hit = this.intercept(me, route, threat + 1, 24, jump);
       if (hit) { plan.target = hit.x + err * .3; plan.jumpIn = hit.jumpIn; } else plan.target = line + 6;
+    } else if (this.m.feel && this.dull > 90 && !L.leash && !behind) {
+      // Nobody touches the ball: it goes and gets it, instead of waiting for ever.
+      plan.mode = 'attack'; plan.target = seen.x + reach;
     } else if (busy && seen.x > seen.px - 20 && this.dice.next() < L.block) {
       plan.mode = 'block'; plan.target = Math.min(line - 20, seen.x + 75) + err;
       if (seen.kicking && Math.abs(seen.x - center) < 150) plan.jumpIn = 0;
@@ -118,12 +122,24 @@ export class Rival implements Brain {
     }
     return false;
   }
+  // A header needs the forehead to meet the ball, on the ground, in a jump or in a dive. It asks the same geometry as the match.
+  private wantsNod(me: Me, seen: Seen) {
+    if (!this.m.feel || me.busy || me.isKicking || this.nodCool > 0 || me.facing !== -1) return false; const L = this.level, route = this.path(seen, 10), S = me.size;
+    const c: Header = { ...me, nod: 1, nodKind: '', tilt: 0, low: 0 }, kind = kindOf(c, seen, this.m.feel.run); if (kind === 'peixinho' && (L.header < .8 || seen.x > W * .62 && seen.x < W - GOAL - 120)) return false; let vx = me.vx, vy = me.vy, y = me.y;
+    if (kind === 'peixinho') { vx = -Math.min(7.4, Math.max(5.6, Math.abs(vx) + 1.5)); vy = me.isGrounded ? -2.9 : Math.max(-2.6, Math.min(1.2, vy)); }
+    for (let d = 1; d <= 10; d++) {
+      if (!me.isGrounded || kind === 'peixinho') { vy += .22; y = Math.min(GROUND - me.height, y + vy); } const [a, z] = kind === 'peixinho' ? NOD.dive : [NOD.from, NOD.to - 2]; if (d < a || d > z) continue;
+      const f = brow({ ...c, x: me.x + vx * d, y, nod: d, nodKind: kind, tilt: kind === 'peixinho' ? Math.min(1, d * .17) : 0 }, this.m.body), q = route[d - 1]; if (Math.hypot(q.x - f.x, q.y - f.y) > f.r + seen.radius - 5 * S || q.x > f.x + 4) continue;
+      const go = this.dice.next() < L.timing * Math.min(1, L.header + .1) * .8; this.nodCool = go ? 40 : 22; return go;
+    }
+    return false;
+  }
   think(m: Match, side: Side): Order {
     this.m = m; this.flip = side === 'player'; const P = m.powers; this.bars = this.flip ? { player: P.bars.bot, bot: P.bars.player } : P.bars;
     if (this.turn || this.base.quirks) this.level = this.moment(m, side);
     const L = this.level, c = m[side], foe = m[other(side)], jumpSpeed = m.jumpSpeed(side);
-    const me: Me = { x: this.flip ? W - c.x - c.width : c.x, y: c.y, vx: 0, vy: c.vy, width: c.width, height: c.height, scale: c.scale, facing: this.flip ? -c.facing : c.facing, isGrounded: c.isGrounded, isKicking: c.isKicking };
-    if (this.cool > 0) this.cool--;
+    const me: Me = { x: this.flip ? W - c.x - c.width : c.x, y: c.y, vx: 0, vy: c.vy, width: c.width, height: c.height, scale: c.scale, facing: this.flip ? -c.facing : c.facing, isGrounded: c.isGrounded, isKicking: c.isKicking, size: c.size, busy: !!(c.nod || c.nodRest || c.tilt) };
+    if (this.cool > 0) this.cool--; if (this.nodCool > 0) this.nodCool--; this.dull = Math.hypot(m.ball.vx, m.ball.vy) < 1 ? this.dull + 1 : 0;
     const seen = this.perceive(foe), f = P.flight;
     // A slower rival follows the wrong ball of a mirage more often.
     if (f?.type === 'mirage' && f.side !== side) { if (this.shot !== f.start) { this.shot = f.start; this.fooled = this.dice.next() < .12 + L.reaction * .035 ? this.dice.next() < .5 ? 1 : -1 : 0; } if (this.fooled && P.tick - f.start < 46) seen.y = Math.min(GROUND - seen.radius, seen.y + fakeAt(P.tick - f.start, this.fooled)); }
@@ -146,7 +162,7 @@ export class Rival implements Brain {
     if (this.hop > 0) this.hop--;
     if (jump) { me.isGrounded = false; me.vy = -jumpSpeed; }
     me.vx = m.feel ? (this.flip ? -1 : 1) * c.vx : me.isGrounded ? vx : vx * .85;
-    const kick = plan.kick && this.wantsKick(me, seen), g = this.flip ? -1 : 1;
-    return { vx: g * vx, facing: g * me.facing, jump, kick };
+    const kick = plan.kick && this.wantsKick(me, seen), head = !kick && plan.kick && this.wantsNod(me, seen), g = this.flip ? -1 : 1;
+    return { vx: g * vx, facing: g * me.facing, jump, kick, head };
   }
 }

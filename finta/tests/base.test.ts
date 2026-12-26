@@ -5,7 +5,7 @@ import { build } from '../src/ai/build.ts';
 import { DEUS } from '../src/data/kit.ts';
 import { ARENAS } from '../src/data/arenas.ts';
 import { Dice } from '../src/sim/field.ts';
-import { JUMP, KICK, LEFT, Match, RIGHT } from '../src/sim/match.ts';
+import { HEAD, JUMP, KICK, LEFT, Match, RIGHT } from '../src/sim/match.ts';
 import { Recorder, play } from '../src/sim/replay.ts';
 import { COUNTS, Store0, grade, levelOf, migrate, setup } from './util.ts';
 import * as cup from '../src/meta/cup.ts';
@@ -36,12 +36,12 @@ test('copa: quatro rodadas, tabela fecha e cada objetivo paga uma vez', () => {
   assert(cup.over(c)); assert.equal(new Set(paid).size, paid.length); assert(paid.includes('goleador') && paid.includes('invicto') && paid.includes('final')); assert.deepEqual(cup.settle(c, 5, 0), []); assert.equal(cup.levelAt(c, 3), 'pro');
   const t = cup.table(c); assert.equal(t.length, 5); assert(t.every(r => r.games === 4)); assert.equal(t.reduce((n, r) => n + r.scored - r.conceded, 0), 0);
 });
-test('treino: as cinco tarefas são cumpridas só com comandos', () => {
+test('treino: as seis tarefas são cumpridas só com comandos', () => {
   const m = build(setup({ mode: 'training', rival: null })), t = m.scenario = new Training(m), b = m.ball, p = m.player, mid = () => p.x + p.width / 2, log: number[] = [];
   const walk = (x: number, slack = 4) => { const d = x - mid(); return Math.abs(d) > slack ? d > 0 ? RIGHT : LEFT : 0; };
   const dribble = (mark: number, dir: number) => () => { const ahead = (b.x - mid()) * dir, left = (mark - b.x) * dir; if (ahead < 8) return walk(b.x - dir * 60) | (p.isGrounded && ahead > -70 ? JUMP : 0); if (left > 150 || (left > 50 && Math.abs(b.vx) < 1.2)) return walk(mid() + dir * 40); return left < -50 ? walk(b.x + dir * 60) : 0; };
   const shoot = () => { const gap = b.x - mid(); return gap > 45 ? RIGHT : gap > 0 && !p.isKicking ? KICK : 0; };
-  for (const [i, act] of [dribble(640, 1), dribble(340, -1), () => walk(867), shoot, shoot].entries()) { let n = 0; while (t.at === i && !t.done && n++ < 3000) m.step({ player: act() }); assert(t.done || t.at === i + 1, 'tarefa ' + (i + 1) + ': ' + t.note.text); log.push(n); }
+  for (const [i, act] of [dribble(640, 1), dribble(340, -1), () => walk(867), () => walk(836) | (b.y > p.y - 40 && b.y < p.y + 10 && b.vy > 0 ? HEAD : 0), shoot, shoot].entries()) { let n = 0; while (t.at === i && !t.done && n++ < 3000) m.step({ player: act() }); assert(t.done || t.at === i + 1, 'tarefa ' + (i + 1) + ': ' + t.note.text); log.push(n); }
   assert(t.done); assert(log.reduce((a, b) => a + b) / 60 < 80); console.log('  ' + log.map(n => (n / 60).toFixed(1) + ' s').join(', '));
 });
 void Match;

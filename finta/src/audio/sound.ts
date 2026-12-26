@@ -55,6 +55,7 @@ class Sound {
       case 'swing': return this.play('air'); case 'power': this.play(mine ? 'power' : 'stolen', .7); return this.play('poder_' + e.what); case 'suffer': return; case 'shot': return this.play('poder_' + e.what);
       case 'bounce': return this.play(e.what && e.what !== 'quadra' ? 'piso_' + e.what : 'bounce', e.force); case 'goal': return this.play(mine ? 'goal' : 'conceded');
       case 'count': return this.play(e.what === '0' ? 'tick' : 'count'); case 'pass': return this.play('save'); case 'miss': return this.play('back'); case 'clash': return this.play('body', 1);
+      case 'nod': return this.play('nod'); case 'testada': return this.play('testada', Math.min(1.1, .6 + e.force * .45 + (e.what?.startsWith('peixinho') ? .15 : 0)));
       case 'hit': return this.play('hit', Math.min(1, .55 + e.force * .45));
       default: this.play(e.type, e.force);
     }

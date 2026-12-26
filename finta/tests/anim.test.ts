@@ -18,7 +18,7 @@ const pose = (a: Animator, frame = 0) => solve({ near: a.near, body: a.body, fra
 const sole = (a: Animator, s: Side2, X: number) => [HEEL, 0, BALL].map(p => { const f = a.feet[s], c = Math.cos(f.toe * RAD), q = Math.sin(f.toe * RAD), along = p * c - ANK * q, out = (s === 'L' ? 1 : -1) * SPLAY * RAD, fwd = f.fwd + along * Math.cos(out), lat = f.lat + along * Math.sin(out), y = a.yaw * RAD, low = Math.abs(f.toe) < 3 || (f.toe > 0 ? p === BALL : p === HEEL); return { x: X + U * (fwd * Math.sin(y) + lat * Math.cos(y)), z: U * (fwd * Math.cos(y) - lat * Math.sin(y)), low }; });
 type Side2 = 'L' | 'R';
 
-test('são 40 animações de base e 16 comemorações', () => { assert.equal(BASE_CLIPS.length, 40); assert.equal(new Set(BASE_CLIPS).size, 40); assert.equal(PARTIES.length, 16); });
+test('são 42 animações de base e 17 comemorações', () => { assert.equal(BASE_CLIPS.length, 42); assert.equal(new Set(BASE_CLIPS).size, 42); assert.equal(PARTIES.length, 17); });
 
 test('pé de apoio desliza menos de 1% da altura em 6 partidas', () => {
   let worst = 0, slid = 0, stands = 0, sum = 0, spin = 0, hip = 0, where = ''; const seen = new Set<string>(), angles: number[] = [], kicks: number[] = [], leaps: number[] = [];

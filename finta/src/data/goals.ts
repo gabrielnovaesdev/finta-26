@@ -23,6 +23,8 @@ export const GOALS: Record<string, Goal> = {
   posse: { name: 'Dono da bola', text: 'Vença com 60% de posse', done: d => win(d) && d.hold >= 60 },
   longe: { name: 'Do meio da rua', text: 'Marque chutando do seu campo', ...count(1, d => n(d, g => g.far && g.how === 'pe')) },
   fim: { name: 'No apito', text: 'Marque nos últimos 20 segundos', ...count(1, d => n(d, g => g.timer <= 20)) },
+  testada: { name: 'De testa', text: 'Faça um gol com o botão de cabecear', ...count(1, d => n(d, g => !!g.nod)) },
+  peixinho: { name: 'Peixinho', text: 'Marque ou salve uma bola de peixinho', ...count(1, d => n(d, g => g.nod.startsWith('peixinho')) + d.diveSaves) },
   // Only for rivals.
   cinco: { name: 'Goleada', text: 'Marque 5 gols', ...count(5, d => d.score[0]), hard: true },
   folga3: { name: 'Descarrilou', text: 'Vença por 3 gols ou mais', done: d => d.score[0] - d.score[1] >= 3, hard: true },
@@ -32,7 +34,7 @@ export const GOALS: Record<string, Goal> = {
   dois_poder_gol: { name: 'Brilho roubado', text: 'Pegue 2 poderes e vença', done: d => win(d) && d.powers.length >= 2 },
   vitoria_clara: { name: 'Meio-dia', text: 'Vença sofrendo no máximo 1 gol', done: d => win(d) && d.score[1] <= 1, hard: true },
 };
-export const CONTRACTS = Object.keys(GOALS).slice(0, 20);
+export const CONTRACTS = Object.keys(GOALS).slice(0, 22);
 // Three per night, never two hard ones together. They change after each match and never by reopening the screen.
 export function offers(night: number, skip = ''): string[] {
   const out: string[] = []; let k = (night * 7919 + 17) % 9973; while (out.length < 3) { k = k * 16807 % 2147483647; const id = CONTRACTS[k % CONTRACTS.length]; if (!out.includes(id) && id !== skip && !(GOALS[id].hard && out.some(o => GOALS[o].hard))) out.push(id); } return out;

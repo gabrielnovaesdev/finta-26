@@ -1,4 +1,4 @@
-// 48 achievements, six per family. `now` reads the notes of one match and is added to what is stored; `have` reads the save.
+// 54 achievements, six per family. `now` reads the notes of one match and is added to what is stored; `have` reads the save.
 import type { Diary, GoalNote } from '../meta/diary.ts';
 import type { Save } from '../meta/save.ts';
 import { SHOTS } from '../sim/powers.ts';
@@ -6,7 +6,7 @@ import { RIVALS } from './rivals.ts';
 import { SETS, ALL_ITEMS } from './wardrobe.ts';
 
 export interface Feat { id: string; family: string; name: string; goal: string; need: number; piece?: string; best?: boolean; now?: (d: Diary) => number; have?: (s: Save, open: (key: string) => boolean) => number }
-export const FAMILIES = ['Gols', 'Poderes', 'Defesa', 'Virada', 'Carreira', 'Copas', 'Estilo', 'Mundo'];
+export const FAMILIES = ['Gols', 'Poderes', 'Defesa', 'Virada', 'Carreira', 'Copas', 'Estilo', 'Mundo', 'Cabeça'];
 const win = (d: Diary) => +(d.result === 'win'), some = (f: (g: GoalNote) => boolean) => (d: Diary) => d.mine.filter(f).length, F = (family: string, list: Omit<Feat, 'family'>[]): Feat[] => list.map(x => ({ family, ...x }));
 const bosses = (s: Save, a: number, b: number) => RIVALS.filter(r => r.boss && r.chapter >= a && r.chapter <= b && s.stars[r.id]).length, marks = (s: Save, prefix: string) => Object.keys(s.count).filter(k => k.startsWith(prefix) && s.count[k]).length;
 const complete = (open: (key: string) => boolean) => Object.keys(SETS).filter(id => ALL_ITEMS.filter(i => i.set === id).every(i => open(i.cat + ':' + i.n))).length;
@@ -64,8 +64,16 @@ export const FEATS: Feat[] = [
   ...F('Mundo', [
     { id: 'mun_arenas', name: 'Dez gramados', goal: 'Vença nas 10 arenas', need: 10, have: s => marks(s, 'arena:') },
     { id: 'mun_dia', name: 'Um mês', goal: 'Cumpra 30 desafios do dia', need: 30, have: s => s.daily.done },
-    { id: 'mun_hab', name: 'Mestre de tudo', goal: 'Cumpra os 30 desafios de habilidade', need: 30, have: s => Object.values(s.skill).filter(n => n > 0).length, piece: 'gaze:12' },
+    { id: 'mun_hab', name: 'Mestre de tudo', goal: 'Cumpra os 35 desafios de habilidade', need: 35, have: s => Object.values(s.skill).filter(n => n > 0).length, piece: 'gaze:12' },
     { id: 'mun_modos', name: 'De tudo um pouco', goal: 'Jogue os oito modos', need: 8, have: s => marks(s, 'modo:') },
     { id: 'mun_album', name: 'Álbum fechado', goal: 'Cole as 60 figurinhas', need: 60, have: s => s.album.length },
     { id: 'mun_sombra', name: 'Eu mesmo', goal: 'Vença SOMBRA', need: 1, have: s => +!!s.stars.sombra } ]),
+  // The header with its own button.
+  ...F('Cabeça', [
+    { id: 'cab1', name: 'De testa', goal: 'Faça um gol com o botão de cabecear', need: 1, now: some(g => !!g.nod) },
+    { id: 'cab_ar', name: 'Terceiro andar', goal: 'Marque cabeceando no ar', need: 1, now: some(g => g.nod.startsWith('ar')) },
+    { id: 'cab_chao', name: 'No contrapé', goal: 'Marque cabeceando a bola para o chão', need: 1, now: some(g => g.nod.endsWith('_chao')) },
+    { id: 'cab_peixe', name: 'Peixe grande', goal: 'Marque de peixinho', need: 1, now: some(g => g.nod.startsWith('peixinho')), piece: 'party:17' },
+    { id: 'cab3', name: 'Cabeçudo', goal: 'Faça 3 gols de cabeça em uma partida', need: 3, best: true, now: some(g => g.how === 'cabeca'), piece: 'trail:12' },
+    { id: 'cab100', name: 'Testa de ferro', goal: 'Dê 100 testadas', need: 100, now: d => d.nods, piece: 'hat:28' } ]),
 ];

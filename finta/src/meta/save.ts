@@ -17,7 +17,7 @@ export interface Save {
   daily: { day: number; done: number; week: number }; seen: string[]; habits: number[]; arenas: unknown[]; settings: Settings;
 }
 export const KEYS: Record<string, string[]> = {
-  left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp'], kick: ['Space', 'KeyJ'],
+  left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'ArrowUp'], kick: ['Space', 'KeyJ'], head: ['KeyF', 'KeyK'],
   left2: ['Numpad4'], right2: ['Numpad6'], jump2: ['Numpad8'], kick2: ['Numpad0', 'NumpadEnter'], pause: ['Escape', 'KeyP'],
 };
 export const fresh = (): Save => ({

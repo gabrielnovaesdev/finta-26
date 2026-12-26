@@ -167,7 +167,7 @@ export class App {
   }
   private tab = 'Som';
   settings: Screen = () => {
-    const s = store.data.settings, host = h('div.pilha'), names: [string, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['jump', 'Pular'], ['kick', 'Chutar'], ['pause', 'Pausar']], save = () => { store.write(); reading(); draw(); };
+    const s = store.data.settings, host = h('div.pilha'), names: [string, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['jump', 'Pular'], ['kick', 'Chutar'], ['head', 'Cabecear'], ['pause', 'Pausar']], save = () => { store.write(); reading(); draw(); };
     const seg = (name: string, list: [string | number, string][], k: 'vision' | 'text' | 'speed') => this.seg(name, list, (s[k] || 1) as any, v => { (s as any)[k] = v; save(); }), check = (list: readonly (readonly ['shake' | 'zoom' | 'replay' | 'still', string])[]) => list.map(([k, t]) => h('label.linha', null, h('span', null, t), h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; store.write(); reading(); } })));
     const parts: Record<string, () => (HTMLElement | null | HTMLElement[])[]> = {
       Som: () => [this.soundPanel()],

@@ -1,4 +1,4 @@
-// The 48 achievements close, none by luck alone. On its own because it plays many matches.
+// The 54 achievements close, none by luck alone. On its own because it plays many matches.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build, type Setup } from '../src/ai/build.ts';
@@ -21,11 +21,11 @@ import { setup } from './util.ts';
 const reset = () => { store.open(null); store.data = fresh(); return store.data; };
 const played = (s: Setup, bot = { ...LEVELS.pro, ...WAYS.alto }, cap = 9000) => { const m = build(s), note = new Diary(); new Rival(bot, s.seed + 5).join(m, 'player'); for (let i = 0; i < cap && m.phase !== 'over'; i++) note.see(m, m.step({})); return { m, note }; };
 
-test('as 48 conquistas fecham: as de partida por partidas jogadas, as de carreira pelo que elas contam', () => {
+test('as 54 conquistas fecham: as de partida por partidas jogadas, as de carreira pelo que elas contam', () => {
   const d = reset(), left = new Set(FEATS.filter(f => f.now).map(f => f.id)), bots = [WAYS.alto, WAYS.espera, { ...WAYS.pressiona, header: 1 }, { ...WAYS.baixo, hold: .7 }], arenas = ['luzes', 'porto', 'costa', 'laje']; let n = 0;
   // A match that starts at 0 to 4 is the same match someone reaches by conceding four.
   // Long counts add match by match, so the last stretch proves them.
-  for (const f of FEATS) if (f.now && !f.best && f.need >= 50) d.count[({ gol100: 'goals', pod100: 'powers', def50: 'defesas' } as Record<string, string>)[f.id]] = f.need - 4;
+  for (const f of FEATS) if (f.now && !f.best && f.need >= 50) d.count[({ gol100: 'goals', pod100: 'powers', def50: 'defesas', cab100: 'c:cab100' } as Record<string, string>)[f.id]] = f.need - 4;
   // Seven kinds of night, each reachable by hand: common, only fire, no powers, many powers, four goals behind, last seconds level.
   const nights: Partial<Setup>[] = [{}, { deck: ['fire'], level: 'pro', mods: ['festa'] }, { deck: [] }, { mods: ['festa'] }, { time: 180, goals: 9, start: { score: [0, 4], timer: 180 } }, { start: { score: [2, 2], timer: 6 } }, { start: { score: [1, 2], timer: 13 } }];
   const wants: Record<string, number> = { def_fogo: 1, vir_seco: 2, pod100: 3, vir4: 4, vir1s: 5, gol_ult: 5, vir_emp: 6 };
@@ -38,5 +38,5 @@ test('as 48 conquistas fecham: as de partida por partidas jogadas, as de carreir
   d.titles.normal = 1; done('copa1'); assert(!d.feats.copa_dif); d.titles.hard = 1; done('copa_dif'); d.titles.easy = 3; done('copa5'); d.count.copaInvicta = 1; done('copa_inv'); d.count.copaGols = 20; done('copa20'); d.count.copaSemana = 1; done('copa_sem');
   for (const k of ['hat', 'eyes', 'clothes', 'shorts', 'socks', 'shoes', 'gear', 'back']) d.look[k] = 1; done('est_visual'); for (let i = 0; i < 5; i++) d.outfits[i] = { name: 'V' + i, look: { ...d.look } } as any; done('est5'); (d.look as any).crest = [1, 1, 1, 1]; done('est_escudo'); d.count.clipes = 1; done('est_clipe');
   for (const a of ARENAS) d.count['arena:' + a.id] = 1; done('mun_arenas'); d.daily.done = 30; done('mun_dia'); for (const s of SKILLS) d.skill[s.id] = 1; done('mun_hab'); for (const m of MODES) mode(m); done('mun_modos'); d.stars.sombra = 1; d.stars.luanova = 1; done('mun_sombra'); d.count.sobrevive = 5; done('mun_album'); assert.equal(d.pages.length, 10); assert(placeOpen(arenaOf('avenida')));
-  for (const i of ALL_ITEMS) if (i.set) d.owned.push(i.cat + ':' + i.n); done('est_col'); done('est5col'); assert.equal(FEATS.filter(isDone).length, 48); for (const f of FEATS) if (f.piece) assert(way(ALL_ITEMS.find(i => i.cat + ':' + i.n === f.piece)!).open, f.piece);
+  for (const i of ALL_ITEMS) if (i.set) d.owned.push(i.cat + ':' + i.n); done('est_col'); done('est5col'); assert.equal(FEATS.filter(isDone).length, 54); for (const f of FEATS) if (f.piece) assert(way(ALL_ITEMS.find(i => i.cat + ':' + i.n === f.piece)!).open, f.piece);
 });

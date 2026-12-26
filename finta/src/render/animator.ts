@@ -1,9 +1,9 @@
 // Chooses and mixes clips from what the athlete is doing. It never delays a command: the physics already moved.
 // Order of layers: ground or air, reactions, kick, celebration. Feet that carry weight are locked to the pitch.
-import { ANK, BALL, BASE_CLIPS, CLIPS, DUTY, HEEL, I, SPLAY, STANCE, STRIDE, clamp, kickWeight, lerp, mix, runFoot, sample, smooth, SIZE, type Body, type Mood } from './clips.ts';
+import { ANK, BALL, BASE_CLIPS, CLIPS, DUTY, HEEL, I, SPLAY, STANCE, STRIDE, clamp, kickWeight, nodWeight, lerp, mix, runFoot, sample, smooth, SIZE, type Body, type Mood } from './clips.ts';
 import type { Foot, Side } from './pose.ts';
 
-export interface State { x: number; y: number; vx: number; vy: number; frame: number; grounded: boolean; facing: number; celebrate: number; scale: number; width: number; height: number; ground?: number; hit?: boolean; edge?: number }
+export interface State { x: number; y: number; vx: number; vy: number; frame: number; grounded: boolean; facing: number; celebrate: number; scale: number; width: number; height: number; ground?: number; hit?: boolean; edge?: number; nod?: number; nodKind?: string; tilt?: number; low?: number; down?: number }
 export interface Around { dt: number; time: number; unit: number; ball?: { dx: number; dy: number; vy: number }; counting?: boolean; since?: number; tired?: number; still?: boolean; push?: number; force?: { id: string; t: number }; party?: string; ended?: 'win' | 'loss' | 'tie' | null }
 interface Lock { x: number; z: number; at: { x: number; z: number }; res: { x: number; z: number }; fresh: boolean; p0: number; dir: { x: number; z: number }; was: { x: number; z: number }; mode: 'plant' | 'step' | 'free' | 'cycle'; from: { x: number; z: number; up: number }; p: number }
 const HIP = .058, scratch = new Float64Array(SIZE), RAD = Math.PI / 180;
@@ -11,7 +11,7 @@ const LEGS_FREE = new Set(['cabeca_pe', 'pegar', 'ativar', 'sofrer', 'bloqueio',
 
 export class Animator {
   body: Body = Float64Array.from(STANCE); private shown: Body = Float64Array.from(STANCE); feet: Record<Side, Foot> = { L: { fwd: 0, lat: HIP, up: 0, toe: 0 }, R: { fwd: 0, lat: -HIP, up: 0, toe: 0 } }; planted: Record<Side, boolean> = { L: true, R: true };
-  near: Side = 'R'; w = 0; yaw = 0; gait = 0; mood: Mood = 'foco'; run = 0; showing = 'parado';
+  near: Side = 'R'; w = 0; butt = 0; yaw = 0; gait = 0; mood: Mood = 'foco'; run = 0; showing = 'parado';
   private locks: Record<Side, Lock>; private lastX = NaN; private lastGround = 0; private lastFace = 0; private airT = 0; private wasAir = false; private fall = 0; private land = { t: 9, hard: false }; private start = 9; private brake = 9; private turn = 9; private back = 0; private moving = false;
   private cueId = ''; private cueT = 0; private style = 'chute'; private styleW: Record<string, number> = {}; private prep = 0; private look = 0; private weary = 0; private edge = 0; private pushed = 0; private idle = 0; private first = false;
   constructor() { const l = (): Lock => ({ x: 0, z: 0, at: { x: 0, z: 0 }, res: { x: 0, z: 0 }, fresh: false, p0: 0, dir: { x: 0, z: 0 }, was: { x: 0, z: 0 }, mode: 'free', from: { x: 0, z: 0, up: 0 }, p: 1 }); this.locks = { L: l(), R: l() }; }
@@ -22,7 +22,7 @@ export class Animator {
   update(s: State, a: Around) {
     const { dt, unit: U } = a, cx = s.x + s.width / 2, ground = s.ground ?? 0, ride = Math.abs(ground - this.lastGround) < 4 ? ground - this.lastGround : 0, dx = cx - this.lastX - ride, jumped = !(Math.abs(dx) < 60), f = a.force, party = s.celebrate > 0, sad = s.celebrate < 0;
     if (jumped) { this.yaw = s.facing * 62; this.run = 0; this.moving = false; this.locks.L.mode = this.locks.R.mode = 'free'; this.cueId = ''; }
-    const near = this.near = s.facing > 0 ? 'R' : 'L', far: Side = near === 'L' ? 'R' : 'L', moving = s.grounded && Math.abs(s.vx) > .12 && !a.counting && !f, dir = Math.sign(s.vx) * s.facing || 1;
+    const near = this.near = s.facing > 0 ? 'R' : 'L', far: Side = near === 'L' ? 'R' : 'L', dives = !f && s.nodKind === 'peixinho', moving = s.grounded && Math.abs(s.vx) > .12 && !a.counting && !f && !dives, dir = Math.sign(s.vx) * s.facing || 1;
     // ---- Timers of the moment
     if (moving && !this.moving) { this.start = 0; this.alignGait(far); } if (!moving && this.moving && s.grounded) this.brake = 0; if (this.lastFace && s.facing !== this.lastFace && !jumped) { this.turn = 0; this.swap(); }
     this.moving = moving; this.lastFace = s.facing; this.start += dt; this.brake += dt; this.turn += dt; this.idle = moving || !s.grounded || s.frame ? 0 : this.idle + dt;
@@ -55,8 +55,12 @@ export class Animator {
     let mood: Mood = this.weary > .5 ? 'dor' : this.pushed > .5 ? 'esforco' : this.edge > .5 ? 'susto' : this.prep > .4 ? 'esforco' : 'foco';
     if (this.cueId) {
       const c = CLIPS[this.cueId]; this.cueT += dt; const v = smooth(0, .05, this.cueT + .02) * (1 - smooth(c.time * .72, c.time, this.cueT));
-      if (this.cueT >= c.time) this.cueId = ''; else { const airy = c.id === 'cabeca_ar' || c.id === 'peixinho'; mix(b, sample(c, this.cueT), v, airy ? (s.grounded ? 0 : v) : LEGS_FREE.has(c.id) ? v * (1 - r) * (s.grounded ? 1 : 0) : v * (1 - r)); if (v > .4) { this.showing = c.id; mood = c.mood ?? mood; } }
+      if (this.cueT >= c.time) this.cueId = ''; else { const airy = c.id === 'cabeca_ar'; mix(b, sample(c, this.cueT), v, airy ? (s.grounded ? 0 : v) : LEGS_FREE.has(c.id) ? v * (1 - r) * (s.grounded ? 1 : 0) : v * (1 - r)); if (v > .4) { this.showing = c.id; mood = c.mood ?? mood; } }
     }
+    // ---- Header. The step of the physics is the step of the clip, so the forehead is where the rules say.
+    this.butt = f || dives ? 0 : nodWeight(s.nodKind ? s.nod ?? 0 : 0);
+    if (dives) { const lie = smooth(0, 1, s.tilt ?? 0), n = s.nod ?? 0; mix(b, sample(CLIPS.peixinho, s.down ? 46 - s.down : Math.min(19, n)), smooth(0, 2, n)); b[I.dive] = 80 * lie; b[I.lift] = -.375 * (s.low ?? 0) * lie; this.showing = 'peixinho'; mood = s.down ? 'dor' : 'raiva'; this.cueId = ''; }
+    else if (this.butt) { const c = CLIPS[s.nodKind === 'ar' ? 'testada_ar' : 'testada_pe']; mix(b, sample(c, s.nod!), this.butt, s.grounded ? this.butt * (1 - r) : this.butt); if (s.grounded) b[I.dive] = 0; this.showing = c.id; if (s.nod! < 13) mood = c.mood ?? 'esforco'; }
     // ---- Kick. The body follows the kind of kick, the foot follows the physics.
     this.w = f ? 0 : kickWeight(s.frame);
     if (this.w) {
@@ -72,10 +76,10 @@ export class Animator {
     if (f) { const id = f.id === 'festa_escolhida' ? 'festa_' + (a.party || 'aviao') : f.id, c = CLIPS[id]; if (c) { b.set(sample(c, c.group === 'Chute' || id === 'chute_poder' ? f.t : c.loop ? f.t : Math.min(f.t, c.time))); this.showing = id; mood = c.mood ?? 'foco'; } }
     this.mood = mood;
     // Last filter: joints have a top speed, so no change of plan looks like a cut.
-    if (jumped || f) this.shown.set(b); else { const e = 1 - Math.exp(-dt / (this.w ? .012 : party ? .030 : .026)), top = (this.w ? 2600 : 1500) * dt; for (let i = 0; i < SIZE; i++) { const d = (b[i] - this.shown[i]) * e; this.shown[i] += i === I.dive ? d / e : Math.abs(d) > top ? Math.sign(d) * top : d; } b.set(this.shown); }
+    if (jumped || f) this.shown.set(b); else { const e = 1 - Math.exp(-dt / (this.w || this.butt || dives ? .012 : party ? .030 : .026)), top = (this.w || this.butt || dives ? 2600 : 1500) * dt; for (let i = 0; i < SIZE; i++) { const d = (b[i] - this.shown[i]) * e; this.shown[i] += i === I.dive ? d / e : Math.abs(d) > top ? Math.sign(d) * top : d; } b.set(this.shown); }
 
     // ---- A turn passes through the front, so the player sees the face and not a mirror flip.
-    const aim = f ? s.facing * 40 : party ? s.facing * 18 + b[I.spin] : sad ? s.facing * 30 : s.facing * lerp(lerp(62, 77, r), 80, this.w); this.yaw += (aim - this.yaw) * (1 - Math.exp(-dt * (party || sad ? 9 : 20)));
+    const aim = f ? s.facing * 40 : party ? s.facing * 18 + b[I.spin] : sad ? s.facing * 30 : s.facing * lerp(lerp(62, 77, r), 82, Math.max(this.w, this.butt, dives ? 1 : 0)); this.yaw += (aim - this.yaw) * (1 - Math.exp(-dt * (party || sad ? 9 : 20)));
     this.footing(s, a, cx - ground, near, far, moving, r, party || sad || !!f || !!(a.counting && this.first)); this.lastX = cx; this.lastGround = ground;
   }
   // Facing the other way: near and far trade places. The figure on the screen must not notice.
@@ -111,7 +115,7 @@ export class Animator {
         const m = toModel(w.x + L.res.x, w.z + L.res.z), loose = plant && Math.hypot(L.res.x, L.res.z) > .185 * U, e = loose ? .5 : plant && o.up < .02 ? 1 : smooth(0, .8, r); if (loose) v.up += .035; o.fwd = m.fwd; o.lat = m.lat; o.up = lerp(o.up, v.up, e); o.toe = lerp(o.toe, v.toe, e); this.planted[side] = plant && e === 1 && !loose; L.at = toWorld(o.fwd, o.lat); L.was = d; continue;
       }
       if (kicking && side === near) { L.mode = 'free'; o.fwd = lerp(o.fwd, pose.fwd, .5); o.lat = pose.lat; o.up = pose.up; o.toe = pose.toe; L.at = toWorld(o.fwd, o.lat); continue; } // the contact rules this foot
-      if (pose.up > .004 || Math.abs(b[I.dive]) > 1 || b[I.lift] > .002) { const v = show ? clamp(a.dt / .03) : 1; o.fwd = lerp(o.fwd, pose.fwd, v); o.lat = lerp(o.lat, pose.lat, v); o.up = lerp(o.up, pose.up, v); o.toe = lerp(o.toe, pose.toe, v); L.mode = 'free'; L.at = toWorld(o.fwd, o.lat); continue; }
+      if (pose.up > .004 || Math.abs(b[I.dive]) > 1 || Math.abs(b[I.lift]) > .002) { const v = show ? clamp(a.dt / .03) : 1; o.fwd = lerp(o.fwd, pose.fwd, v); o.lat = lerp(o.lat, pose.lat, v); o.up = lerp(o.up, pose.up, v); o.toe = lerp(o.toe, pose.toe, v); L.mode = 'free'; L.at = toWorld(o.fwd, o.lat); continue; }
       // Standing: the sole keeps its place on the ground until it has to step.
       const want = toWorld(pose.fwd, pose.lat); if (L.mode === 'free' || L.mode === 'cycle') { const w = L.mode === 'cycle' ? L.at : toWorld(o.fwd, o.lat); L.from = { x: w.x, z: w.z, up: o.up }; L.mode = 'step'; L.p = o.up < .002 && Math.hypot(w.x - want.x, w.z - want.z) < .05 * U ? 1 : 0; L.x = L.p ? w.x : want.x; L.z = L.p ? w.z : want.z; if (L.p) L.mode = 'plant'; }
       const far2 = Math.hypot(want.x - L.x, want.z - L.z) / U, limit = kicking ? .20 : .055, other = this.locks[side === 'L' ? 'R' : 'L'];

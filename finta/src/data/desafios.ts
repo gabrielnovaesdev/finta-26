@@ -1,18 +1,18 @@
-// Thirty short skills in six series. Each is a line of data: what to do, where, and how fast for two and three stars.
+// Thirty-five short skills in seven series. Each is a line of data: what to do, where, and how fast for two and three stars.
 import type { LevelId } from './levels.ts';
 import type { Platform } from '../sim/field.ts';
 export interface Target { x: number; y: number; r: number; dy?: number; dx?: number; w?: number } // dy, dx: how far it swings; w: how fast
 export type Stage =
   | { do: 'alvos'; targets: Target[]; via?: 'cabeca' | 'quique'; flight?: string; buff?: string }
   | { do: 'altinha'; n: number }
-  | { do: 'gol'; n: number; via?: 'cabeca' | 'alto' | 'metal'; flight?: string; wall?: boolean }
+  | { do: 'gol'; n: number; via?: 'cabeca' | 'alto' | 'metal' | 'testada' | 'ar' | 'chao' | 'peixinho'; flight?: string; wall?: boolean }
   | { do: 'defesa'; shots: Shot[]; gap: number }
   | { do: 'travessia'; to: number }
   | { do: 'poder'; items: [string, number, number][]; oneKick?: boolean };
 export interface Shot { vx: number; y: number; type?: string } // speed, height at the goal line, power
-export interface Skill { id: string; series: string; name: string; say: string; how: string; stages: Stage[]; time: number; pace: [number, number]; me?: number; ball?: [number, number]; arena?: string; platforms?: Platform[]; foe?: { rival: string; level: LevelId; score: [number, number] } }
+export interface Skill { id: string; series: string; name: string; say: string; how: string; stages: Stage[]; time: number; pace: [number, number]; me?: number; ball?: [number, number]; toss?: [number, number]; arena?: string; platforms?: Platform[]; foe?: { rival: string; level: LevelId; score: [number, number] } }
 const low = (n: number, vx: number): Shot[] => Array.from({ length: n }, (_, i) => ({ vx, y: [500, 470, 505, 440, 485][i % 5] })), high = (n: number, vx: number): Shot[] => Array.from({ length: n }, (_, i) => ({ vx, y: [402, 425, 395, 440, 410][i % 5] }));
-export const SERIES = ['Pontaria', 'Cabeça', 'Muralha', 'Plataforma', 'Poderes', 'Contra o tempo'];
+export const SERIES = ['Pontaria', 'Cabeça', 'Muralha', 'Plataforma', 'Poderes', 'Contra o tempo', 'Testadas'];
 export const SKILLS: Skill[] = [
   { id: 'p1', series: 'Pontaria', name: 'Na mosca', say: 'Acerte o alvo', how: 'Bola na ponta do pé sobe. Bola embaixo do corpo sai rasteira.', stages: [{ do: 'alvos', targets: [{ x: 640, y: 380, r: 46 }] }], time: 40, pace: [6, 14] },
   { id: 'p2', series: 'Pontaria', name: 'Em ordem', say: 'Acerte os três alvos em ordem', how: 'O alvo aceso é o da vez.', stages: [{ do: 'alvos', targets: [{ x: 520, y: 420, r: 46 }, { x: 640, y: 330, r: 46 }, { x: 800, y: 420, r: 46 }] }], time: 75, pace: [20, 40] },
@@ -21,7 +21,7 @@ export const SKILLS: Skill[] = [
   { id: 'p5', series: 'Pontaria', name: 'Tabela no chão', say: 'Acerte o alvo depois de um quique', how: 'A bola precisa tocar o chão antes do alvo.', stages: [{ do: 'alvos', via: 'quique', targets: [{ x: 760, y: 470, r: 48 }, { x: 920, y: 480, r: 48 }] }], time: 60, pace: [14, 30] },
   { id: 'c1', series: 'Cabeça', name: 'Três no alto', say: 'Cabeceie 3 vezes sem a bola cair', how: 'Fique embaixo dela e pule um pouco antes do toque.', stages: [{ do: 'altinha', n: 3 }], time: 45, pace: [6, 16] },
   { id: 'c2', series: 'Cabeça', name: 'Oito no alto', say: 'Cabeceie 8 vezes sem a bola cair', how: 'Toques no meio da cabeça sobem retos.', stages: [{ do: 'altinha', n: 8 }], time: 90, pace: [18, 45] },
-  { id: 'c3', series: 'Cabeça', name: 'Testada', say: 'Faça um gol de cabeça', how: 'Meio passo atrás da bola: ela sai para a frente.', stages: [{ do: 'gol', n: 1, via: 'cabeca' }], me: 760, ball: [880, 160], time: 60, pace: [6, 18] },
+  { id: 'c3', series: 'Cabeça', name: 'Casquinha', say: 'Faça um gol de cabeça', how: 'Meio passo atrás da bola: ela sai para a frente.', stages: [{ do: 'gol', n: 1, via: 'cabeca' }], me: 760, ball: [880, 160], time: 60, pace: [6, 18] },
   { id: 'c4', series: 'Cabeça', name: 'Mira de cabeça', say: 'Acerte os alvos de cabeça', how: 'Quem corre na direção da bola manda mais longe.', stages: [{ do: 'alvos', via: 'cabeca', targets: [{ x: 720, y: 360, r: 60 }, { x: 800, y: 420, r: 56 }] }], me: 480, ball: [560, 150], time: 75, pace: [16, 36] },
   { id: 'c5', series: 'Cabeça', name: 'Travessia', say: 'Leve a bola ao outro lado sem ela cair', how: 'Pé, peito e cabeça valem. O chão não.', stages: [{ do: 'travessia', to: 860 }], me: 220, ball: [300, 160], time: 90, pace: [12, 36] },
   { id: 'm1', series: 'Muralha', name: 'Goleiro', say: 'Defenda 5 chutes', how: 'Qualquer parte do corpo serve.', stages: [{ do: 'defesa', shots: low(5, -11), gap: 70 }], me: 170, time: 60, pace: [0, 1] },
@@ -44,5 +44,10 @@ export const SKILLS: Skill[] = [
   { id: 't3', series: 'Contra o tempo', name: 'Cinco segundos', say: 'Marque em 5 segundos', how: 'Saia correndo antes de a bola cair.', stages: [{ do: 'gol', n: 1 }], me: 440, ball: [620, 200], time: 5, pace: [2.6, 3.8] },
   { id: 't4', series: 'Contra o tempo', name: 'Metralhadora', say: 'Acerte 5 alvos em 40 segundos', how: 'Em qualquer ordem: todos valem.', stages: [{ do: 'alvos', targets: [{ x: 480, y: 450, r: 50 }, { x: 600, y: 390, r: 50 }, { x: 720, y: 350, r: 50 }, { x: 840, y: 390, r: 50 }, { x: 950, y: 450, r: 50 }] }], time: 40, pace: [18, 29] },
   { id: 't5', series: 'Contra o tempo', name: 'Circuito', say: 'Alvo, três cabeceios e gol', how: 'Uma tarefa abre a outra.', stages: [{ do: 'alvos', targets: [{ x: 600, y: 390, r: 48 }] }, { do: 'altinha', n: 3 }, { do: 'gol', n: 1 }], time: 60, pace: [20, 38] },
+  { id: 'h1', series: 'Testadas', name: 'De testa', say: 'Marque com o botão de cabecear', how: 'Aperte quando a bola chegar perto da testa.', stages: [{ do: 'gol', n: 1, via: 'testada' }], me: 740, ball: [850, 150], time: 60, pace: [6, 18] },
+  { id: 'h2', series: 'Testadas', name: 'No terceiro andar', say: 'Marque cabeceando no ar', how: 'Pule primeiro. Cabeceie lá em cima.', stages: [{ do: 'gol', n: 1, via: 'ar' }], me: 640, ball: [780, 90], time: 60, pace: [8, 20] },
+  { id: 'h3', series: 'Testadas', name: 'Voo rasante', say: 'Marque de peixinho', how: 'Corra para a bola baixa e aperte cabecear.', stages: [{ do: 'gol', n: 1, via: 'peixinho' }], me: 520, ball: [800, 330], time: 60, pace: [8, 22] },
+  { id: 'h4', series: 'Testadas', name: 'Para o chão', say: 'Marque cabeceando a bola para o chão', how: 'Pule e cabeceie na descida: a bola vai para baixo.', stages: [{ do: 'gol', n: 1, via: 'chao' }], me: 680, ball: [800, 60], time: 75, pace: [10, 26] },
+  { id: 'h5', series: 'Testadas', name: 'Cruzamento', say: 'Faça 3 gols de cabeça em cruzamentos', how: 'A bola vem de trás. Chegue antes dela.', stages: [{ do: 'gol', n: 3, via: 'testada' }], me: 760, ball: [420, 420], toss: [7.4, -8.6], time: 60, pace: [16, 32] },
 ];
 export const skillOf = (id: string) => SKILLS.find(s => s.id === id)!;

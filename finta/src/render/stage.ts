@@ -118,6 +118,9 @@ export class Stage {
     for (const e of list) {
       const x = wx(e.x), y = wy(e.y), s = e.side;
       if (e.type === 'hit' && s) { const a = this.cast[s], god = a.look.hat === DEUS.hat; if (god) this.god[s].strike(a.instep.x, a.instep.y); this.dust.puff(a.instep.x, Math.max(0, a.instep.y - .1), god ? 3 : 4, .9); this.shake = Math.max(this.shake, e.force > 1.05 ? .55 : .22); }
+      if (e.type === 'testada') { const hard = e.what?.startsWith('peixinho'); this.dust.puff(x, y, hard ? 5 : 3, 1.1); this.shake = Math.max(this.shake, hard ? .7 : .35); this.squash = 1; }
+      if (e.type === 'slide' && s) { const f = m[s].facing; for (let i = 0; i < 4; i++) this.dust.puff(x + f * i * .16, y, 2, .9, f); this.shake = Math.max(this.shake, .3); }
+      if (e.type === 'bonk') { this.shake = Math.max(this.shake, .2); if (e.x < 110 || e.x > WIDTH - 110) this.arena.goals[e.x < WIDTH / 2 ? 'player' : 'bot'].hit(y, 1.6 + e.force * 2); }
       if (e.type === 'jump' || e.type === 'hop') this.dust.puff(x, y, 5, 1.1);
       if (e.type === 'land') this.dust.puff(x, y, 6, 1 + e.force * .5);
       if (e.type === 'bounce') this.squash = Math.max(this.squash, Math.min(1, e.force)); if (e.type === 'skid') this.dust.puff(x, y, 2, .8, s ? -m[s].facing : 0); if (e.type === 'push') this.dust.puff(x, wy(GROUND), 2, .6);
@@ -146,7 +149,7 @@ export class Stage {
     for (const s of SIDES) {
       const c = m[s], p = before[s], a = this.cast[s], jump = Math.abs(p.x - c.x) > 60 || Math.abs(p.y - c.y) > 60, frozen = m.powers.freeze > 0 && c.impact;
       const frame = frozen ? c.impact!.frame : c.frame > p.frame && c.frame - p.frame < 2 ? lerp(p.frame, c.frame, t) : c.frame;
-      const st: State = { x: jump ? c.x : lerp(p.x, c.x, t), y: jump ? c.y : lerp(p.y, c.y, t), vx: c.vx, vy: c.vy, frame, grounded: c.isGrounded, facing: c.facing, celebrate: c.celebrate, scale: c.scale, width: c.width, height: c.height }, k3 = this.director.facts(m, s); st.ground = k3.ground; st.edge = k3.edge; a.anim.setFirst(this.firstCount && m.rules.count > 100);
+      const st: State = { x: jump ? c.x : lerp(p.x, c.x, t), y: jump ? c.y : lerp(p.y, c.y, t), vx: c.vx, vy: c.vy, frame, grounded: c.isGrounded, facing: c.facing, celebrate: c.celebrate, scale: c.scale, width: c.width, height: c.height, nod: c.nod && !m.powers.freeze ? Math.max(.01, c.nod - 1 + t) : c.nod, nodKind: c.nodKind, tilt: c.tilt, low: c.low, down: c.down }, k3 = this.director.facts(m, s); st.ground = k3.ground; st.edge = k3.edge; a.anim.setFirst(this.firstCount && m.rules.count > 100);
       a.root.visible = s === 'player' || !m.rules.solo; a.update(st, { now, dt, camera: this.lens.position, ball: { x: bx, y: by, vy: b.vy }, counting, still, since, push: k3.push, tired: k3.tired, ended: k3.ended });
       const x = wx(st.x + st.width / 2), y = wy(st.y + st.height), high = st.height / PX;
       if (c.isGrounded && Math.abs(c.vx) > 2.4 && now - this.stepAt[s] > 190) { this.stepAt[s] = now; this.dust.puff(x - c.facing * .16, y, 1, .7, c.facing); }

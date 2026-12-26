@@ -72,6 +72,10 @@ export function studio(ctx: BaseAudioContext, out: AudioNode) {
         // The slap carries the kick on a phone, where the low thump does not exist.
         hit: v => { tone(172, 46, .24, .5 * v); tone(540, 170, .12, .6 * v, { type: 'triangle', attack: .001 }); air(2400, 800, .15, 1.7 * v, { q: .5, attack: .001 }); },
         header: v => { tone(330, 236, .15, .5 * v, { attack: .002 }); tone(742, 560, .09, .3 * v, { type: 'triangle', attack: .001 }); air(900, 600, .05, .3 * v, { q: 1.2 }); },
+        testada: v => { tone(262, 118, .20, .62 * v, { attack: .001 }); tone(820, 430, .10, .42 * v, { type: 'triangle', attack: .001 }); tone(1560, 1180, .04, .14 * v, { attack: .001 }); air(1700, 620, .11, 1.0 * v, { q: .7, attack: .001 }); },
+        nod: () => air(520, 1500, .13, .24, { q: 1.4, attack: .03 }),
+        slide: v => { air(1100, 360, .42, .8 * v, { q: .6, attack: .02 }); tone(96, 52, .18, .30 * v); },
+        bonk: v => { tone(208, 150, .16, .34 * v, { attack: .001 }); tone(523, 498, .34, .12 * v, { attack: .001 }); },
         body: v => { tone(124, 78, .14, .34 * v); air(420, 210, .16, .7 * v, { filter: 'lowpass', attack: .006 }); },
         post: v => { for (const [hz, len, g] of [[466, .95, .2], [1109, .7, .17], [1723, .5, .12], [2611, .32, .09], [3907, .16, .06]]) tone(hz, hz * .998, len, g * v, { attack: .001 }); air(4200, 2600, .02, .3 * v, { q: 1 }); },
         deck: v => { tone(286, 214, .17, .42 * v, { type: 'triangle', attack: .001 }); tone(655, 610, .12, .22 * v); air(900, 500, .04, .2 * v, { q: 1.2 }); },

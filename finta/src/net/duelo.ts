@@ -1,11 +1,11 @@
 // Two machines, one match. Each side plays at once with what it knows, guesses that the other keeps doing the same,
 // and when the real command arrives and is different, goes back to that step and plays it again. No screen and no network here.
-import { HOLD, JUMP, KICK, LEFT, RIGHT, type Event, type Match } from '../sim/match.ts';
+import { HEAD, HOLD, JUMP, KICK, LEFT, RIGHT, type Event, type Match } from '../sim/match.ts';
 import type { Side } from '../sim/field.ts';
 import { mark, pack, photo, restore, unpack } from '../sim/estado.ts';
 
 export const DELAY = 3, MAX = 10; // steps between the key and the pitch, and how far a guess may go
-const KEPT = 48, EVERY = 60, KEYS = LEFT | RIGHT | JUMP | KICK | HOLD;
+const KEPT = 48, EVERY = 60, KEYS = LEFT | RIGHT | JUMP | KICK | HOLD | HEAD;
 // These change the score or the rules: they are told only when nobody can take them back.
 const SURE = new Set(['goal', 'end', 'kickoff', 'power', 'suffer', 'spawn', 'start', 'count']);
 export interface Wire { fast(text: string): void; safe(text: string): void }

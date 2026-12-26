@@ -15,11 +15,11 @@ export class Director {
       if (!s || !c || !a) continue;
       if (e.type === 'swing') a.kickStyle(m.powers.buffs[s] && SHOTS.includes(m.powers.buffs[s]!.type) ? 'chute_poder' : !c.isGrounded ? 'chute_ar' : Math.abs(c.vx) > 3 ? 'chute_corrida' : 'chute');
       if (e.type === 'hit') a.kickStyle(KIND[m.powers.flight?.side === s ? 'power' : e.what ?? ''] ?? (!c.isGrounded ? 'chute_ar' : Math.abs(c.vx) > 3 ? 'chute_corrida' : 'chute'));
-      if (e.type === 'header' && !c.frame) a.cue(c.isGrounded ? 'cabeca_pe' : Math.abs(c.vx) > 3 && (e.x - c.x - c.width / 2) * c.facing > 8 ? 'peixinho' : 'cabeca_ar');
-      if (e.type === 'body' && e.force > .5 && !c.frame) a.cue((s === 'player' ? c.x + c.width / 2 < GOAL + 90 : c.x + c.width / 2 > W - GOAL - 90) ? 'defesa' : 'bloqueio');
+      if (e.type === 'header' && !c.frame && !c.nod) a.cue(c.isGrounded ? 'cabeca_pe' : 'cabeca_ar'); if (e.type === 'bonk') a.cue('sofrer');
+      if (e.type === 'body' && e.force > .5 && !c.frame && !c.nod) a.cue((s === 'player' ? c.x + c.width / 2 < GOAL + 90 : c.x + c.width / 2 > W - GOAL - 90) ? 'defesa' : 'bloqueio');
       if (e.type === 'power') { a.cue(SHOTS.includes(e.what ?? '') ? 'pegar' : 'ativar'); }
       if (e.type === 'suffer') a.cue('sofrer'); if (e.type === 'slip') a.cue('escorregao');
-      if (e.type === 'hit' && m.powers.flight?.side === s) { const o = m[other(s)]; if (Math.abs(o.x - c.x) < 260) cast[other(s)].cue('sofrer'); }
+      if ((e.type === 'hit' || e.type === 'testada') && m.powers.flight?.side === s) { const o = m[other(s)]; if (Math.abs(o.x - c.x) < 260) cast[other(s)].cue('sofrer'); }
     }
     for (const s of SIDES) {
       const c = m[s]; if (c.isKicking && !c.hit && c.frame === 9) cast[s].kickStyle('chute_vazio');
