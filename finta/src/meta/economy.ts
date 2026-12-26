@@ -27,7 +27,9 @@ export function choices(d: Save = store.data): Item[] {
 export function take(it: Item) { const d = store.data; if (!picksLeft(d) || !choices(d).includes(it)) return false; d.picks++; d.owned.push(it.cat + ':' + it.n); store.write(); return true; }
 // Chapters open one after another. A save from the published game starts where it was.
 export const chapterOpen = (c: number, d: Save = store.data): boolean => c <= 1 || !!d.stars[bossOf(c - 1).id] || RIVALS.some(r => r.chapter >= c && d.stars[r.id]);
-export const rivalOpen = (id: string, d: Save = store.data): boolean => { const r = RIVALS.find(x => x.id === id); return id === 'luanova' ? starsOf(d) >= 72 : id === 'sombra' ? !!d.stars.eclipse : !!r && chapterOpen(r.chapter, d) && (!r.boss || !!d.stars[id] || r.chapter < 8 && chapterOpen(r.chapter + 1, d) || RIVALS.filter(x => x.chapter === r.chapter && !x.boss).every(x => d.stars[x.id])); };
+// The best division reached so far: 4 is where everyone starts, 1 is the highest.
+export const leagueBest = (d: Save = store.data): number => Number((d.league as { best?: number } | null)?.best ?? 4);
+export const rivalOpen = (id: string, d: Save = store.data): boolean => { const r = RIVALS.find(x => x.id === id); return id === 'luanova' ? starsOf(d) >= 72 : id === 'sombra' ? !!d.stars.eclipse : id === 'abissal' ? leagueBest(d) <= 2 : !!r && chapterOpen(r.chapter, d) && (!r.boss || !!d.stars[id] || r.chapter < 8 && chapterOpen(r.chapter + 1, d) || RIVALS.filter(x => x.chapter === r.chapter && !x.boss).every(x => d.stars[x.id])); };
 export const bits = (n: number) => (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
 export const starsOf = (d: Save = store.data) => RIVALS.reduce((n, r) => n + bits(d.stars[r.id] ?? 0), 0);
 export const GRADE = (g: number) => GRADES[g];

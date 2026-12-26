@@ -12,6 +12,7 @@ import { levelOf, need, store } from './save.ts';
 import { COINS, CONTRACT, TOP, chapterOpen, picksLeft, prizeOf, rivalOpen, starsOf, xpOf } from './economy.ts';
 import { chapterStars, key, way } from './closet.ts';
 import * as cup from './cup.ts';
+import * as liga from './liga.ts';
 import { close, record, type Closed } from './feats.ts';
 
 export { MULT } from './economy.ts';
@@ -27,6 +28,7 @@ export function settle(s: Setup, m: Match, note: Diary): Report {
   note.mode = s.mode; note.arena = s.arena; note.rival = s.rival; note.level = s.level;
   let bonus = 0, coins = COINS[result], stars = 0, story = 0, champion = false; const won: cup.Objective[] = [], got: string[] = [], prizes: string[] = [];
   if (s.mode === 'cup' && d.cup) { won.push(...cup.settle(d.cup, goals, m.score.bot)); bonus += won.reduce((n, o) => n + o.xp, 0); if (cup.over(d.cup) && cup.place(d.cup) === 1) { d.titles[d.cup.level]++; coins += 100; champion = true; if (!d.cup.games.some(g => g[0] < g[1])) store.bump('copaInvicta'); if (d.cup.week) { if (d.count.copaSemanaN !== d.cup.week) { d.count.copaSemanaN = d.cup.week; store.bump('copaSemana'); } else coins -= 100; } } d.count.copaGols = Math.max(d.count.copaGols ?? 0, d.cup.games.reduce((n, g) => n + g[0], 0)); }
+  if (s.mode === 'league' && d.league) coins += liga.settle(d.league as liga.LeagueState, goals, m.score.bot);
   if (result === 'win') {
     d.streak++; d.wins++; if (s.level === 'pro' && s.rival === 'eclipse') d.proWins++;
     if (r && !s.plain && (s.mode === 'career' || s.mode === 'cup')) {

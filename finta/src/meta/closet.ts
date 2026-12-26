@@ -5,7 +5,7 @@ import type { Look } from '../data/kit.ts';
 import { RIVALS } from '../data/rivals.ts';
 import { levelOf, store } from './save.ts';
 
-import { bits, chapterOpen } from './economy.ts';
+import { bits, chapterOpen, leagueBest } from './economy.ts';
 export const chapterStars = (c: number) => { const list = RIVALS.filter(r => r.chapter === c); return { have: list.reduce((n, r) => n + bits(store.data.stars[r.id] ?? 0), 0), all: list.length * 3 }; };
 export const key = (it: { cat: string; n: number }) => it.cat + ':' + it.n;
 export const titles = () => Object.values(store.data.titles).reduce((a, b) => a + b, 0);
@@ -24,12 +24,13 @@ export function way(it: Item): Way {
   if (kind === 'conq') { const n = share(36); return of(feats.have(), n, T('Complete {n} conquistas', { n })); }
   if (kind === 'album') { const n = share(album.all); return of(album.have(), n, T(n === 1 ? 'Junte 1 figurinha' : 'Junte {n} figurinhas', { n })); }
   if (kind === 'copa') return of(titles(), at, at === 1 ? T('Vença uma copa') : T('Vença {n} copas', { n: at }));
+  if (kind === 'liga') { const n = share(4), l = store.data.league as { best?: number; titles?: number } | null; return of(4 - (l?.best ?? 4) + (l?.titles ? 1 : 0), n, T(['', 'Suba para a terceira divisão da Liga', 'Suba para a segunda divisão da Liga', 'Suba para a primeira divisão da Liga', 'Vença a primeira divisão da Liga'][n])); }
   if (kind === 'deus') return { open: d.proWins > 0, text: T('Vença ECLIPSE no Profissional') };
   if (kind === 'lua') return { open: !!d.stars.luanova, text: T('Vença LUA NOVA') };
   const f = FEATS[key(it)]; return { open: false, text: f ? T('Conquista {n}: {g}', { n: T(f.name), g: T(f.goal) }) : T('Conquista especial'), ...(f && f.need > 1 ? { have: f.have(), need: f.need } : {}) };
 }
 // Places open with the chapters; the three of the published game never close. Two are prizes: the parade for the full album, the crown for DEUS.
-export const placeOpen = (a: { id: string; chapter: number; prize?: string }) => !a.prize ? ['luzes', 'porto', 'costa'].includes(a.id) || chapterOpen(a.chapter) : (a.prize === 'deus' ? store.data.proWins > 0 : album.have() >= album.all);
+export const placeOpen = (a: { id: string; chapter: number; prize?: string }) => !a.prize ? ['luzes', 'porto', 'costa'].includes(a.id) || chapterOpen(a.chapter) : (a.prize === 'deus' ? store.data.proWins > 0 : a.prize === 'liga' ? leagueBest() <= 3 : album.have() >= album.all);
 export const owns = (cat: string, n: number) => { const it = itemOf(cat, n); return !it || way(it).open; };
 export function buy(it: Item) { const w = way(it), d = store.data; if (w.open || w.price === undefined || d.coins < w.price) return false; d.coins -= w.price; d.owned.push(key(it)); store.write(); return true; }
 export const openCount = () => ALL_ITEMS.filter(i => way(i).open).length;

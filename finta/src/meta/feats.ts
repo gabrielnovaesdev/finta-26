@@ -17,10 +17,10 @@ export function value(f: Feat, d: Save = store.data, note?: Diary): number { con
 export const isDone = (f: Feat) => !!store.data.feats[f.id];
 // While the match runs: what has just been reached, each told once.
 export function peek(note: Diary, told: Set<string>): Feat[] { const out: Feat[] = []; for (const f of LIST) if (f.now && !isDone(f) && !told.has(f.id) && value(f, store.data, note) >= f.need) { told.add(f.id); out.push(f); } return out; }
-export function record(note: Diary, s: Pick<Setup, 'mode' | 'arena' | 'rival'>) {
+export function record(note: Diary, s: Pick<Setup, 'mode' | 'arena' | 'rival' | 'place'>) {
   const c = store.data.count, put = (k: string, n: number) => { c[k] = n; }; for (const f of LIST) if (f.now && !TOTAL[f.id]) { const add = f.now(note), old = c['c:' + f.id] ?? 0, v = f.best ? Math.max(old, add) : old + add; if (v) put('c:' + f.id, v); }
   for (const p of note.powers) store.bump('usou:' + p); for (const g of note.mine) { if (g.power) store.bump('golcom:' + g.power); store.bump('gol:' + (g.how || 'corpo')); }
-  store.bump('goals', note.mine.length); store.bump('conceded', note.score[1]); store.bump('powers', note.powers.length); store.bump('defesas', note.saves); store.bump('cabeceios', note.headers); store.bump('traves', note.posts); store.bump('segundos', Math.round(note.steps / 60)); if (note.result === 'win') store.bump('arena:' + s.arena); mode(s.mode);
+  store.bump('goals', note.mine.length); store.bump('conceded', note.score[1]); store.bump('powers', note.powers.length); store.bump('defesas', note.saves); store.bump('cabeceios', note.headers); store.bump('traves', note.posts); store.bump('segundos', Math.round(note.steps / 60)); if (note.result === 'win' && !s.place) store.bump('arena:' + s.arena); mode(s.mode);
   const safe = note.result !== 'loss' && note.score[1] <= 1; put('cofre', safe ? (c.cofre ?? 0) + 1 : 0); put('cofreMax', Math.max(c.cofreMax ?? 0, c.cofre));
   if (s.rival) { const k = 'contra:' + s.rival; store.bump(k); if (note.result === 'win') store.bump(k + ':v'); }
 }

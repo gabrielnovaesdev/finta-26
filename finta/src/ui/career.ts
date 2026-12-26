@@ -13,6 +13,7 @@ import { GOALS, offers } from '../data/goals.ts';
 import { STORIES } from '../data/historias.ts';
 import { ALL_ITEMS, GEMS, GRADES, SETS, itemOf, swatch, type Item } from '../data/wardrobe.ts';
 import { POWERS } from '../data/powers.ts';
+import { leagueScreen } from './liga.ts';
 import { CHAPTERS, SECRETS, bossOf, inChapter, numOf, rivalOf } from '../data/rivals.ts';
 import { ARENAS, arenaOf } from '../data/arenas.ts';
 import { LEVEL_IDS, type LevelId } from '../data/levels.ts';
@@ -76,7 +77,7 @@ export const trailScreen = (app: App) => (): View => {
 // End of a match: result first, then what it gave, then the three nearest goals.
 export const resultScreen = (app: App, s: Setup, r: Report) => (): View => {
   const g = app.game!, m = g.m, P = m.powers.stats, note = g.note, rival = s.rival ? rivalOf(s.rival) : null, menu = () => app.go(app.hub);
-  const on = () => { const go = r.story ? () => app.go(story(app, r.story, () => flow())) : () => flow(), flow = () => r.picks && Math.floor(r.to.level / 5) > Math.floor(r.from.level / 5) ? app.go(pickScreen(app, end)) : end(); go(); }, end = () => s.mode === 'cup' ? app.go(app.cupScreen) : r.next ? app.go(careerScreen(app)) : menu(); if (r.next) chosen = { chapter: rivalOf(r.next).chapter, id: r.next };
+  const on = () => { const go = r.story ? () => app.go(story(app, r.story, () => flow())) : () => flow(), flow = () => r.picks && Math.floor(r.to.level / 5) > Math.floor(r.from.level / 5) ? app.go(pickScreen(app, end)) : end(); go(); }, end = () => s.mode === 'league' ? app.go(leagueScreen(app)) : s.mode === 'cup' ? app.go(app.cupScreen) : r.next ? app.go(careerScreen(app)) : menu(); if (r.next) chosen = { chapter: rivalOf(r.next).chapter, id: r.next };
   const more = r.story || r.picks && Math.floor(r.to.level / 5) > Math.floor(r.from.level / 5);
   return {
     back: menu, shot: { cx: 0, cy: .72, height: 2.2, shift: .22, acts: [{ side: 'player', look: s.me.look, x: -.05, act: r.result === 'win' ? 'vitoria' : r.result === 'loss' ? 'derrota' : 'parado' }] },
@@ -89,7 +90,7 @@ export const resultScreen = (app: App, s: Setup, r: Report) => (): View => {
       r.pieces.length ? h('div.prateleira.novas', null, r.pieces.slice(0, 4).map(chip), r.pieces.length > 4 ? h('small.soft', null, T('e mais {n} no vestiário', { n: r.pieces.length - 4 })) : null) : null, app.extraResult(r),
       h('div.metas', null, r.near.map(n => h('div.meta', null, h('b', null, n.name), h('span', null, n.text), bar(n.have, n.need)))),
       r.result !== 'win' && rival && rival.id !== 'sombra' ? h('p', null, h('b', null, rival.tip)) : null,
-      h('div.fileira', null, !store.data.made ? h('button.principal', { on: () => app.go(createScreen(app)) }, 'Criar meu craque') : more ? h('button.principal', { on }, 'Continuar') : s.mode === 'cup' ? h('button.principal', { on: () => app.go(app.cupScreen) }, 'Ver tabela') : r.next ? h('button.principal', { on: () => app.go(careerScreen(app)) }, T('Próximo: {n}', { n: rivalOf(r.next).name })) : h('button.principal', { on: () => app.again() }, r.result === 'win' ? 'Jogar de novo' : 'Revanche'), app.clipButton(g), h('button.botao', { on: menu }, 'Menu')))),
+      h('div.fileira', null, !store.data.made ? h('button.principal', { on: () => app.go(createScreen(app)) }, 'Criar meu craque') : more ? h('button.principal', { on }, 'Continuar') : s.mode === 'cup' || s.mode === 'league' ? h('button.principal', { on: end }, 'Ver tabela') : r.next ? h('button.principal', { on: () => app.go(careerScreen(app)) }, T('Próximo: {n}', { n: rivalOf(r.next).name })) : h('button.principal', { on: () => app.again() }, r.result === 'win' ? 'Jogar de novo' : 'Revanche'), app.clipButton(g), h('button.botao', { on: menu }, 'Menu')))),
   };
 };
 void ALL_ITEMS; void key; void titles;

@@ -16,5 +16,6 @@ export const ARENAS: ArenaInfo[] = [
   { id: 'templo', name: 'Templo do Eclipse', chapter: 8, rule: 'Pulsos curtos de gravidade lunar, com aviso', own: { wave: { kind: 'lua', first: 540, every: 840, warn: 120, last: 210, power: .45 } } },
   { id: 'avenida', name: 'Avenida do Carnaval', chapter: 0, rule: '', own: {}, prize: 'album' },
   { id: 'coroa', name: 'Coroa Solar', chapter: 0, rule: '', own: {}, prize: 'deus' },
+  { id: 'abissal', name: 'Aquário Real', chapter: 0, rule: 'Debaixo d’água a bola sobe fácil e volta devagar', own: { gravity: .8 }, prize: 'liga' },
 ];
 export const arenaOf = (id: string) => ARENAS.find(a => a.id === id) ?? ARENAS[1];

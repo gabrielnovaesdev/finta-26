@@ -23,7 +23,7 @@ import { close, mode as played } from '../meta/feats.ts';
 import { Film, canFilm, save } from '../render/clipe.ts';
 import { STICKERS } from '../data/figurinhas.ts';
 import { modOf } from '../data/variacoes.ts';
-import { ARENAS, arenaOf } from '../data/arenas.ts';
+import { arenaOf } from '../data/arenas.ts';
 import { LEVEL_IDS, LEVEL_NAMES, type LevelId } from '../data/levels.ts';
 import { DEUS, palette, type Look } from '../data/kit.ts';
 import { input, keyName } from '../input/input.ts';
@@ -31,7 +31,8 @@ import { sound } from '../audio/sound.ts';
 import { narrator } from '../audio/voz.ts';
 import type { Quality, Shot, Stage } from '../render/stage.ts';
 import { closetScreen } from './closet.ts';
-import { openCount, placeOpen, titles } from '../meta/closet.ts';
+import { openCount, titles } from '../meta/closet.ts';
+import { placed, places } from '../meta/lugar.ts';
 import { ALL_ITEMS } from '../data/wardrobe.ts';
 
 const root = document.getElementById('ui')!;
@@ -92,14 +93,17 @@ export class App {
   playNext = () => { const d0 = store.data, n = this.next(), go = () => this.play(this.setup(n.mode, n.rival, n.level, n.mode === 'cup' && d0.cup?.mod ? { mods: [d0.cup.mod] } : {})); if (n.mode === 'career' && !store.data.seen.includes('hist0') && firstWins() < 3) this.go(story(this, 0, go)); else go(); };
   train = () => this.play(this.setup('training', 'farol', 'normal', { rival: null, arena: 'luzes' }));
 
+  online = async (code = '') => (await import('./online.ts')).openOnline(this, code);
   lab = async () => (await import('./lab.ts')).openLab(this);
 
   // ---- Pause
   pause() {
     if (!this.game || this.game.paused) return; this.game.pause(true); sound.play('tap');
-    const g = this.game, box = h('div.janela', { role: 'dialog', 'aria-modal': 'true', label: 'Jogo pausado' }, h('section', null, h('h2', null, 'Pausa'), g.setup.mode === 'training' ? null : h('p.soft', null, T('Quem fizer {n} gols vence na hora. No fim do tempo, vence quem estiver na frente.', { n: g.setup.goals })), g.setup.contract ? h('p.teal', null, T('Contrato: {n}', { n: T(GOALS[g.setup.contract].text) })) : null, g.setup.mode === 'career' && g.setup.rival ? h('p.teal', null, T('Desafio de {n}: {g}', { n: rivalOf(g.setup.rival).name, g: T(GOALS[rivalOf(g.setup.rival).goal].text) })) : null, this.soundPanel(), h('div.fileira', null, h('button.principal', { on: () => this.resume() }, 'Continuar'), h('button.botao', { on: () => this.play({ ...g.setup, seed: g.setup.seed + 1 }) }, 'Recomeçar'), h('button.botao', { on: () => this.go(this.hub) }, 'Sair'))));
+    const g = this.game, box = h('div.janela', { role: 'dialog', 'aria-modal': 'true', label: 'Jogo pausado' }, h('section', null, h('h2', null, g.duel ? 'A partida continua' : 'Pausa'), g.setup.mode === 'training' ? null : h('p.soft', null, T('Quem fizer {n} gols vence na hora. No fim do tempo, vence quem estiver na frente.', { n: g.setup.goals })), g.setup.contract ? h('p.teal', null, T('Contrato: {n}', { n: T(GOALS[g.setup.contract].text) })) : null, g.setup.mode === 'career' && g.setup.rival ? h('p.teal', null, T('Desafio de {n}: {g}', { n: rivalOf(g.setup.rival).name, g: T(GOALS[rivalOf(g.setup.rival).goal].text) })) : null, this.soundPanel(), h('div.fileira', null, h('button.principal', { on: () => this.resume() }, 'Continuar'), g.duel ? null : h('button.botao', { on: () => this.play({ ...g.setup, seed: g.setup.seed + 1 }) }, 'Recomeçar'), h('button.botao', { on: () => this.quit() }, 'Sair'))));
     this.layer = box; this.back = () => this.resume(); root.append(box); box.querySelector<HTMLElement>('.principal')!.focus();
   }
+  // Leaving an online match tells the other person.
+  onQuit: (() => void) | null = null; private quit() { const run = this.game?.duel ? this.onQuit : null; if (run) run(); else this.go(this.hub); }
   resume() { this.layer?.remove(); this.layer = null; this.back = null; this.game?.pause(false); (document.activeElement as HTMLElement)?.blur(); }
 
   // ---- Screens
@@ -125,7 +129,7 @@ export class App {
   free: Screen = () => {
     const pick = { rival: rivalOpen('farol') ? 'farol' : 'pipoca', arena: 'luzes', level: store.data.settings.level, time: 60, goals: 5, plain: '' }, all = pool(store.data), off = new Set<string>(), mods = new Set<string>(), host = h('div.pilha');
     const row = (label: string, list: [string, string][], key: 'rival' | 'arena' | 'time' | 'goals' | 'plain') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(String(pick[key]) === v), on: () => { (pick as any)[key] = key === 'time' || key === 'goals' ? Number(v) : v; draw(); } }, t))));
-    const draw = () => { this.stage.place(arenaOf(pick.arena)); clear(host, row('Rival', [...RIVALS.filter(r => rivalOpen(r.id) || r.id === 'eclipse'), ...['luanova', 'sombra'].filter(id => rivalOpen(id)).map(rivalOf)].map(r => [r.id, r.name]), 'rival'), row('Arena', ARENAS.filter(a => placeOpen(a)).map(a => [a.id, a.name]), 'arena'), arenaOf(pick.arena).rule ? row('Regra da arena', [['', arenaOf(pick.arena).rule], ['1', 'Sem regra']], 'plain') : null, h('b', null, 'Nível'), this.levels(pick.level, l => { pick.level = l; draw(); }), row('Tempo', [['60', '1 min'], ['90', '1 min 30'], ['180', '3 min']], 'time'), row('Gols para vencer', [['3', '3'], ['5', '5'], ['99', 'Só o tempo']], 'goals'), modRow(mods, () => draw()), store.data.settings.classic || mods.has('classico') ? null : h('div.pilha', null, h('b', null, T('Poderes no sorteio: {a} de {b}', { a: all.length - off.size, b: all.length })), h('div.fileira.poderes', null, all.map(p => h('button.botao', { 'aria-pressed': String(!off.has(p)), title: T(POWERS[p].hint), on: () => { if (off.has(p)) off.delete(p); else off.add(p); draw(); } }, icon(POWERS[p].icon, 22), POWERS[p].name)))), h('div.acoes', null, h('button.principal', { on: () => this.play(this.setup('free', pick.rival, pick.level, { arena: pick.arena, time: pick.time, goals: pick.goals, plain: !!pick.plain, mods: [...mods], ...(store.data.settings.classic ? {} : { deck: all.filter(p => !off.has(p)) }) })) }, 'Jogar'))); this.shot = shot(); };
+    const draw = () => { const at = placed(pick.arena); this.stage.place(arenaOf(at.arena)); clear(host, row('Rival', [...RIVALS.filter(r => rivalOpen(r.id) || r.id === 'eclipse'), ...['luanova', 'sombra', 'abissal'].filter(id => rivalOpen(id)).map(rivalOf)].map(r => [r.id, r.name]), 'rival'), row('Arena', places(), 'arena'), !at.place && arenaOf(pick.arena).rule ? row('Regra da arena', [['', arenaOf(pick.arena).rule], ['1', 'Sem regra']], 'plain') : null, h('b', null, 'Nível'), this.levels(pick.level, l => { pick.level = l; draw(); }), row('Tempo', [['60', '1 min'], ['90', '1 min 30'], ['180', '3 min']], 'time'), row('Gols para vencer', [['3', '3'], ['5', '5'], ['99', 'Só o tempo']], 'goals'), modRow(mods, () => draw()), store.data.settings.classic || mods.has('classico') ? null : h('div.pilha', null, h('b', null, T('Poderes no sorteio: {a} de {b}', { a: all.length - off.size, b: all.length })), h('div.fileira.poderes', null, all.map(p => h('button.botao', { 'aria-pressed': String(!off.has(p)), title: T(POWERS[p].hint), on: () => { if (off.has(p)) off.delete(p); else off.add(p); draw(); } }, icon(POWERS[p].icon, 22), POWERS[p].name)))), h('div.acoes', null, h('button.principal', { on: () => this.play(this.setup('free', pick.rival, pick.level, { ...placed(pick.arena), time: pick.time, goals: pick.goals, plain: !!pick.plain, mods: [...mods], ...(store.data.settings.classic ? {} : { deck: all.filter(p => !off.has(p)) }) })) }, 'Jogar'))); this.shot = shot(); };
     const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(pick.rival, store.data.look), x: .01, yaw: 0 }] }); draw(); return this.sheet('Partida livre', [host], { shot: shot(), back: () => this.go(modesScreen(this)) });
   };
   cupScreen: Screen = () => {

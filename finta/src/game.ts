@@ -15,12 +15,13 @@ import { SkillRun } from './meta/skills.ts';
 import { First } from './meta/primeira.ts';
 import { skillOf } from './data/desafios.ts';
 import { peek } from './meta/feats.ts';
+import type { Duel } from './net/duelo.ts';
 
 export class Game {
   m: Match; tape: Recorder; before!: Snap; paused = false; over = false; training: Training | null = null; skill: SkillRun | null = null; first: First | null = null; onFeat: (name: string) => void = () => {}; goalCut: Frame[] = []; private told = new Set<string>();
   slow = 1; private last = 0; private left = 0; private resume = 0; private endAt = 0;
   onEvent: (e: Event) => void = () => {}; onEnd: () => void = () => {}; onStep: () => void = () => {};
-  onReplay: (on: boolean) => void = () => {}; private reel = new Reel(); replay: { list: Frame[]; at: number; t: number } | null = null; live = false; // live: someone waits on the other side of the net
+  onReplay: (on: boolean) => void = () => {}; private reel = new Reel(); replay: { list: Frame[]; at: number; t: number } | null = null; duel: Duel | null = null; // duel: someone waits on the other side of the net
   readonly setup: Setup; readonly note = new Diary(); private stage: Stage;
   constructor(setup: Setup, stage: Stage) {
     this.setup = setup; this.stage = stage; if (!['versus', 'online', 'lab'].includes(setup.mode)) this.slow = store.data.settings.speed || 1; this.m = build(setup); this.tape = new Recorder(setup);
@@ -30,14 +31,14 @@ export class Game {
     stage.reset(); stage.dress('player', setup.me.look); stage.dress('bot', setup.foe.look); this.snap(); input.clear(); input.playing = true; input.versus = setup.mode === 'versus';
   }
   private snap(m = this.m) { const { player: p, bot: b, ball: o } = m; this.before = { player: { x: p.x, y: p.y, frame: p.frame }, bot: { x: b.x, y: b.y, frame: b.frame }, ball: { x: o.x, y: o.y } }; }
-  pause(on: boolean, now = performance.now()) { if (this.over || this.paused === on) return; this.paused = on; input.clear(); input.playing = !on; if (!on) this.resume = this.m.phase === 'play' ? now + 700 : 0; }
+  pause(on: boolean, now = performance.now()) { if (this.over || this.paused === on) return; this.paused = on; input.clear(); input.playing = !on; if (!on) this.resume = this.m.phase === 'play' && !this.duel ? now + 700 : 0; }
   get resuming() { return this.resume > 0; }
   // Runs the physics that this frame owes and draws between the last two steps.
   frame(now: number) {
     const dt = this.last ? Math.min(100, now - this.last) : 0; this.last = now;
     if (this.resume && now >= this.resume) this.resume = 0;
     if (this.replay) { if (!this.paused) this.rewind(dt); if (this.replay) return this.draw(now); }
-    if (!this.paused && !this.resume && !this.over) {
+    if ((!this.paused || this.duel) && !this.resume && !this.over) {
       this.left += dt * this.slow;
       while (this.left >= STEP_MS - 1e-6 && !this.over && !this.replay) { this.left -= STEP_MS; this.step(); }
       const b = this.m.ball, near = Math.abs(b.x - 560) / 490; sound.excite(this.m.live ? Math.min(1, .2 + .55 * near ** 3 + .35 * near * Math.max(0, b.vx * Math.sign(b.x - 560)) / 14) : this.over ? .1 : .3); this.listen();
@@ -46,14 +47,19 @@ export class Game {
     this.draw(now);
   }
   // The band follows the match: pressure near a goal lasts a little, the last ten seconds stay.
-  private hot = 0; private listen() { const m = this.m, solo = m.rules.solo || this.setup.mode === 'lab', end = !solo && m.live && m.timer <= 10; if (m.live && Math.abs(m.ball.x - 560) > 330) this.hot = m.now + 150; sound.feel({ level: solo ? 1 : end ? 3 : m.now < this.hot || m.phase === 'goal' ? 2 : 1, ahead: solo ? 1 : Math.sign(m.score.player - m.score.bot) }); }
+  private hot = 0; private listen() { const m = this.m, solo = m.rules.solo || this.setup.mode === 'lab', end = !solo && m.live && m.timer <= 10; if (m.live && Math.abs(m.ball.x - 560) > 330) this.hot = m.now + 150; sound.feel({ level: solo ? 1 : end ? 3 : m.now < this.hot || m.phase === 'goal' ? 2 : 1, ahead: solo ? 1 : Math.sign(m.score.player - m.score.bot) * (this.duel?.me === 'bot' ? -1 : 1) }); }
   private narrate(list: Event[]) { const s = this.setup; if (['training', 'lab', 'skill'].includes(s.mode)) return; const n = this.note.saves; for (const e of list) { narrator.hear(e, this.m, s.me.name, s.foe.name, e.type === 'goal' && e.side === 'player' && !!this.note.goals[this.note.goals.length - 1]?.lob); } if (this.m.live && this.m.timer === 10 && this.m.clock % 60 === 0) narrator.tell('dez', s.me.name, s.foe.name); if (n > this.kept) { this.kept = n; narrator.tell('defesa', s.me.name, s.foe.name); } } private kept = 0;
   step() {
-    this.snap(); const a = input.take(0), b = this.setup.mode === 'versus' ? input.take(1) : 0; this.tape.add(a, b);
-    const list = this.m.step({ player: a, bot: b }); if (list.length) { this.stage.hear(list, this.m); for (const e of list) { sound.hear(e); this.feel(e); this.onEvent(e); } }
+    this.snap(); if (this.duel) { const l = this.duel.step(this.paused ? 0 : input.take(0)); if (l) this.tell(l, this.duel.done && !this.over); return; }
+    const a = input.take(0), b = this.setup.mode === 'versus' ? input.take(1) : 0; this.tape.add(a, b);
+    const list = this.m.step({ player: a, bot: b }); this.tell(list, this.m.phase === 'over' && !this.over);
+  }
+  // What one step produced goes to the screen, the sound, the diary and the replay.
+  private tell(list: Event[], over: boolean) {
+    if (list.length) { this.stage.hear(list, this.m); for (const e of list) { sound.hear(e); this.feel(e); this.onEvent(e); } }
     this.note.see(this.m, list); this.narrate(list); this.reel.add(this.m, list); if (list.some(e => e.type === 'kickoff' || e.type === 'end') && this.note.goals[this.note.goals.length - 1]?.mine) { const c = this.reel.cut(108, 62); if (c.length) this.goalCut = c; }
-    if (!['skill', 'training', 'lab', 'versus', 'online'].includes(this.setup.mode) && list.some(e => ['goal', 'power', 'hit', 'header', 'body', 'end'].includes(e.type))) for (const f of peek(this.note, this.told)) this.onFeat(f.name); this.onStep(); const over = this.m.phase === 'over' && !this.over; if (over) { this.over = true; this.endAt = performance.now() + 500; }
-    if (over || list.some(e => e.type === 'kickoff')) { const cut = store.data.settings.replay && !this.live && !this.training && !['lab', 'skill', 'online'].includes(this.setup.mode) ? this.reel.cut() : []; this.reel.clear(); if (cut.length) { this.replay = { list: cut, at: 0, t: 0 }; this.left = 0; this.stage.cut(); input.clear(); this.onReplay(true); } }
+    if (!['skill', 'training', 'lab', 'versus', 'online'].includes(this.setup.mode) && list.some(e => ['goal', 'power', 'hit', 'header', 'body', 'end'].includes(e.type))) for (const f of peek(this.note, this.told)) this.onFeat(f.name); this.onStep(); if (over) { this.over = true; this.endAt = performance.now() + 500; }
+    if (over || list.some(e => e.type === 'kickoff')) { const cut = store.data.settings.replay && !this.duel && !this.training && !['lab', 'skill', 'online'].includes(this.setup.mode) ? this.reel.cut() : []; this.reel.clear(); if (cut.length) { this.replay = { list: cut, at: 0, t: 0 }; this.left = 0; this.stage.cut(); input.clear(); this.onReplay(true); } }
   }
   // Half speed until the ball crosses the line. Any button skips it.
   private rewind(dt: number) {
@@ -64,7 +70,7 @@ export class Game {
   private filming = false; get cutScore(): [number, number] { const s = this.goalCut[this.goalCut.length - 1].m.score; return [s.player, s.bot]; }
   refilm() { this.filming = true; this.onEnd = this.onReplay = () => {}; this.endAt = 0; this.last = 0; this.left = 0; this.stage.dress('player', this.setup.me.look); this.stage.dress('bot', this.setup.foe.look); this.snap(this.goalCut[0].m); this.stage.cut(); this.replay = { list: this.goalCut, at: 0, t: 0 }; }
   stopReplay() { if (!this.replay) return; this.replay = null; this.left = 0; this.snap(); this.stage.cut(); input.clear(); if (this.over) this.endAt = performance.now() + 120; this.onReplay(false); }
-  private feel(e: Event) { if (e.type === 'hit' && e.side === 'player') input.rumble(.3 + e.force * .4, 70); if (e.type === 'goal') input.rumble(.9, 260); if (e.type === 'post') input.rumble(e.force * .6, 90); }
+  private feel(e: Event) { if (e.type === 'hit' && e.side === (this.duel?.me ?? 'player')) input.rumble(.3 + e.force * .4, 70); if (e.type === 'goal') input.rumble(.9, 260); if (e.type === 'post') input.rumble(e.force * .6, 90); }
   draw(now: number) {
     const s = store.data.settings, r = this.replay, m = r ? r.list[r.at].m : this.m, k: Scene3 = { m, replay: !!r, high: s.vision === 'contrast', zoomOn: s.zoom, before: this.before, blend: m.powers.freeze || m.phase === 'count' || this.over && !r ? 1 : Math.min(1, this.left / STEP_MS), names: { player: this.setup.me.name, bot: this.setup.foe.name }, still: s.still, shakeOn: s.shake, mark: this.training?.mark, skill: this.skill };
     this.stage.match(now, k);

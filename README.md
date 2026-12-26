@@ -81,7 +81,7 @@ O botão **Foto** exporta o personagem em PNG de 1024 × 1024. O progresso fica 
 
 ## ◆ A nova versão
 
-A pasta `finta/` guarda o próximo Finta 26, em 3D: 24 rivais, 10 arenas, 20 poderes, 329 peças e carreira completa. O jogo antigo continua em `Finta 26/`.
+A pasta `finta/` guarda o próximo Finta 26, em 3D: 24 rivais, 11 arenas, 20 poderes, 337 peças, carreira, copa, liga e 1 contra 1 pela internet. O jogo antigo continua em `Finta 26/`.
 
 ```bash
 cd finta

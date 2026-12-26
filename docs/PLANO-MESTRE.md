@@ -858,6 +858,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 5. Placar mundial do desafio do dia, que exige servidor e cuidado contra trapaça.
 6. Editor de arena.
 
+**Situação:** feitos na branch `evolucao` os itens 1, 2, 4 e 6. Liga de quatro divisões e dez jogos por temporada; editor de arena com código para mandar a um amigo; Pacote Abissal (arena Aquário Real, rival ABISSAL e coleção de oito peças), que se abre subindo na Liga; e 1 contra 1 pela internet por convite, sem servidor do jogo. **Não feitos:** o item 3 pede ferramentas que não estão neste computador (Rust para o Tauri, Android Studio para o Capacitor); enquanto isso, o jogo já pode ser instalado pelo navegador no computador e no celular. O item 5 pede um servidor e uma conta em um serviço, que é decisão do dono do projeto. **Falta testar com gente:** uma partida online entre duas casas, em redes diferentes.
+
 ---
 
 ## 10. Metas de desempenho e qualidade

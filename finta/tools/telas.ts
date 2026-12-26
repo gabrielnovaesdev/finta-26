@@ -6,8 +6,12 @@ import { careerScreen, storiesScreen, trailScreen } from '../src/ui/career.ts';
 import { albumScreen } from '../src/ui/album.ts';
 import { closetScreen, photoScreen } from '../src/ui/closet.ts';
 import { createScreen, welcome } from '../src/ui/primeira.ts';
+import { leagueScreen } from '../src/ui/liga.ts';
+import { arenasScreen, editScreen } from '../src/ui/editor.ts';
+import { openOnline } from '../src/ui/online.ts';
+import { creditsScreen } from '../src/ui/creditos.ts';
 const F = (window as any).Finta, a = F.app, ui = document.getElementById('ui')!, shown = (sel: string) => [...ui.querySelectorAll<HTMLElement>(sel)].filter(e => e.offsetParent), name = (e: Element) => (e.textContent || e.getAttribute('aria-label') || e.className || e.tagName).slice(0, 22);
-export const screens: Record<string, () => void> = Object.fromEntries(Object.entries({ abertura: welcome(a), criar: createScreen(a), hub: a.hub, carreira: careerScreen(a), historias: storiesScreen(a), trilha: trailScreen(a), copa: a.cupScreen, modos: modesScreen(a), livre: a.free, dois: versusScreen(a), habilidade: skillsScreen(a), treino: a.practice, vestiario: closetScreen(a), foto: photoScreen(a), album: albumScreen(a), ajustes: a.settings }).map(([k, s]) => [k, () => a.go(s)]));
+export const screens: Record<string, () => void> = Object.fromEntries(Object.entries({ abertura: welcome(a), criar: createScreen(a), hub: a.hub, carreira: careerScreen(a), historias: storiesScreen(a), trilha: trailScreen(a), copa: a.cupScreen, modos: modesScreen(a), livre: a.free, dois: versusScreen(a), habilidade: skillsScreen(a), treino: a.practice, vestiario: closetScreen(a), foto: photoScreen(a), album: albumScreen(a), ajustes: a.settings, creditos: creditsScreen(a), liga: leagueScreen(a), arenas: arenasScreen(a), editar: editScreen(a, 0) }).map(([k, s]) => [k, () => a.go(s)])); screens.online = () => openOnline(a); screens.convite = () => openOnline(a, 'F26C0teste');
 export function reach() {
   const out: Record<string, string> = {}; for (const [k, open] of Object.entries(screens)) { open(); const all = shown('button:not(:disabled), input, select, textarea'), start = ui.contains(document.activeElement) ? document.activeElement as HTMLElement : all[0], seen = new Set<Element>([start]), q = [start];
     while (q.length) { const e = q.pop()!; for (const d of ['up', 'down', 'left', 'right'] as const) { if (e.matches('input[type=range]') && (d === 'left' || d === 'right')) continue; e.focus(); moveFocus(ui, d); const n = document.activeElement as HTMLElement; if (!seen.has(n)) { seen.add(n); q.push(n); } } } const lost = all.filter(e => !seen.has(e)); out[k] = all.length + (lost.length ? ' fora do alcance: ' + lost.map(name).join(' | ') : ''); } return out;

@@ -8,7 +8,10 @@ import type { Setup } from '../ai/build.ts';
 import type { Look } from '../data/kit.ts';
 import type { Shot } from '../render/stage.ts';
 import { store } from '../meta/save.ts';
-import { placeOpen } from '../meta/closet.ts';
+import { placed, places } from '../meta/lugar.ts';
+import { league, leagueScreen } from './liga.ts';
+import { arenasScreen } from './editor.ts';
+import * as liga from '../meta/liga.ts';
 import { pool, rivalOpen } from '../meta/economy.ts';
 import { close, mode } from '../meta/feats.ts';
 import { dailyDone, dailyOf, dayOf, settleDaily } from '../meta/daily.ts';
@@ -16,7 +19,7 @@ import { ENERGY, Endure, Streak, TIME } from '../meta/survival.ts';
 import { settle } from '../meta/reward.ts';
 import { SERIES, SKILLS, skillOf } from '../data/desafios.ts';
 import { MODS, clash } from '../data/variacoes.ts';
-import { ARENAS, arenaOf } from '../data/arenas.ts';
+import { arenaOf } from '../data/arenas.ts';
 import { ALL_RIVALS, RIVALS, rivalOf } from '../data/rivals.ts';
 import { LEVEL_NAMES } from '../data/levels.ts';
 import { input, keyName } from '../input/input.ts';
@@ -25,10 +28,10 @@ import { sound } from '../audio/sound.ts';
 export const seedNow = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function modRow(mods: Set<string>, draw: () => void) { return h('div.pilha', null, h('b', null, 'Variações'), h('div.fileira', { role: 'group', label: 'Variações' }, MODS.map(m => h('button.botao', { 'aria-pressed': String(mods.has(m.id)), title: T(m.text), on: () => { if (mods.has(m.id)) mods.delete(m.id); else { for (const x of [...mods]) if (clash(x, m.id)) mods.delete(x); mods.add(m.id); } draw(); } }, m.name))), mods.size ? h('small.soft', null, [...mods].map(id => T(MODS.find(m => m.id === id)!.text)).join(' · ')) : null); }
 export const modesScreen = (app: App) => (): View => {
-  const d = store.data, day = dailyOf(dayOf()), done = dailyDone(), r = rivalOf(day.rival); app.stage.place(arenaOf(day.arena));
+  const d = store.data, lg = league(), day = dailyOf(dayOf()), done = dailyDone(), r = rivalOf(day.rival); app.stage.place(arenaOf(day.arena));
   const card = (name: string, note: string, run: () => void, extra: HTMLElement | null = null) => h('button.opcao', { on: run }, h('strong', null, name), h('small', null, note), extra);
   return app.sheet('Modos', [h('div.pilha', null, h('div.dia' + (done ? '.feito' : ''), null, h('small', null, done ? 'Desafio do dia, cumprido' : 'Desafio do dia, vale 40 fichas'), h('strong', null, day.title), h('p', null, T(day.text, day.fill)), h('div.fileira', null, h('button.principal', { on: () => playDaily(app) }, done ? 'Jogar de novo' : 'Jogar'), h('span.soft', null, T('{n} cumpridos até hoje', { n: d.daily.done })))),
-    h('div.grade', null, card('Partida livre', 'Rival, arena, poderes e variações à sua escolha', () => app.go(app.free)), card('1 contra 1', 'Duas pessoas, no mesmo aparelho', () => app.go(versusScreen(app))), card('Sobrevivência', T('Rivais em sequência, cinco barras de energia. Recorde: {n}', { n: d.count.sobrevive ?? 0 }), () => survive(app)), card('Desafios de habilidade', T('{n} de 30 cumpridos', { n: Object.values(d.skill).filter(n => n > 0).length }), () => app.go(skillsScreen(app)))))], { shot: { cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: app.dressed(day.rival, d.look), x: .01, yaw: 0 }] }, extra: h('span.soft', null, T('Contra {n}', { n: r.name })) });
+    h('div.grade', null, card('Partida livre', 'Rival, arena, poderes e variações à sua escolha', () => app.go(app.free)), card('Liga', lg ? T('{d}, jogo {n} de 10', { d: T(liga.DIVISIONS[lg.div]), n: Math.min(10, lg.games.length + 1) }) : 'Temporadas de dez jogos, com subida e queda', () => app.go(leagueScreen(app))), card('1 contra 1', 'Duas pessoas, no mesmo aparelho', () => app.go(versusScreen(app))), card('Pela internet', 'Convide uma pessoa com um código', () => void app.online()), card('Sobrevivência', T('Rivais em sequência, cinco barras de energia. Recorde: {n}', { n: d.count.sobrevive ?? 0 }), () => survive(app)), card('Desafios de habilidade', T('{n} de 30 cumpridos', { n: Object.values(d.skill).filter(n => n > 0).length }), () => app.go(skillsScreen(app))), card('Minhas arenas', d.arenas.length ? T(d.arenas.length === 1 ? '1 arena criada' : '{n} arenas criadas', { n: d.arenas.length }) : 'Monte um campo e mande para os amigos', () => app.go(arenasScreen(app)))))], { shot: { cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: app.dressed(day.rival, d.look), x: .01, yaw: 0 }] }, extra: h('span.soft', null, T('Contra {n}', { n: r.name })) });
 };
 // ---- The situation of the day
 export function playDaily(app: App) { const x = dailyOf(dayOf()); app.play(app.setup('daily', x.rival, x.level, { arena: x.arena, time: x.time, goals: x.goals, mods: x.mods, start: x.start, day: x.day, seed: x.day * 7919 + 3, classic: false })); }
@@ -36,11 +39,11 @@ export function playDaily(app: App) { const x = dailyOf(dayOf()); app.play(app.s
 let guest: { name: string; look: Look | null; arena: string; time: number; goals: number; mods: Set<string> } = { name: 'VISITA', look: null, arena: 'luzes', time: 90, goals: 5, mods: new Set() };
 export const versusScreen = (app: App) => (): View => {
   const d = store.data, looks: [string, Look][] = [...d.outfits.filter(Boolean).map(o => [o.name, o.look] as [string, Look]), ...ALL_RIVALS.filter(r => r.id !== 'sombra' && rivalOpen(r.id)).map(r => [r.name, r.look] as [string, Look])]; if (!guest.look) guest.look = looks[0]?.[1] ?? rivalOf('farol').look; const host = h('div.pilha');
-  const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.6, shift: -.27, acts: [{ side: 'player', look: d.look, x: -.52 }, { side: 'bot', look: { ...guest.look!, name: guest.name } as Look, x: .56 }] }), row = (label: string, list: [string | number, string][], k: 'arena' | 'time' | 'goals') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(guest[k] === v), on: () => { (guest as any)[k] = v; if (k === 'arena') app.stage.place(arenaOf(guest.arena)); draw(); } }, t))));
+  const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.6, shift: -.27, acts: [{ side: 'player', look: d.look, x: -.52 }, { side: 'bot', look: { ...guest.look!, name: guest.name } as Look, x: .56 }] }), row = (label: string, list: [string | number, string][], k: 'arena' | 'time' | 'goals') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(guest[k] === v), on: () => { (guest as any)[k] = v; if (k === 'arena') app.stage.place(arenaOf(placed(guest.arena).arena)); draw(); } }, t))));
   const draw = () => { clear(host, h('div.duplas', null, h('div', null, h('b', null, d.name), h('span', null, 'A D andam, W pula, Espaço chuta'), h('small.soft', null, 'com dois controles, o primeiro')), h('div', null, h('b', null, guest.name), h('span', null, '← → andam, ↑ pula, Enter chuta'), h('small.soft', null, 'ou um controle'))),
     h('label.linha', null, h('span', null, 'Nome da visita'), h('input', { type: 'text', maxlength: '14', value: guest.name, oninput: (e: Event) => { guest.name = (e.target as HTMLInputElement).value.trim().slice(0, 14).toUpperCase() || 'VISITA'; } }), h('span')), h('b', null, 'Visual da visita'), h('div.fileira', null, looks.map(([n, l]) => h('button.botao', { 'aria-pressed': String(guest.look === l), on: () => { guest.look = l; draw(); app.show(shot()); } }, n))),
-    row('Arena', ARENAS.filter(a => placeOpen(a)).map(a => [a.id, a.name]), 'arena'), row('Tempo', [[60, '1 min'], [90, '1 min 30'], [180, '3 min']], 'time'), row('Gols para vencer', [[3, '3'], [5, '5'], [99, 'Só o tempo']], 'goals'), modRow(guest.mods, draw), h('div.acoes', null, h('button.principal', { on: () => app.play({ ...app.setup('versus', 'farol', 'normal', { rival: null, arena: guest.arena, time: guest.time, goals: guest.goals, mods: [...guest.mods] }), foe: { name: guest.name, look: { ...guest.look!, name: guest.name } as Look } }) }, 'Jogar'))); };
-  app.stage.place(arenaOf(guest.arena)); draw(); return app.sheet('1 contra 1', [host], { shot: shot(), back: () => app.go(modesScreen(app)) });
+    row('Arena', places(), 'arena'), row('Tempo', [[60, '1 min'], [90, '1 min 30'], [180, '3 min']], 'time'), row('Gols para vencer', [[3, '3'], [5, '5'], [99, 'Só o tempo']], 'goals'), modRow(guest.mods, draw), h('div.acoes', null, h('button.principal', { on: () => app.play({ ...app.setup('versus', 'farol', 'normal', { rival: null, ...placed(guest.arena), time: guest.time, goals: guest.goals, mods: [...guest.mods] }), foe: { name: guest.name, look: { ...guest.look!, name: guest.name } as Look } }) }, 'Jogar'))); };
+  app.stage.place(arenaOf(placed(guest.arena).arena)); draw(); return app.sheet('1 contra 1', [host], { shot: shot(), back: () => app.go(modesScreen(app)) });
 };
 function versusEnd(app: App, s: Setup, g: Game) {
   mode('versus'); const c = close(); store.write(); const [a, b] = [g.m.score.player, g.m.score.bot], won = a > b ? s.me : b > a ? s.foe : null, P = g.m.powers.stats; sound.play('win');

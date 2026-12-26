@@ -68,6 +68,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 **Medidas da Etapa 10.** GTX 1650, 1080p, alta, visual mais pesado: 5,1 a 5,4 ms nas dez arenas, 95% até 6,2 (meta 8,3); na baixa, 3 ms. São médias de blocos de 8 quadros; esperando a placa a cada quadro, a mediana sobe para 10 ms. Memória de vídeo: 92 MB (meta 400). Contra o nível normal, em 1.000 partidas cada: fácil 27% de vitórias, normal 52%, difícil 78%, profissional 84%.
 
+**Online por previsão e correção, sem servidor.** Os dois aparelhos jogam a mesma partida. Cada um age na hora, supõe que o outro continua fazendo o mesmo e, quando o comando real chega diferente, volta ao passo do erro e joga de novo. Entre a tecla e o campo há 3 passos (50 ms), o que esconde redes de até uns 40 ms sem correção nenhuma. Gol, poder e fim só são anunciados quando ninguém mais pode desfazê-los. A cada segundo os dois comparam a partida; se diferir, vale a do anfitrião. Testado com rede simulada de 20 a 110 ms, até 15% de perda e mensagens fora de ordem, e com ligação de verdade entre duas páginas no mesmo computador. **Não testado entre duas redes.**
+
+**Convite copiado à mão, sem Trystero.** O plano previa a biblioteca, que usa servidores públicos de terceiros para apresentar os jogadores. Dois códigos trocados em qualquer conversa fazem o mesmo. O único serviço externo é um servidor STUN público da Cloudflare, que diz a cada aparelho qual é o seu endereço na internet; a partida não passa por ele. Sem um servidor de repasse, algumas redes de empresa e de celular não conseguem ligar. A tela avisa que um jogador pode ver o endereço de internet do outro.
+
+**Arena própria sempre espelhada.** Quem monta coloca as plataformas em uma metade; a outra é o espelho. Assim nenhum lado começa em vantagem. Quarenta campos ao acaso: 4 gols por partida e a bola nunca ficou mais de 2,5 s no mesmo lugar.
+
+**ABISSAL ajustado por medida.** A primeira dica (jogar rasteiro) não ajudava. Medidos os quatro estilos contra ele, a dica virou a que funciona: levantar a bola dá 77% de vitórias, apertar dá 38%.
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

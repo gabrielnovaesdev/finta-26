@@ -16,7 +16,7 @@ if (matchMedia('(prefers-reduced-motion:reduce)').matches && !store.data.matches
 const quality: Quality = (query.get('qualidade') as Quality) ?? qualityNow();
 const stage = new Stage(quality, query.has('webgl')); await stage.open(document.getElementById('palco')!); await stage.ready([store.data.look]).catch(() => {});
 stage.onPlace = id => sound.place(id); narrator.onDuck = on => sound.duck(on); if (narrator.can) speechSynthesis.getVoices();
-const app = new App(stage); reading(); await language(s.lang); document.documentElement.lang = s.lang === 'pt' ? 'pt-BR' : s.lang; await document.fonts?.ready; app.go(isNew() ? welcome(app) : app.hub);
+const app = new App(stage); reading(); await language(s.lang); document.documentElement.lang = s.lang === 'pt' ? 'pt-BR' : s.lang; await document.fonts?.ready; const call = /^#convite=(F26C[\w-]+)$/.exec(location.hash); if (call) history.replaceState(null, '', location.pathname + location.search); app.go(isNew() && !call ? welcome(app) : app.hub); if (call) void app.online(call[1]);
 const room = query.has('estudio') ? (await import('./ui/estudio.ts')).studio(stage, document.getElementById('ui')!) : null;
 let loop = 0; const tick = (now: number) => { if (room) room(now); else app.frame(now); loop = requestAnimationFrame(tick); }; loop = requestAnimationFrame(tick);
 if (import.meta.env.DEV) Object.assign(window, { Finta: { app, stage, store, input, sound, stop: () => cancelAnimationFrame(loop) } });

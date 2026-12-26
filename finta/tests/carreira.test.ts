@@ -41,7 +41,7 @@ test('todo contrato e todo desafio de rival acontece em jogo', () => {
 });
 test('a dica de cada rival ajuda: seguir vence mais do que fazer o contrário', { timeout: 60000 }, async () => {
   const out = await new Promise<string>((ok, bad) => execFile(process.execPath, ['tools/rivais.ts', '40'], (e, text) => e ? bad(e) : ok(text))), gains = [...out.matchAll(/^(.+?)\s+\+.*ganho\s+(-?\d+)/gm)].map(m => [m[1], Number(m[2])] as const);
-  assert.equal(gains.length, 26); const mean = gains.reduce((n, g) => n + g[1], 0) / 26, against = gains.filter(g => g[1] < -12); console.log('  ganho médio ' + mean.toFixed(1) + ' pontos'); assert(mean > 11, 'ganho médio ' + mean); assert(against.length <= 1, against.join(' '));
+  assert.equal(gains.length, 27); const mean = gains.reduce((n, g) => n + g[1], 0) / 27, against = gains.filter(g => g[1] < -12); console.log('  ganho médio ' + mean.toFixed(1) + ' pontos'); assert(mean > 11, 'ganho médio ' + mean); assert(against.length <= 1, against.join(' '));
 });
 test('saves do jogo atual entram no capítulo certo', () => {
   const at = (rung: number, proWins = 0) => { store.data = migrate(Store0({ 'finta26-progress': JSON.stringify({ xp: 900, matches: 9, wins: 5, proWins, rung }) }))!; return [1, 2, 3, 4, 5, 6, 7, 8].filter(c => chapterOpen(c)).length; };
