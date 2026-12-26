@@ -4,6 +4,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**A prova visual da Etapa 1 fica em `finta/` e joga a partida de verdade.** Ela serve a pasta `Finta 26/` sem alterar nada e troca só o desenho. Assim a comparação lado a lado é da mesma jogada. Para abrir: `npm --prefix finta install` na primeira vez, depois `npm --prefix finta run dev` e http://localhost:5226.
+
+**O atleta é gerado por script no Blender.** `assets-src/atleta.py` cria o corpo, as roupas, os três cabelos e a coroa, e grava `finta/public/assets/atleta.glb`. Mudou o script, roda de novo e o jogo recebe o modelo novo.
+
+**As seis ações são calculadas por código, não gravadas como clipes no Blender.** O pé precisa bater no ponto de contato da física, que muda com a proporção, o lado e o lugar no campo. Calculando a perna a cada quadro, isso acontece por construção.
+
+**A caixa da física acompanha a proporção escolhida.** A mantém a altura de hoje, B tem 110 px e C tem 124 px. A altura do pulo não muda. Na Etapa 2, os rivais precisam ser reequilibrados para a proporção aprovada.
+
 **A atualização acontece na branch `evolucao`.** Ela parte do commit `7e90c32`, que já traz a prévia da Escada do Eclipse. A `main` continua sendo o site publicado e só recebe a versão nova quando ela for aprovada.
 
 **A ideia do jogo não muda.** Futebol de 1 contra 1 visto de lado, com andar, pular e chutar. Sem finta e sem botões novos. O trabalho melhora física e visual e aumenta o conteúdo.

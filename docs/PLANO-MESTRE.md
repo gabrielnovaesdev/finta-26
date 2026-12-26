@@ -664,6 +664,19 @@ Cada etapa termina com uma versão jogável, testes passando, capturas de antes 
 - A tabela de nota visual da skill de Three.js dá pelo menos 2 de 3 em personagem, material e luz.
 - Vestir uma segunda camisa leva só dados e textura, sem novo modelo.
 
+**Situação em 26/12/2026:** pronta para você avaliar, com dois itens que só você pode fechar.
+
+| Aceite | Resultado |
+| --- | --- |
+| Preferência e proporção | Aguarda sua escolha |
+| 1080p até 8,3 ms | WebGPU: mediana 5,2 ms e 95% até 6,8 ms; na sequência do gol, 95% até 6,5 ms. WebGL 2: mediana 5,7 ms e 95% até 6,6 ms |
+| 60 quadros no celular | Falta testar em um aparelho real |
+| Pé a até 1,5 px | Erro de 0,000 px em 108 quadros de contato: três proporções, dois lados e três posições no campo |
+| Nota visual 2 de 3 | Personagem 2, material 2, luz 2. Nota dada por quem fez, comparando com as imagens da tabela |
+| Segunda camisa só com dados | Sim. O rival usa outra camisa com o mesmo modelo |
+
+Os tempos foram medidos com quadros forçados em sequência, porque a janela de teste estava em segundo plano. O atleta vestido tem cerca de 28,6 mil triângulos, acima da meta de 25 mil da seção 10.
+
 **Se falhar:** plano B da seção 3.5. **Risco principal:** o modelo do personagem. É a parte mais difícil de fazer bem por código, e a que mais merece rodadas de revisão.
 
 ### Etapa 2. Fundação em TypeScript

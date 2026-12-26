@@ -1,0 +1,134 @@
+// Effects of the match. Each one starts from an event, says one thing and leaves fast. The ball stays the clearest thing on screen.
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three/webgpu';
+import { abs, atan, attribute, color, cos, dot, float, floor, fract, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { light } from './tinta';
+import { clamp, smooth } from './pose';
+
+const GOLD = '#f2c55c', HALO = '#45ffe1';
+const glow = (o = {}) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, ...o });
+
+// White ball with dark panels; gold seams while the DEUS comet burns. Light is fixed, panels turn.
+export class BallView {
+  readonly mesh: Mesh; readonly line: Mesh; private hot = uniform(0); private spin = new Quaternion();
+  constructor() {
+    const el = Object.assign(document.createElement('canvas'), { width: 1024, height: 512 }), c = el.getContext('2d')!, img = c.createImageData(1024, 512), phi = (1 + Math.sqrt(5)) / 2;
+    const five: Vector3[] = []; for (const a of [-1, 1]) for (const b of [-phi, phi]) five.push(new Vector3(0, a, b), new Vector3(a, b, 0), new Vector3(b, 0, a)); five.forEach(v => v.normalize());
+    const six: Vector3[] = []; const q = 1 / phi; for (const a of [-1, 1]) for (const b of [-1, 1]) { for (const d of [-1, 1]) six.push(new Vector3(a, b, d)); six.push(new Vector3(0, a * q, b * phi), new Vector3(a * q, b * phi, 0), new Vector3(b * phi, 0, a * q)); } six.forEach(v => v.normalize());
+    const p = new Vector3();
+    for (let y = 0; y < 512; y++) for (let x = 0; x < 1024; x++) {
+      const th = y / 512 * Math.PI, ph = x / 1024 * Math.PI * 2; p.set(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
+      let a = 9, b = 9, dark = false; // two nearest panels: the seam runs where they tie
+      for (const v of five) { const d = Math.acos(clamp(p.dot(v), -1, 1)) + .125; if (d < a) { b = a; a = d; dark = true; } else if (d < b) b = d; }
+      for (const v of six) { const d = Math.acos(clamp(p.dot(v), -1, 1)); if (d < a) { b = a; a = d; dark = false; } else if (d < b) b = d; }
+      const seam = b - a < .022, i = (y * 1024 + x) * 4; img.data[i] = dark ? 255 : 0; img.data[i + 1] = seam ? 255 : 0; img.data[i + 3] = 255;
+    }
+    c.putImageData(img, 0, 0); const t = new CanvasTexture(el); t.anisotropy = 8;
+    const k: any = texture(t), N: any = normalize(normalWorld), lit: any = smoothstep(.27, .30, dot(N, light.key).mul(.5).add(.5)), Vw: any = normalize(cameraPosition.sub(positionWorld)), edge: any = float(1).sub(saturate(dot(N, Vw)));
+    let tone: any = mix(color('#ffffff'), color('#33426b'), k.r); tone = mix(tone, mix(color('#8c98b4'), color(GOLD).mul(1.5), this.hot), k.g.mul(.85));
+    let out: any = mix(tone.mul(vec3(.68, .73, .92)), tone, lit); out = mix(out, vec3(1), smoothstep(.955, .97, dot(N, normalize(light.key.add(Vw)))).mul(.8)); out = mix(out, color('#d5e6ff'), smoothstep(.72, .80, edge).mul(.5)).add(color(HALO).mul(this.hot).mul(edge.pow(2)).mul(1.1));
+    const m = new MeshBasicNodeMaterial(); m.colorNode = vec4(out, 1); this.mesh = new Mesh(new SphereGeometry(1, 40, 26), m); this.mesh.castShadow = true;
+    const l = new MeshBasicNodeMaterial({ side: 1 }); l.colorNode = vec4(color('#0c142e'), 1); this.line = new Mesh(new SphereGeometry(1.13, 28, 18), l);
+  }
+  update(x: number, y: number, r: number, turn: number, vy: number, comet: number, squash: number) {
+    this.spin.setFromAxisAngle(new Vector3(clamp(vy * .02, -.3, .3), .12, 1).normalize(), -turn);
+    for (const m of [this.mesh, this.line]) { m.position.set(x, y, 0); m.scale.set(r * (1 - squash * .13), r * (1 + squash * .13), r); } this.mesh.quaternion.copy(this.spin); if (squash) this.mesh.quaternion.identity(); this.hot.value = comet;
+  }
+}
+
+// Ribbon behind the ball: a taper that remembers where the ball was.
+export class Trail {
+  readonly mesh: Mesh; private pts: { x: number; y: number; t: number }[] = []; private pos: Float32Array; private heat = uniform(0); private strength = uniform(0); private N = 34;
+  constructor() {
+    const g = new BufferGeometry(), n = this.N, uvs: number[] = [], idx: number[] = []; this.pos = new Float32Array(n * 2 * 3);
+    for (let i = 0; i < n; i++) { uvs.push(i / (n - 1), 0, i / (n - 1), 1); if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+    g.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage)); g.setAttribute('uv', new Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
+    const m = glow(), u: any = uv().x, v: any = abs(uv().y.sub(.5)).mul(2), flow: any = sin(u.mul(26).add(time.mul(30)).add(uv().y.mul(5))).mul(.5).add(.5);
+    const core: any = smoothstep(.55, .0, v), body: any = smoothstep(1, .35, v), life: any = pow(float(1).sub(u), 1.5);
+    const plain: any = color('#a9c4ee').mul(body.mul(.26)), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
+    m.colorNode = vec4(mix(plain, god, this.heat).mul(life).mul(this.strength), 1); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
+  }
+  update(x: number, y: number, r: number, speed: number, comet: number, now: number) {
+    const last = this.pts[0]; if (last && Math.hypot(last.x - x, last.y - y) > 1.2) this.pts = [];
+    if (!last || Math.hypot(last.x - x, last.y - y) > .012) this.pts.unshift({ x, y, t: now });
+    const span = comet > 0 ? 420 : 170; this.pts = this.pts.filter(p => now - p.t < span).slice(0, 90); this.heat.value = clamp(comet * 1.5); this.strength.value = comet > 0 ? 1 : smooth(3.5, 9, speed);
+    const n = this.N, P = this.pts, at = (k: number) => { const f = k * (P.length - 1), i = Math.floor(f), a = P[i], b = P[Math.min(P.length - 1, i + 1)], t = f - i; return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]; };
+    this.mesh.visible = P.length > 2; if (!this.mesh.visible) return;
+    for (let i = 0; i < n; i++) { const k = i / (n - 1), [ax, ay] = at(k), [bx, by] = at(Math.min(1, k + .04)), [cx, cy] = at(Math.max(0, k - .04)); let nx = -(by - cy), ny = bx - cx; const l = Math.hypot(nx, ny) || 1, w = r * (comet > 0 ? 1.25 : .82) * (1 - k * .82); nx *= w / l; ny *= w / l; this.pos.set([ax + nx, ay + ny, -.06, ax - nx, ay - ny, -.06], i * 6); }
+    (this.mesh.geometry.attributes.position as BufferAttribute).needsUpdate = true;
+  }
+}
+
+// DEUS kick: ribbons leave the crown in the wind-up, two rings close on the body at the strike, a star opens behind the ball.
+export class GodKick {
+  readonly group = new Group(); private rings: { mesh: Mesh; grow: any; head: any; fade: any; tilt: number; dir: number }[] = []; private star: Mesh; private age = 9; private life = uniform(0); private wave: Mesh; private sparks: InstancedMesh; private dirs: Vector3[] = [];
+  constructor() {
+    for (const [i, col, w] of [[0, GOLD, .070], [1, HALO, .050], [2, '#fff1c2', .026]] as const) {
+      const n = 96, pos: number[] = [], uvs: number[] = [], idx: number[] = [];
+      for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2; for (const s of [-1, 1]) { pos.push(Math.cos(a), s * w * 1.1, Math.sin(a)); uvs.push(k / n, (s + 1) / 2); } if (k < n) { const b = k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+      const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
+      const grow = uniform(1), head = uniform(0), fade = uniform(0), m = glow(), u: any = fract(head.sub(uv().x)), v: any = abs(uv().y.sub(.5)).mul(2), tail: any = pow(float(1).sub(u), 1.9), width: any = tail.mul(.9).add(.10);
+      m.colorNode = vec4(color(col).mul(smoothstep(width, width.mul(.35), v)).mul(tail).mul(1.35).add(vec3(1).mul(smoothstep(width.mul(.4), 0, v)).mul(tail).mul(.55)).mul(fade), 1);
+      const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; this.group.add(mesh); this.rings.push({ mesh, grow, head, fade, tilt: [-.42, .40, -.08][i], dir: i % 2 ? -1 : 1 });
+    }
+    const quad = new PlaneGeometry(1, 1), p: any = uv().sub(.5).mul(2), a: any = atan(p.y, p.x), r: any = length(p), k: any = this.life; // k from 0 to 1
+    const spike: any = pow(abs(cos(a.mul(4).add(.35))), 9).mul(.95).add(pow(abs(cos(a.mul(7).add(1.1))), 14).mul(.62)).add(.16), reach: any = spike.mul(smoothstep(0, .22, k)).mul(1.02);
+    const shape: any = smoothstep(reach, reach.mul(.45), r).mul(smoothstep(.85, .40, k)), hollow: any = smoothstep(k.mul(1.2).sub(.42), k.mul(1.2).sub(.12), r);
+    const sm = glow(); sm.colorNode = vec4(mix(vec3(1.5), mix(color(HALO), color(GOLD), step(.5, fract(a.mul(1.2732).add(.2)))).mul(1.5), smoothstep(.10, .42, r)).mul(shape).mul(hollow), 1); this.star = new Mesh(quad, sm); this.star.renderOrder = 1;
+    const wm = glow(); const front: any = k.mul(.95), ring: any = smoothstep(.10, 0, abs(r.sub(front))).mul(smoothstep(1, .3, k)); wm.colorNode = vec4(color(HALO).mul(ring).mul(.75), 1); this.wave = new Mesh(quad, wm); this.wave.renderOrder = 1; this.wave.scale.set(2.2, .5, 1);
+    const spm = glow(); spm.colorNode = vec4(mix(color(GOLD), color(HALO), step(.5, attribute('tone', 'float'))).mul(smoothstep(1, .2, length(uv().sub(.5).mul(vec2(2, 2))))).mul(1.7), 1);
+    const sg = new PlaneGeometry(.16, .026); sg.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(26).map((_, i) => i % 2), 1)); this.sparks = new InstancedMesh(sg, spm, 26); this.sparks.frustumCulled = false; this.sparks.renderOrder = 4;
+    for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2 + (i * 1.7 % .5), s = 1.6 + (i * 37 % 13) / 5; this.dirs.push(new Vector3(Math.cos(t) * s, Math.sin(t) * s * .8 + .8, (i % 3 - 1) * .5)); }
+    this.group.add(this.star, this.wave, this.sparks);
+  }
+  strike(x: number, y: number) { this.age = 0; this.star.position.set(x, y, -.16); this.wave.position.set(x, .03, .1); }
+  update(dt: number, on: boolean, frame: number, x: number, y: number, size: number, facing: number, now: number) {
+    this.age += dt; const active = on && frame > 0 && frame < 15, open = smooth(0, 3, frame), close = smooth(3, 5, frame), gone = 1 - smooth(9, 14.5, frame);
+    for (const [i, r] of this.rings.entries()) {
+      r.mesh.visible = active && (i < 2 || frame < 7); if (!r.mesh.visible) continue;
+      const rad = size * (.20 + .34 * open - .10 * close + .16 * smooth(8, 14, frame)), rise = .92 * (1 - open) + .56 * open - .05 * i;
+      r.mesh.position.set(x + facing * .06 * size, y + rise * size, 0); r.mesh.scale.set(rad, size * .9, rad); r.mesh.rotation.set(.34 + .08 * i, 0, r.tilt * facing * (.4 + .6 * open)); r.head.value = (now * .0021 * r.dir * facing + i * .33) % 1; r.fade.value = open * gone * (i === 2 ? .7 : 1);
+    }
+    const k = this.age / .36; this.life.value = clamp(k); for (const m of [this.star, this.wave]) m.visible = k < 1; this.star.scale.setScalar(size * (1.05 + .35 * k)); this.star.rotation.z = .2 + k * .12;
+    this.sparks.visible = this.age < .5; if (!this.sparks.visible) return; const m = new Matrix4(), q = new Quaternion(), t = this.age, z = new Vector3(0, 0, 1);
+    this.dirs.forEach((d, i) => { const vy = d.y - 6 * t, s = Math.max(0, 1 - t / .5) * (.7 + (i % 4) * .2); m.compose(new Vector3(this.star.position.x + d.x * t, this.star.position.y + d.y * t - 3 * t * t, d.z * t), q.setFromAxisAngle(z, Math.atan2(vy, d.x)), new Vector3(s, s, s)); this.sparks.setMatrixAt(i, m); }); this.sparks.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// Ink puffs for steps, jumps and hits. Flat shapes with the same contour as the athletes.
+export class Dust {
+  readonly mesh: InstancedMesh; private list: { x: number; y: number; vx: number; vy: number; r: number; t: number; life: number }[] = []; private n = 40;
+  constructor() {
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), p: any = uv().sub(.5).mul(2), age: any = attribute('age', 'float'), a: any = atan(p.y, p.x), r: any = length(p).add(sin(a.mul(3).add(age.mul(5))).mul(.07)), eat: any = length(p.sub(vec2(-.1, -.75))).sub(age.mul(1.75).sub(.35));
+    const body: any = smoothstep(.86, .80, r).mul(smoothstep(-.02, .05, eat)); m.colorNode = vec4(mix(color('#8fb7b4'), color('#e3f1ec'), smoothstep(-.1, .1, p.y.add(p.x.mul(.3)))).mul(light.dim), body.mul(.50).mul(smoothstep(1, .6, age)));
+    const g = new PlaneGeometry(1, 1); g.setAttribute('age', new InstancedBufferAttribute(new Float32Array(this.n).fill(1), 1).setUsage(DynamicDrawUsage)); this.mesh = new InstancedMesh(g, m, this.n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
+  }
+  puff(x: number, y: number, count: number, power: number, dir = 0) { for (let i = 0; i < count; i++) { const s = count === 1 ? -dir : (i / (count - 1) - .5) * 2; this.list.push({ x: x + s * .06, y: y + .03, vx: s * power + Math.random() * .1, vy: (.22 + Math.random() * .3) * power, r: .032 + Math.random() * .030 * (1 + power * .3), t: 0, life: .26 + Math.random() * .16 }); } this.list = this.list.slice(-this.n); }
+  update(dt: number) {
+    const m = new Matrix4(), age = this.mesh.geometry.attributes.age as InstancedBufferAttribute; for (const p of this.list) { p.t += dt; p.vx *= Math.exp(-5 * dt); p.vy *= Math.exp(-4 * dt); p.x += p.vx * dt; p.y += p.vy * dt; } this.list = this.list.filter(p => p.t < p.life);
+    for (let i = 0; i < this.n; i++) { const p = this.list[i]; if (!p) { m.makeScale(0, 0, 0); age.setX(i, 1); } else { const k = p.t / p.life, s = p.r * (1.2 + 1.5 * k); m.makeScale(s * 2, s * 2, 1).setPosition(p.x, p.y + s * .4, .12); age.setX(i, k); } this.mesh.setMatrixAt(i, m); } this.mesh.instanceMatrix.needsUpdate = true; age.needsUpdate = true;
+  }
+}
+
+// Paper in the colours of who scored.
+export class Confetti {
+  readonly mesh: InstancedMesh; private n = 170; private tones: Color[] = [];
+  constructor() { const m = new MeshBasicNodeMaterial({ side: DoubleSide }); m.colorNode = vec4(attribute('tone', 'vec3').mul(abs(normalWorld.z).mul(.45).add(.6)), 1); const g = new PlaneGeometry(.095, .055); g.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(this.n * 3), 3)); this.mesh = new InstancedMesh(g, m, this.n); this.mesh.frustumCulled = false; this.mesh.visible = false; }
+  colours(list: string[]) { this.tones = list.map(c => new Color(c)); const a = this.mesh.geometry.attributes.tone as InstancedBufferAttribute; for (let i = 0; i < this.n; i++) { const c = this.tones[i % this.tones.length]; a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; }
+  update(age: number, left: number, right: number) {
+    this.mesh.visible = age >= 0 && age < 3.2; if (!this.mesh.visible) return; const m = new Matrix4(), q = new Quaternion(), ax = new Vector3(), one = new Vector3(1, 1, 1);
+    for (let i = 0; i < this.n; i++) { const s = i % 2 ? 1 : -1, a = i * 71 % 97 / 97, b = i * 37 % 89 / 89, drag = (1 - Math.exp(-1.7 * age)) / 1.7, x = (s > 0 ? right : left) - s * (1.2 + a * 6.5) * drag * 1.25, y = .3 + (5.5 + b * 7) * drag - 1.05 * age * age * (.7 + .5 * a); q.setFromAxisAngle(ax.set(Math.sin(i), Math.cos(i * 1.7), Math.sin(i * .6)).normalize(), age * (5 + b * 7) + i); m.compose(new Vector3(x + Math.sin(age * 4 + i) * .1, Math.max(.01, y), -1.8 + (i % 7) * .42), q, one); this.mesh.setMatrixAt(i, m); }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// A black sun behind the scorer when all six DEUS pieces are on.
+export class Eclipse {
+  readonly mesh: Mesh; readonly power = uniform(0);
+  constructor() {
+    const p: any = uv().sub(.5).mul(2), r: any = length(p), a: any = atan(p.y, p.x), ray: any = sin(a.mul(11).add(time.mul(.7))).mul(.5).add(sin(a.mul(23).sub(time.mul(1.1))).mul(.5)).mul(.5).add(.5), R = .30;
+    const corona: any = smoothstep(1, .28, r).pow(2.4).mul(ray.mul(.5).add(.6)), rim: any = smoothstep(.055, 0, abs(r.sub(R))), disc: any = smoothstep(R, R - .012, r);
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }); m.colorNode = vec4(mix(mix(color(HALO), color('#ffd982'), smoothstep(.75, .32, r)).mul(corona).mul(1.2).add(vec3(1.7, 1.5, 1.05).mul(rim)), vec3(.004, .005, .012), disc), max(max(corona.mul(.9), rim), disc).mul(this.power));
+    this.mesh = new Mesh(new PlaneGeometry(1, 1), m); this.mesh.scale.setScalar(6.4); this.mesh.renderOrder = 1;
+  }
+}
+void floor; void positionLocal; void SRGBColorSpace;
