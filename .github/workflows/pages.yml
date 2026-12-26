@@ -15,15 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  testes:
+    uses: ./.github/workflows/testes.yml
   deploy:
+    needs: testes
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Rodar testes
-        run: node "Finta 26/tests/match.cjs"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

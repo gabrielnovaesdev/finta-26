@@ -1737,7 +1737,7 @@ function triggerGoal(scorer) {
     }, 1200);
 }
 
-// Visual rendering loop on Canvas (World Cup Style Stadium Renderer)
+// Visual rendering loop on Canvas
 function drawSoccerScene() {
     if (!gameCtx) return;
     

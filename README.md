@@ -92,7 +92,7 @@ python3 -m http.server 8000 --directory "Finta 26"   # http://localhost:8000
 Para conferir as regras (física, poderes, rival e carreira):
 
 ```bash
-node "Finta 26/tests/match.cjs"
+node "Finta 26/tests/todos.cjs"
 ```
 
 Todo push na `main` roda esses testes e publica o jogo no GitHub Pages.
