@@ -4,6 +4,8 @@ import type { Mood } from './clips.ts';
 import * as KIT from '../data/kit.ts';
 import type { Look } from '../data/kit.ts';
 import * as WEAR from '../data/wardrobe.ts';
+import { finishOf, type Finishes } from '../data/acabamentos.ts';
+import { zones } from './relevo.ts';
 
 type C = CanvasRenderingContext2D;
 const GOLD = '#f2c55c', HALO = '#45ffe1', TAU = Math.PI * 2;
@@ -71,11 +73,13 @@ function godLines(c: C, col: string, w: number) {
   c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
   for (const mid of [FRONT, 0, S]) for (const k of [-1, 1]) { c.beginPath(); c.moveTo(mid + k * 210, torso(.722)); c.lineTo(mid + k * 176, torso(.655)); c.lineTo(mid + k * 150, torso(.585)); c.lineTo(mid + k * 178, torso(.452)); c.stroke(); }
 }
-export interface Sheets { map: CanvasTexture; glow: CanvasTexture }
+export interface Sheets { map: CanvasTexture; glow: CanvasTexture; zones?: CanvasTexture }
+// A living gradient paints the ground by itself: the still one would only fight with it.
+const ground = (pat: string, fin?: Finishes) => fin?.main && ['degrade', 'chamas'].includes(pat) && !fin.trim ? 'liso' : pat;
 export function shirt(look: Look, old?: Sheets) {
-  const spec = WEAR.shirtOf(look), g = spec.god ? GODS[spec.god] : null, [main, trim, third] = g ? [g.base, g.metal, g.base] : spec.c, mark = spec.god === 'lua' ? moon : sun, num = String(look.num ?? 10), name = String(look.name ?? '').toUpperCase().slice(0, 12);
+  const spec = WEAR.shirtOf(look), g = spec.god ? GODS[spec.god] : null, [main, trim, third] = g ? [g.base, g.metal, g.base] : spec.c, mark = spec.god === 'lua' ? moon : sun, fin = finishOf('clothes', look.clothes), pat = ground(spec.pat, fin), num = String(look.num ?? 10), name = String(look.name ?? '').toUpperCase().slice(0, 12);
   const map = sheet(S, S, c => {
-    c.fillStyle = main; c.fillRect(0, 0, S, S); if (!g) pattern(c, spec.pat, main, trim, third);
+    c.fillStyle = main; c.fillRect(0, 0, S, S); if (!g) pattern(c, pat, main, trim, third);
     if (!g && ['liso', 'pala', 'listras', 'xadrez', 'faixa', 'meio'].includes(spec.pat)) for (const x of [S * .25, S * .75]) { // side panels with piping
       c.fillStyle = tintOf(main, -.12); c.beginPath(); c.moveTo(x - 20, torso(.70)); c.quadraticCurveTo(x - 8, torso(.6), x - 40, torso(.42)); c.lineTo(x + 40, torso(.42)); c.quadraticCurveTo(x + 8, torso(.6), x + 20, torso(.70)); c.fill();
       c.strokeStyle = trim; c.lineWidth = 7; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + 20 * k, torso(.70)); c.quadraticCurveTo(x + 8 * k, torso(.6), x + 40 * k, torso(.42)); c.stroke(); }
@@ -99,13 +103,13 @@ export function shirt(look: Look, old?: Sheets) {
     c.fillStyle = '#000'; c.fillRect(0, 0, S, S);
     if (g) { godLines(c, g.dim, 9); squash(c, FRONT, torso(.655), () => mark(c, 0, 0, 46, tintOf(g.metal, -.5), '#000')); } else if (spec.glow) { pattern(c, spec.pat, '#000000', tintOf(trim, -.62).startsWith('rgb') ? hex(trim, -.62) : trim, '#000000'); c.fillStyle = '#000'; for (const x of [FRONT, 0, S]) c.fillRect(x - 78, torso(.655), 156, torso(.555) - torso(.655)); }
   }, old?.glow);
-  return { map, glow, main, trim, lit: !!(g || spec.glow), cut: spec.cut, god: spec.god };
+  return { map, glow, main, trim, lit: !!g || !!spec.glow && !fin?.trim, cut: spec.cut, god: spec.god, fin, zones: fin ? zones(map, main, trim, true, old?.zones) : old?.zones };
 }
 const hex = (h: string, k: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 + k)).toString(16).padStart(2, '0')).join('');
 
 // ---- shorts: seam at the back, sides at a quarter and three quarters.
 export function shorts(look: Look, old?: Sheets) {
-  const spec = WEAR.shortsOf(look), g = spec.god ? GODS[spec.god] : null, y = (h: number) => (1 - (h - .31) / .25) * 512, base = g ? g.base : spec.c[0], seam = g ? g.metal : spec.c[1];
+  const spec = WEAR.shortsOf(look), fin = finishOf('shorts', look.shorts), g = spec.god ? GODS[spec.god] : null, y = (h: number) => (1 - (h - .31) / .25) * 512, base = g ? g.base : spec.c[0], seam = g ? g.metal : spec.c[1];
   const draw = (c: C, base: string, seam: string) => {
     const cell = (f: () => void) => { c.save(); c.scale(.5, .5); f(); c.restore(); }; c.fillStyle = base; c.fillRect(0, 0, 512, 512); c.fillStyle = seam;
     switch (spec.pat) {
@@ -122,7 +126,7 @@ export function shorts(look: Look, old?: Sheets) {
     if (!g) { c.save(); c.translate(322, y(.372)); c.font = '800 44px "Barlow Condensed", Impact, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.lineJoin = 'round'; c.strokeStyle = lum(base) > .5 ? '#ffffff' : '#0c142e'; c.strokeText(String(look.num ?? 10), 0, 0); c.fillStyle = lum(base) > .5 ? '#0c142e' : '#ffffff'; c.fillText(String(look.num ?? 10), 0, 0); c.restore(); }
   }, old?.map);
   const glow = sheet(512, 512, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); if (g) { c.fillStyle = g.dim; for (const x of [128, 384]) { c.fillRect(x - 27, 0, 5, y(.349)); c.fillRect(x + 22, 0, 5, y(.349)); } } else if (spec.glow) draw(c, '#000000', hex(seam, -.62)); }, old?.glow);
-  return { map, glow, base, lit: !!(g || spec.glow) };
+  return { map, glow, base, lit: !!g || !!spec.glow && !fin?.trim, fin, zones: fin ? zones(map, base, seam, true, old?.zones) : old?.zones };
 }
 export function sock(look: Look, old?: CanvasTexture) {
   const { base, bars } = WEAR.sockOf(look), y = (h: number) => (1 - (h - .05) / .17) * 256;
@@ -131,17 +135,20 @@ export function sock(look: Look, old?: CanvasTexture) {
     c.strokeStyle = lum(base) > .5 ? tintOf(base, -.12) : tintOf(base, .12); c.lineWidth = 3; if (n < 4) for (let x = 8; x < 256; x += 16) { c.beginPath(); c.moveTo(x, y(.168)); c.lineTo(x, y(.075)); c.stroke(); }
   }, old) };
 }
-export function boot(look: Look, old?: CanvasTexture) {
+export function boot(look: Look, old?: CanvasTexture, oldZones?: CanvasTexture) {
   const b = WEAR.bootOf(look.shoes), g = b.god ? GODS[b.god] : null, second = b.accent || tintOf(b.base, -.34);
   const X = (z: number) => (z + .06) / .18 * 512, Y = (h: number) => (1 - h / .09) * 256;
-  return { base: b.base, sole: b.sole, lace: b.lace, lit: !!(b.god || b.glow), map: sheet(512, 256, c => {
+  const fin = finishOf('shoes', look.shoes), map = sheet(512, 256, c => {
     c.fillStyle = b.base; c.fillRect(0, 0, 512, 256);
     // Heel cup, toe cap and one flame along the side. No shape of a real brand.
     c.fillStyle = second; c.beginPath(); c.moveTo(X(-.06), Y(.05)); c.quadraticCurveTo(X(-.03), Y(.048), X(-.022), Y(0)); c.lineTo(X(-.06), Y(0)); c.fill();
     c.beginPath(); c.moveTo(X(-.004), Y(.020)); c.quadraticCurveTo(X(.030), Y(.026), X(.072), Y(.041)); c.quadraticCurveTo(X(.045), Y(.022), X(.030), Y(.012)); c.fill();
     c.fillStyle = g ? g.deep : tintOf(b.base, -.16); c.beginPath(); c.moveTo(X(.086), Y(.06)); c.quadraticCurveTo(X(.078), Y(.02), X(.090), Y(0)); c.lineTo(X(.12), Y(0)); c.lineTo(X(.12), Y(.06)); c.fill();
+    // A second blade and a small star near the heel.
+    c.fillStyle = second; c.beginPath(); c.moveTo(X(.004), Y(.010)); c.quadraticCurveTo(X(.030), Y(.013), X(.058), Y(.022)); c.quadraticCurveTo(X(.036), Y(.010), X(.026), Y(.004)); c.fill(); c.save(); c.translate(X(-.040), Y(.030)); c.scale(1.1, 1.1); c.fillStyle = b.base; c.fill(new Path2D('M0 -13L3.4 -4L13 -4L5.2 2L8 11L0 5.4L-8 11L-5.2 2L-13 -4L-3.4 -4Z')); c.restore();
     if (g) { c.strokeStyle = g.light; c.lineWidth = 5; c.beginPath(); c.moveTo(X(-.004), Y(.013)); c.quadraticCurveTo(X(.030), Y(.018), X(.066), Y(.024)); c.stroke(); }
-  }, old) };
+  }, old);
+  return { base: b.base, sole: b.sole, lace: b.lace, lit: !!(b.god || b.glow), map, fin, zones: fin ? zones(map, b.base, second.startsWith('#') ? second : '#000001', true, oldZones) : oldZones };
 }
 // ---- tattoos: the arm unrolled. x goes around it, 0 on the outside; y from the hand up to the shoulder.
 export function tattoo(id: string, skin: string, old?: CanvasTexture) {
@@ -183,8 +190,8 @@ export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?:
         c.fillStyle = '#fbfcff'; c.fill(eye); c.save(); c.clip(eye);
         c.fillStyle = '#b9c4dc'; c.fillRect(-50, -h - 6, 100, 13);
         const x = 3 - k * 0; c.fillStyle = INKY; c.beginPath(); c.arc(x, -3, 20, 0, TAU); c.fill(); c.fillStyle = iris; c.beginPath(); c.arc(x, -3, 16, 0, TAU); c.fill();
-        c.fillStyle = tintOf(iris.startsWith('#') ? iris : GOLD, -.45); c.beginPath(); c.arc(x, -9, 16, Math.PI, 0); c.fill();
-        c.fillStyle = INKY; c.beginPath(); c.arc(x, -3, god ? 5 : 8, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - k * 6, -11, 5.4, 0, TAU); c.fill(); c.restore();
+        { const g2 = c.createLinearGradient(0, -19, 0, 13), i0 = iris.startsWith('#') ? iris : GOLD; g2.addColorStop(0, tintOf(i0, -.58)); g2.addColorStop(.5, i0); g2.addColorStop(1, tintOf(i0, .45)); c.fillStyle = g2; c.beginPath(); c.arc(x, -3, 16, 0, TAU); c.fill(); }
+        c.fillStyle = INKY; c.beginPath(); c.arc(x, -3, god ? 5 : 8, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - k * 6, -11, 6.2, 0, TAU); c.fill(); c.globalAlpha = .75; c.beginPath(); c.arc(x + k * 6, 6, 3.2, 0, TAU); c.fill(); c.globalAlpha = 1; c.restore();
         c.strokeStyle = INKY; c.lineWidth = 9.5; c.beginPath(); c.moveTo(-36, 5); c.quadraticCurveTo(-20, -h * .98, 6, -h - 1); c.quadraticCurveTo(31, -h * .84, 43, -8); c.stroke();
         c.lineWidth = 3.4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(-14, h * .80); c.quadraticCurveTo(10, h * .84, 32, h * .42); c.stroke();
       }

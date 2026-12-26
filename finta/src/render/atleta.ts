@@ -9,6 +9,8 @@ import { contour, INK, inkFor, paint, type Paint } from './tinta';
 import * as armario from './armario';
 import { GLASSES, TATTOOS, backOf, gearOf, partyOf } from '../data/wardrobe.ts';
 import * as pano from './pano';
+import { finishOf } from '../data/acabamentos.ts';
+import { bootRelief, shirtRelief, shortRelief, sockRelief } from './relevo.ts';
 import { solve, type Motion, type Pose } from './pose';
 import { clamp, type Mood } from './clips';
 import { Animator, type State } from './animator';
@@ -24,7 +26,7 @@ export class Athlete {
   look!: Look; unit = 1; frame = 0;
   private rig: Object3D; private bones: Record<string, Bone> = {}; private rest: Record<string, Quaternion> = {}; private armature!: Object3D;
   private pieces: Record<string, SkinnedMesh> = {}; private lines: Record<string, SkinnedMesh> = {};
-  private cloth: any; private short: any; private sockMap?: CanvasTexture; private bootMap?: CanvasTexture; private faceMap?: CanvasTexture; private faceKey = ''; private inkMap?: CanvasTexture; private base: Record<string, BufferGeometry> = {}; private wearing = new Set<string>();
+  private cloth: any; private short: any; private sockMap?: CanvasTexture; private bootMap?: CanvasTexture; private bootZones?: CanvasTexture; private faceMap?: CanvasTexture; private faceKey = ''; private inkMap?: CanvasTexture; private base: Record<string, BufferGeometry> = {}; private wearing = new Set<string>();
   private trunk = uniform(0); private limbs = uniform(0); private sockets: Record<string, Vector3> = {}; private hairSway = uniform(new Vector3()); private clothSway = uniform(new Vector3());
   private hairAt = new Vector3(); private hairV = new Vector3(); private clothAt = new Vector3(); private clothV = new Vector3();
   readonly anim = new Animator(); private lastX = 0; private lastVx = 0; private seed: number; private gaze = { yaw: 0, pitch: 0 };
@@ -61,24 +63,24 @@ export class Athlete {
     this.look = { ...look }; const w = armario.wear(look), hat = w.hat, plasma = w.hair === 'cabelo_plasma', silver = plasma && look.hair === 21;
     const skin = KIT.tones[look.skin] ?? KIT.tones[0], hairColor = plasma ? silver ? '#cfdcf5' : '#3fe0cf' : look.hairColor;
     this.cloth = pano.shirt(look, this.cloth); this.short = pano.shorts(look, this.short);
-    const sock = pano.sock(look, this.sockMap), boot = pano.boot(look, this.bootMap); this.sockMap = sock.map; this.bootMap = boot.map; this.faceKey = ''; this.mood('foco', false); const ink = TATTOOS[Number(look.tattoo ?? 0)]; if (ink) this.inkMap = pano.tattoo(ink, skin, this.inkMap);
+    const sock = pano.sock(look, this.sockMap), boot = pano.boot(look, this.bootMap, this.bootZones); this.sockMap = sock.map; this.bootMap = boot.map; this.bootZones = boot.zones; const fin = (cat: string) => finishOf(cat, Number(look[cat] ?? 0)), flesh = fin('skin'); this.faceKey = ''; this.mood('foco', false); const ink = TATTOOS[Number(look.tattoo ?? 0)]; if (ink) this.inkMap = pano.tattoo(ink, skin, this.inkMap);
     for (const n of Object.keys(this.pieces)) this.pieces[n].visible = this.lines[n].visible = false; this.wearing.clear();
     const set = (names: string[], o: Paint) => { const main = paint(o), line = contour(o); for (const n of names) { if (!this.pieces[n] && !this.take(n)) continue; const m = this.pieces[n]; (m.material as any)?.dispose?.(); m.material = main; (this.lines[n].material as any)?.dispose?.(); this.lines[n].material = line; m.visible = this.lines[n].visible = true; this.wearing.add(n); } };
     const sway = this.clothSway, trunk = this.trunk as any, limbs = this.limbs as any, metal = !!this.cloth.god, shirt = w.cut ? 'camisa_' + w.cut : 'camisa', neck = w.cut ? 'gola_' + w.cut : 'gola'; this.build(Number(look.build ?? 1));
-    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85 }); set(['bracoL', 'bracoR'], { base: skin, decal: ink ? this.inkMap : undefined, gloss: 'skin', bulk: limbs }); set(['coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs }); if (w.cut === 'regata') set(['ombros'], { base: skin, gloss: 'skin', bulk: limbs });
-    set([shirt], { map: this.cloth.map, glow: this.cloth.lit ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk }); set([neck], { base: w.cut === 'capuz' ? this.cloth.main : this.cloth.trim, gloss: metal ? 'metal' : 'cloth', line: .7, ink: INK, bulk: trunk });
-    set(['short'], { map: this.short.map, glow: this.short.lit ? this.short.glow : undefined, ink: inkFor(this.short.base), sway, bulk: trunk });
-    set(['meiaL', 'meiaR'], { map: sock.map, ink: inkFor(sock.base), bulk: limbs }); set(['chuteiraL', 'chuteiraR'], { map: boot.map, gloss: 'boot', ink: inkFor(boot.base) });
+    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85, fin: undefined }); set(['bracoL', 'bracoR'], { base: skin, decal: ink ? this.inkMap : undefined, gloss: 'skin', bulk: limbs, fin: flesh }); set(['coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs, fin: flesh }); if (w.cut === 'regata') set(['ombros'], { base: skin, gloss: 'skin', bulk: limbs, fin: flesh });
+    set([shirt], { map: this.cloth.map, glow: this.cloth.lit ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk, relief: shirtRelief(), fin: this.cloth.fin, zones: this.cloth.zones }); set([neck], { base: w.cut === 'capuz' ? this.cloth.main : this.cloth.trim, gloss: metal ? 'metal' : 'cloth', line: .7, ink: INK, bulk: trunk });
+    set(['short'], { map: this.short.map, glow: this.short.lit ? this.short.glow : undefined, ink: inkFor(this.short.base), sway, bulk: trunk, relief: shortRelief(), fin: this.short.fin, zones: this.short.zones });
+    set(['meiaL', 'meiaR'], { map: sock.map, ink: inkFor(sock.base), bulk: limbs, relief: sockRelief() }); set(['chuteiraL', 'chuteiraR'], { map: boot.map, gloss: 'boot', ink: inkFor(boot.base), relief: bootRelief(), fin: boot.fin, zones: boot.zones });
     set(['solaL', 'solaR'], { base: boot.sole, gloss: 'boot', line: .8 }); set(['cadarcoL', 'cadarcoR'], { base: boot.lace, line: .4, emit: boot.lit ? .5 : 0 });
     if (w.hair && (this.base[w.hair] || armario.shape(w.hair))) {
       const g = this.base[w.hair] ?? armario.shape(w.hair)!.geometry; this.take(w.hair, armario.press(w.hair, g, hat)); const tip = plasma ? silver ? '#8fa6ff' : '#ffe9a0' : look.hair2 ? String(look.hair2) : undefined;
-      set([w.hair], { base: hairColor, gloss: 'hair', tip, shade: plasma ? silver ? '#8d9cd0' : '#5aa0b8' : undefined, ink: plasma ? '#0b3a4a' : inkFor(hairColor), sway: this.hairSway, emit: plasma ? .16 : look.hair === 16 ? .12 : 0, line: 1.05, hot: plasma ? .8 : .5 });
+      set([w.hair], { base: hairColor, gloss: 'hair', tip, shade: plasma ? silver ? '#8d9cd0' : '#5aa0b8' : undefined, ink: plasma ? '#0b3a4a' : inkFor(hairColor), sway: this.hairSway, emit: plasma ? .16 : look.hair === 16 ? .12 : 0, line: 1.05, hot: plasma ? .8 : .5, fin: fin('hair') });
     }
     if (w.beard) set([w.beard], { base: hairColor, gloss: 'hair', line: .7, ink: inkFor(hairColor), hot: .3 });
-    if (hat) set([hat.model], look.hat === 1 ? { base: this.cloth.trim, line: .8 } : { base: hat.c[0], tip: hat.c[1] === hat.c[0] ? undefined : hat.c[1], gloss: hat.metal ? 'metal' : 'cloth', emit: hat.emit, line: hat.god === 'sol' ? .55 : .85, ink: hat.metal ? '#5b3410' : inkFor(hat.c[0]) });
-    if (w.glass) { const g = GLASSES[look.eyes]; set(['oculos_' + w.glass], { base: g.frame, gloss: 'metal', line: .45 }); set(['lente_' + w.glass], { base: g.lens, gloss: 'boot', line: .3, emit: g.emit, hot: .3 }); }
-    if (w.gear) { const c = gearOf(Number(look.gear))!.c; set(w.both ? [w.gear + 'L', w.gear + 'R'] : [w.gear + 'L'], { base: c, line: .65, ink: inkFor(c), bulk: limbs }); }
-    if (w.back) { const b = backOf(Number(look.back))!; set(['costas_' + w.back], { base: b.c[0], emit: b.emit, ink: inkFor(b.c[0]), bulk: undefined, gloss: w.back === 'foguete' ? 'metal' : 'cloth' }); }
+    if (hat) set([hat.model], look.hat === 1 ? { base: this.cloth.trim, line: .8 } : { base: hat.c[0], tip: hat.c[1] === hat.c[0] ? undefined : hat.c[1], gloss: hat.metal ? 'metal' : 'cloth', emit: hat.emit, line: hat.god === 'sol' ? .55 : .85, ink: hat.metal ? hat.c[0] === '#f2c55c' || hat.c[0] === '#c98a3c' ? '#5b3410' : '#2b3650' : inkFor(hat.c[0]), fin: fin('hat') });
+    if (w.glass) { const g = GLASSES[look.eyes]; set(['oculos_' + w.glass], { base: g.frame, gloss: 'metal', line: .45 }); set(['lente_' + w.glass], { base: g.lens, gloss: 'boot', line: .3, emit: g.emit, hot: .3, fin: fin('eyes') }); }
+    if (w.gear) { const c = gearOf(Number(look.gear))!.c; set(w.both ? [w.gear + 'L', w.gear + 'R'] : [w.gear + 'L'], { base: c, line: .65, ink: inkFor(c), bulk: limbs, fin: fin('gear') }); }
+    if (w.back) { const b = backOf(Number(look.back))!; set(['costas_' + w.back], { base: b.c[0], emit: b.emit, ink: inkFor(b.c[0]), bulk: undefined, gloss: w.back === 'foguete' ? 'metal' : 'cloth', fin: fin('back') }); }
   }
   get god() { return this.look.hat === 13; }
   crown(alpha: number) { const on = this.god && alpha > .02; for (const m of [this.pieces.coroa, this.lines.coroa]) if (m) { m.visible = on; } }

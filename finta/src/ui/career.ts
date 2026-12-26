@@ -57,7 +57,7 @@ export const story = (app: App, n: number, after: () => void) => (): View => {
     await app.stage.ready(s.panels.flatMap(p => p.who.map(w => look(w.id))));
     for (const [i, p] of s.panels.entries()) {
       if (left) return; app.stage.place(arenaOf(p.arena)); const two = p.who.length > 1, tall = two ? 1.75 : 2.35 / (p.close ?? 1.4) * .8;
-      const shot: Shot = { cx: 0, cy: Math.max(.62, .95 - tall * .08), height: tall, acts: p.who.map((w, k): Act => ({ side: w.id === 'voce' || k && p.who[0].id !== 'voce' && w.id !== 'voce' ? 'player' : 'bot', look: look(w.id), x: two ? k ? .48 : -.48 : 0, act: w.act ?? 'parado', at: w.at ?? .5, turn: (two ? 0 : -.25) + (w.turn ?? 0) })) };
+      const shot: Shot = { arena: true, cx: 0, cy: Math.max(.62, .95 - tall * .08), height: tall, acts: p.who.map((w, k): Act => ({ side: w.id === 'voce' || k && p.who[0].id !== 'voce' && w.id !== 'voce' ? 'player' : 'bot', look: look(w.id), x: two ? k ? .48 : -.48 : 0, act: w.act ?? 'parado', at: w.at ?? .5, turn: (two ? 0 : -.25) + (w.turn ?? 0) })) };
       app.show(shot); const pic = await app.stage.photo(shot, 640, 760); if (left) return; pic.className = 'foto'; clear(frames[i], pic, p.says ? h('p.balao' + (p.by ? '.dir' : ''), null, p.says) : null, h('p.legenda', null, p.text)); frames[i].classList.add('pronto'); await new Promise(r => setTimeout(r, 380));
     }
   })();

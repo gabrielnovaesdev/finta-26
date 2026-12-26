@@ -2,9 +2,8 @@
 // What each place builds with these pieces is in lugares.ts.
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4,
-  Mesh, MeshBasicNodeMaterial, MeshLambertNodeMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3,
-} from 'three/webgpu';
-import { abs, attribute, color, cos, dot, float, floor, fract, fwidth, instanceIndex, length, max, min, mix, mod, mx_noise_float, normalWorld, positionLocal, positionWorld, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+  Mesh, MeshBasicNodeMaterial, MeshLambertNodeMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from 'three/webgpu';
+import { abs, attribute, cameraPosition, color, cos, dot, float, floor, fract, fwidth, instanceIndex, length, max, min, mix, mod, mx_noise_float, normalWorld, positionLocal, positionWorld, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { light } from './tinta';
 import { T } from '../ui/text.ts';
@@ -13,7 +12,11 @@ import { SCENES } from './lugares';
 export const flat = (node: any, o: Record<string, unknown> = {}) => { const m = new MeshBasicNodeMaterial(o); m.colorNode = node; return m; };
 // The white ball needs 7:1 over anything behind it: light above the knee is squeezed under the ceiling and keeps its hue.
 // Only real lamps (userData.lamp) stay bright, because they are points.
-const KNEE = .05, CEIL = .092, quiet = (n: any): any => { const l: any = dot(n.rgb, vec3(.2126, .7152, .0722)), over: any = max(l.sub(KNEE), 0), to: any = min(l, KNEE).add(float(1).sub(over.div(CEIL - KNEE).negate().exp()).mul(CEIL - KNEE)); return vec4(n.rgb.mul(to.div(max(l, .0001))), n.a); };
+export const calm = uniform(1); // 1 in the match, 0 in the menus, where the place shows all its colour
+// The place may be bright and rich, but around the ball it lowers its voice: there the white of the ball keeps seven times the light of what is behind it.
+export const ballAt = uniform(new Vector2(0, 1));
+const eye: any = positionWorld.sub(cameraPosition), seen: any = cameraPosition.add(eye.mul(cameraPosition.z.div(max(cameraPosition.z.sub(positionWorld.z), .001)))).xy, near: any = smoothstep(2.6, .7, length(seen.sub(ballAt)));
+const KNEE: any = mix(float(.085), float(.05), near), CEIL: any = mix(float(.165), float(.088), near), quiet = (n: any): any => { const l: any = dot(n.rgb, vec3(.2126, .7152, .0722)), over: any = max(l.sub(KNEE), 0), to: any = min(l, KNEE).add(float(1).sub(over.div(CEIL.sub(KNEE)).negate().exp()).mul(CEIL.sub(KNEE))), soft: any = n.rgb.mul(to.div(max(l, .0001))); return vec4(mix(n.rgb, soft, calm), n.a); };
 const hash = (p: any): any => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453));
 let seed = 4127; export const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = seed * 16807 % 2147483647) / 2147483647);
 

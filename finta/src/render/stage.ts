@@ -1,11 +1,15 @@
 // The 3D stage. In a match it draws state and events. Out of a match it poses athletes for the menus.
 import { Color, Mesh, MeshBasicMaterial, PlaneGeometry, NoToneMapping, RenderPipeline, Scene, WebGPURenderer, type Object3D } from 'three/webgpu';
-import { float, pass, screenUV, smoothstep, vec4 } from 'three/tsl';
+import { dot, float, max, min, mix, pass, renderOutput, screenUV, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Arena } from './arena';
+import { Arena, ballAt, calm } from './arena';
+import { Vitrine } from './vitrine';
+import { motion } from './acabamento';
+import { auraOf } from '../data/acabamentos.ts';
 import { Athlete, type State } from './atleta';
-import { BallView, Confetti, Contact, Dust, Eclipse, GodKick, Ribbons, Trail } from './efeitos';
+import { AuraView, BallView, Confetti, Contact, Dust, Eclipse, GodKick, Ribbons, Trail } from './efeitos';
 import { Director } from './director';
 import { PowerFx } from './poderes';
 import { CLIPS, type Mood } from './clips';
@@ -30,31 +34,39 @@ export interface Snap { player: { x: number; y: number; frame: number }; bot: { 
 export interface Scene3 { m: Match; before: Snap; blend: number; names: Record<Side, string>; still: boolean; shakeOn: boolean; zoomOn: boolean; replay?: boolean; high?: boolean; mark?: any; skill?: SkillRun | null }
 // A menu scene: who stands where, doing what, and the rectangle of the pitch on the screen.
 export interface Act { side: Side; look: Look; x: number; yaw?: number; act?: 'corrida' | 'pulo' | 'chute' | string; turn?: number; mood?: Mood; at?: number }
-export interface Shot { cx: number; cy: number; height: number; acts: Act[]; shift?: number }
+// arena: the place itself behind, instead of the showroom. tint: the colour of the showroom. ball and goal: the ball, its trail and the paper of a goal, to be seen before choosing.
+// cut: nothing behind, for a picture that will be laid over something else.
+export interface Shot { cx: number; cy: number; height: number; acts: Act[]; shift?: number; arena?: boolean; tint?: string; ball?: { n: number; x: number; y: number; r: number; trail?: number }; goal?: number; cut?: boolean }
+export const ROOM = '#3354ff';
 const full = (l: Look) => Object.entries(DEUS).every(([k, v]) => l[k] === v);
 
 export class Stage {
   readonly canvas = document.createElement('canvas'); readonly over = document.createElement('canvas'); private pen = this.over.getContext('2d')!;
   readonly renderer: WebGPURenderer; readonly scene = new Scene(); readonly lens = new Lens(); film!: RenderPipeline; arena!: Arena; cast!: Record<Side, Athlete>;
-  private ball = new BallView(); private twin = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
+  private ball = new BallView(); private twin = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); private auras = { player: new AuraView(), bot: new AuraView() }; room!: Vitrine; readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
   private trailOf: Side | '' = ''; private cine = new Cine(); private hype = 0; slowFrames = 0;
   view: View = { zoom: 1, left: 0 }; quality: Quality; private want = { player: '', bot: '' }; private forced: [number, number] | null = null; private shake = 0; private last = 0; private scored = 0; private stepAt = { player: 0, bot: 0 }; private act0: Record<string, number> = {}; private travel = 0; private width = 0;
   api = '';
   constructor(quality: Quality, webgl = false) { this.quality = quality; this.renderer = new WebGPURenderer({ canvas: this.canvas, antialias: true, forceWebGL: webgl }); this.canvas.className = 'cena'; this.over.className = 'cena traco'; }
   async open(host: HTMLElement) {
     host.append(this.canvas, this.over); const r = this.renderer; r.toneMapping = NoToneMapping; r.shadowMap.enabled = true; await r.init(); this.api = (r.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
-    this.scene.background = new Color('#070c1c'); 
+    
     this.arena = new Arena(QUALITY[this.quality]); this.scene.add(this.arena.group);
     void armario.load('cabelos'); const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
     this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) };
-    this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.twin.mesh, this.twin.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group);
+    this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.twin.mesh, this.twin.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group, this.auras.player.mesh, this.auras.bot.mesh);
+    this.room = new Vitrine(this.quality !== 'low'); this.scene.add(this.room.group);
     this.scene.add(this.veil); this.grade();
   }
   // Behind the players and in front of the crowd: it darkens the place for who asked for high contrast.
   private veil = Object.assign(new Mesh(new PlaneGeometry(60, 30), new MeshBasicMaterial({ color: '#05080f', transparent: true, opacity: .62, depthWrite: false })), { visible: false, renderOrder: 1 });
-  private grade() {
-    this.film?.dispose?.(); this.film = new RenderPipeline(this.renderer); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.34, .86, d.length()).mul(.52));
-    this.film.outputNode = vec4((this.quality === 'low' ? image : image.add(bloom(image, .42, .35, 1.0))).rgb.mul(vignette), 1);
+  private bare = uniform(0); private grade() {
+    this.film?.dispose?.(); this.film = new RenderPipeline(this.renderer); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.36, .90, d.length()).mul(.46).mul(float(1).sub(this.bare))), shine: any = this.quality === 'low' ? vec3(0) : bloom(image, .50, .45, .92).rgb, alpha: any = mix(float(1), image.a, this.bare);
+    let c: any = image.rgb.add(shine).mul(vignette);
+    // The grade: a little more colour, a firmer middle, and highlights that melt into white instead of being cut.
+    const l: any = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.05), 0); c = mix(c, c.mul(c).mul(float(3).sub(c.mul(2))).mul(1.02), smoothstep(1.2, .2, l).mul(.16)); const over: any = max(c.sub(.78), 0); c = min(c, .78).add(float(1).sub(over.div(.22).negate().exp()).mul(.22));
+    // Thin ink lines beside bright light still show steps after the multisampling: one last pass smooths them.
+    this.film.outputColorTransform = this.quality === 'low'; this.film.outputNode = this.quality === 'low' ? vec4(c, alpha) : vec4((fxaa(renderOutput(vec4(c, 1))) as any).rgb, alpha);
   }
   // Three levels. Each one gives up what costs most and shows least: glow and shadow first, then half the crowd.
   setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.arena.setQuality(QUALITY[q]); this.grade(); }
@@ -75,7 +87,10 @@ export class Stage {
     this.forced = [w, h]; this.last = performance.now() - 16; (this.renderer as any)._nodes?.nodeFrame?.update(); /* a picture is a frame of its own: without this the passes keep the last one */ this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
   }
   onPlace: (id: string) => void = () => {};
-  place(a: ArenaInfo) { this.arena.place(a.id); this.onPlace(a.id); (light.rimColor.value as Color).set(this.arena.rim); this.dust.tint(this.arena.dust); }
+  place(a: ArenaInfo) { this.arena.place(a.id); this.onPlace(a.id); (light.rimColor.value as Color).set(this.arena.rim); (light.rimColor2.value as Color).set(this.arena.rim); (light.bounce.value as Color).set(this.arena.dust); this.dust.tint(this.arena.dust); }
+  // The match and some screens show the place; the other menus show the room.
+  private night = new Color('#070c1c');
+  private setting(place: boolean, cut = false) { this.arena.group.visible = place && !cut; this.room.group.visible = !place && !cut; this.bare.value = cut ? 1 : 0; this.scene.background = cut ? null : this.night; light.studio.value = place ? 0 : 1; }
   // A jump in time: the camera and the trail start again.
   cut() { this.cine.cut(); this.trail.clear(); this.fx.sparks.clear(); this.trailOf = ''; this.scored = 0; }
   reset() { this.trailOf = ''; this.cine.cut(); this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
@@ -99,7 +114,7 @@ export class Stage {
     }
   }
   match(now: number, k: Scene3) {
-    const { m, before, still } = k, dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), t = k.blend, b = m.ball;
+    this.setting(true); motion.value = k.still ? 0 : 1; calm.value = 1; const { m, before, still } = k, dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), t = k.blend, b = m.ball;
     this.squash *= Math.exp(-dt * 16); const kicker = m.powers.last?.side ?? 'player'; if (kicker !== this.trailOf) { this.trailOf = kicker; this.trail.dress(trailOf(Number(this.cast[kicker].look.trail ?? 0))); }
     if (!still && k.zoomOn) this.view = follow(this.view, m, dt); else this.view = { zoom: 1, left: 0 };
     const wait = m.phase === 'goal' ? (72 - m.wait) / 60 : m.phase === 'count' ? (m.rules.count - m.wait) / 60 : 0, eye = this.cine.mix(this.view, m, { dt, since: wait, first: this.firstCount, replay: !!k.replay, on: !still && k.zoomOn });
@@ -109,7 +124,7 @@ export class Stage {
     const far = Math.hypot(before.ball.x - b.x, before.ball.y - b.y) > 60, bx = far ? b.x : lerp(before.ball.x, b.x, t), by = far ? b.y : lerp(before.ball.y, b.y, t), r = b.radius / PX, speed = Math.hypot(b.vx, b.vy);
     const last = m.powers.last, comet = last && this.cast[last.side].look.hat === DEUS.hat ? clamp((45 - (m.powers.tick - last.tick)) / 20) : 0;
     const e = m.extra; this.twin.mesh.visible = this.twin.line.visible = !!e; if (e) { const q = m.powers.freeze || m.phase !== 'play' ? 0 : t - 1; this.twin.update(wx(e.x + e.vx * q), wy(e.y + e.vy * q), e.radius / PX, e.angle, e.vy, 0, still ? 0 : 1); }
-    this.veil.visible = !!k.high; this.veil.position.set(0, 5, -1.35); this.arena.sign.value = k.high ? .3 : 1; this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(wx(bx), wy(by), r, b.angle, b.vy, comet, still ? 0 : m.powers.freeze ? 1 : this.squash); this.trail.update(wx(bx), wy(by), r, speed, comet * 45, now);
+    this.veil.visible = !!k.high; this.veil.position.set(0, 5, -1.35); this.arena.sign.value = k.high ? .3 : 1; this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(wx(bx), wy(by), r, b.angle, b.vy, comet, still ? 0 : m.powers.freeze ? 1 : this.squash); this.trail.update(wx(bx), wy(by), r, speed, comet * 45, now); (ballAt.value as any).set(wx(bx), wy(by));
     if (m.phase === 'play') this.firstCount = false; const counting = m.phase === 'count', since = m.phase === 'goal' ? (72 - m.wait) / 60 : counting ? (m.rules.count - m.wait) / 60 : 0; let eclipse = 0;
     for (const s of SIDES) {
       const c = m[s], p = before[s], a = this.cast[s], jump = Math.abs(p.x - c.x) > 60 || Math.abs(p.y - c.y) > 60, frozen = m.powers.freeze > 0 && c.impact;
@@ -118,7 +133,7 @@ export class Stage {
       a.root.visible = s === 'player' || !m.rules.solo; a.update(st, { now, dt, camera: this.lens.position, ball: { x: bx, y: by, vy: b.vy }, counting, still, since, push: k3.push, tired: k3.tired, ended: k3.ended });
       const x = wx(st.x + st.width / 2), y = wy(st.y + st.height), high = st.height / PX;
       if (c.isGrounded && Math.abs(c.vx) > 2.4 && now - this.stepAt[s] > 190) { this.stepAt[s] = now; this.dust.puff(x - c.facing * .16, y, 1, .7, c.facing); }
-      this.trim(s, x, y, Math.max(0, wy(c.platform?.y ?? GROUND)), high, dt, now, still);
+      this.trim(s, x, y, Math.max(0, wy(c.platform?.y ?? GROUND)), high, dt, now, still); this.auras[s].update(a.root.visible && !still ? auraOf(a.look) : null, x, y, high, .55);
       this.god[s].update(dt, a.look.hat === DEUS.hat && !still, st.frame, x, y, high, c.facing, now);
       if (c.celebrate > 0 && full(a.look)) { eclipse = Math.min(1, since / .25, c.celebrate / 20); this.dark.mesh.position.set(x, y + high * 1.25, -3.2); (this.arena.eclipseAt.value as any).set(x, y, 0); }
     }
@@ -137,22 +152,29 @@ export class Stage {
   }
   private shade(e: number) { this.dark.power.value = e; this.dark.mesh.visible = e > .01; this.arena.eclipse.value = e; light.dim.value = 1 - .68 * e; (light.rimColor.value as Color).set(this.arena.rim).lerp(new Color('#ffd27a').multiplyScalar(2.2), e); }
 
+  // The ball turns in the air; with a trail it circles the athlete, so the trail can be seen. The paper of a goal falls again and again.
+  private shown = ''; private sample(shot: Shot, now: number, still: boolean) {
+    const b = shot.ball, id = b ? 'b' + b.n + '/' + b.trail : shot.goal !== undefined ? 'g' + shot.goal : ''; if (id !== this.shown) { if (b) { this.ball.dress(ballOf(b.n)); this.trail.clear(); if (b.trail !== undefined) this.trail.dress(trailOf(b.trail)); } else if (this.shown[0] === 'b') this.ball.dress(ballOf(Number(this.cast.player.look?.ball ?? 0))); if (shot.goal !== undefined) { const f = goalOf(shot.goal); this.paper.colours(f?.c ?? [...teamColours(this.cast.player.look ?? shot.acts[0]?.look), '#f3f6fa'], f?.shape); this.act0.paper = now; } this.shown = id; this.trailOf = ''; }
+    if (b) { const t = now / 1000, run = b.trail !== undefined && !still, x = run ? b.x + Math.cos(t * 3.1) * .74 : b.x, y = run ? b.y + Math.sin(t * 3.1) * .34 : b.y + (still ? 0 : Math.sin(t * 1.7) * .02); this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(x, y, b.r, still ? .6 : t * (run ? 7 : .8), run ? 0 : 2, 0, 0); if (run) this.trail.update(x, y, b.r, 9, 0, now); }
+    this.paper.update(shot.goal !== undefined && !still ? ((now - (this.act0.paper ?? now)) / 1000) % 3.4 : -1, this.lens.view2.left, this.lens.view2.right);
+  }
   // Menus: the same athletes in the same arena, seen by a still camera.
   menu(now: number, shot: Shot, still = false) {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), H = BODIES.B.height;
     // An upright phone: the two athletes come closer together and the picture opens a little.
     if (aspect < .8 && shot.acts.length > 1) shot = { ...shot, height: shot.height * 1.25, acts: shot.acts.map(a => ({ ...a, x: a.x * .36 })) };
     this.lens.look(shot.cx + (shot.shift ?? 0) * shot.height * aspect, shot.cy, shot.height * aspect, aspect, 1.3); light.line.value = .0026 + 1.1 / (this.canvas.height / shot.height * H / PX);
-    this.veil.visible = false; this.twin.mesh.visible = this.twin.line.visible = false; this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.paper.update(-1, 0, 1); this.arena.platforms([]); this.shade(0); this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
+    const place = shot.arena ?? false, tint = shot.tint ?? ROOM; this.setting(place, shot.cut); calm.value = 0; motion.value = still ? 0 : 1; this.room.update(still ? 9 : dt, now, shot.cx, shot.acts.map(a => a.x), tint, still);
+    this.veil.visible = false; this.twin.mesh.visible = this.twin.line.visible = false; this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.sample(shot, now, still); this.arena.platforms([]); this.shade(0); if (!place) { (light.rimColor.value as Color).set(tint).lerp(new Color('#ffffff'), .45); (light.rimColor2.value as Color).set('#ccfa39').lerp(new Color('#ffffff'), .35); (light.bounce.value as Color).set(tint); } else { (light.rimColor2.value as Color).set(this.arena.rim); (light.bounce.value as Color).set(this.arena.dust); } this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
     for (const s of SIDES) {
-      const a = shot.acts.find(x => x.side === s); this.cast[s].root.visible = !!a; this.god[s].group.visible = false; if (!a) { this.ribbons[s].hide(); this.shade3[s].mesh.visible = false; continue; } this.dress(s, a.look);
+      const a = shot.acts.find(x => x.side === s); this.cast[s].root.visible = !!a; this.god[s].group.visible = false; if (!a) { this.auras[s].mesh.visible = false; this.ribbons[s].hide(); this.shade3[s].mesh.visible = false; continue; } this.dress(s, a.look);
       const act = a.act ?? 'parado', id = s + act; if (!(id in this.act0)) { for (const k of Object.keys(this.act0)) if (k.startsWith(s)) delete this.act0[k]; this.act0[id] = now; } const t = (now - this.act0[id]) / 1000, face = a.x > shot.cx ? -1 : 1;
       let st: Partial<State> = {}; if (act === 'corrida') st = { vx: 4.6 }; if (act === 'chute') { const f = (t * 60) % 64; st = { frame: f < 18 ? f : 0 }; } if (act.startsWith('chute_') || a.at !== undefined && act === 'chute') { st = { frame: Math.min(17, a.at ?? (t * 60) % 64), grounded: act !== 'chute_ar' }; if (st.frame! >= 17) st.frame = 0; this.cast[s].anim.kickStyle(act); }
       const force = !act.startsWith('chute') && act !== 'corrida' && act !== 'pulo' && CLIPS[act] || act === 'festa_escolhida' ? { id: act, t: a.at ?? t } : undefined;
       if (act === 'pulo') { const up = (t * 60) % 84 - 10; if (up > 0 && up < 58) st = { grounded: false, vy: -6.43 + .22 * up, y: -(6.43 * up - .11 * up * up) * .6 }; }
       const base: State = { x: act === 'corrida' ? this.travel : a.x * PX + WIDTH / 2, vx: 0, vy: 0, frame: 0, grounded: true, facing: act === 'corrida' ? 1 : face, celebrate: 0, scale: BODIES.B.scale, width: 0, height: H, ...st, y: GROUND - H + (st.y ?? 0) };
       const eye = this.lens.position.clone(); if (act === 'corrida') eye.x = wx(base.x); this.cast[s].update(base, { now, dt, camera: eye, still, since: t, force, mood: a.mood });
-      this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still);
+      this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still); this.auras[s].update(shot.cut ? null : auraOf(a.look), a.x, wy(base.y + H), H / PX, 1); if (shot.cut) this.shade3[s].mesh.visible = false;
       if (full(a.look) || a.look.hat === DEUS.hat) this.god[s].update(dt, act === 'chute', base.frame, a.x, 0, H / PX, base.facing, now);
     }
     this.fx.menu(dt); this.arena.live('calma', 0, 1, dt, now); this.dust.update(dt); for (const s of SIDES) this.arena.goals[s].step(dt); this.film.render();

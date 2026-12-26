@@ -1,6 +1,6 @@
 // Effects of the match. Each one starts from an event, says one thing and leaves fast. The ball stays the clearest thing on screen.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three/webgpu';
-import { abs, atan, attribute, color, cos, dot, float, floor, fract, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4, sqrt, select } from 'three/tsl';
+import { abs, atan, attribute, color, cos, dot, float, floor, fract, instanceIndex, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4, sqrt, select } from 'three/tsl';
 import { light } from './tinta';
 import { clamp, smooth } from './clips';
 
@@ -158,6 +158,22 @@ export class Ribbons {
       const N = rope.length; for (let i = 0; i < N; i++) { const p = rope[i], w = .013 * size * (1 - i / N * .55), o = (r * N + i) * 6; this.pos.set([p.x, p.y + w, p.z, p.x, p.y - w, p.z + w * .6], o); }
     });
     this.fresh = false; this.geo.attributes.position.needsUpdate = true;
+  }
+}
+// Light that leaves the body of who wears a very rare piece. Thirty small cards, moved by the graphics card.
+const AURA = { brasa: 0, po: 0, estrela: 1, bolha: 2, folha: 3, faisca: 4 };
+export class AuraView {
+  readonly mesh: InstancedMesh; private a = uniform(new Color()); private b = uniform(new Color()); private at = uniform(new Vector3()); private high = uniform(1); private kind = uniform(0); private power = uniform(0); private key = '';
+  constructor(n = 34) {
+    const m = glow(), id: any = float(instanceIndex), h = (k: number): any => fract(sin(id.mul(12.9898 + k)).mul(43758.5453)), t: any = fract(h(1).add(time.mul(h(2).mul(.22).add(.20)))), ang: any = h(3).mul(6.2832).add(t.mul(h(4).sub(.5).mul(5))), rad: any = h(5).mul(.20).add(.20).add(t.mul(.06)), K: any = this.kind;
+    const size: any = h(6).mul(.6).add(.6).mul(select(K.equal(1), float(.075), select(K.equal(3), float(.05), select(K.equal(4), float(.07), float(.036))))), turn: any = select(K.equal(3), time.mul(3).add(id), float(0)), L: any = positionLocal, cx: any = L.x.mul(cos(turn)).sub(L.y.mul(sin(turn))), cy: any = L.x.mul(sin(turn)).add(L.y.mul(cos(turn)));
+    m.positionNode = vec3((this.at as any).x.add(cos(ang).mul(rad).mul(this.high)).add(cx.mul(size)), (this.at as any).y.add(t.mul(1.12).mul(this.high)).add(cy.mul(size).mul(select(K.equal(4), float(2.2), float(1)))), (this.at as any).z.add(sin(ang).mul(rad).mul(this.high)));
+    const q: any = uv().sub(.5).mul(2), r: any = length(q), soft: any = smoothstep(1, 0, r).pow(1.8).add(smoothstep(.35, 0, r)), star: any = smoothstep(.12, 0, abs(q.x).mul(abs(q.y)).mul(6).add(r.mul(.10))).add(smoothstep(.22, 0, r)), ring: any = smoothstep(.14, 0, abs(r.sub(.72))).mul(.8).add(smoothstep(.2, 0, length(q.sub(vec2(-.28, .3)))).mul(.8)), leaf: any = smoothstep(.10, 0, abs(q.x).sub(float(1).sub(q.y.mul(q.y)).mul(.42))), spark: any = smoothstep(.22, 0, abs(q.x)).mul(smoothstep(1, .1, abs(q.y)));
+    const shape: any = (select as any)(K.equal(1), star, select(K.equal(2), ring, select(K.equal(3), leaf, select(K.equal(4), spark, soft)))), beat: any = sin(time.mul(7).add(id.mul(3.1))).mul(.3).add(.75); m.colorNode = vec4((mix as any)(this.a, this.b, h(7)).mul(1.5).mul(shape).mul(beat).mul(smoothstep(0, .16, t)).mul(smoothstep(1, .55, t)).mul(this.power), 1);
+    this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), m, n); const one = new Matrix4(); for (let i = 0; i < n; i++) this.mesh.setMatrixAt(i, one); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false;
+  }
+  update(o: { kind: keyof typeof AURA; a: string; b: string } | null, x: number, y: number, high: number, power: number) {
+    this.mesh.visible = !!o && power > 0; if (!o || !this.mesh.visible) return; const k = o.kind + o.a + o.b; if (k !== this.key) { this.key = k; (this.a.value as Color).set(o.a); (this.b.value as Color).set(o.b); this.kind.value = AURA[o.kind]; } (this.at.value as Vector3).set(x, y, 0); this.high.value = high; this.power.value = power;
   }
 }
 export class Eclipse {

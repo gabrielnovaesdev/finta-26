@@ -20,7 +20,7 @@ export const albumScreen = (app: App) => (): View => {
   const paint = async (list: Sticker[], cells: HTMLElement[]) => {
     const mine = ++turn; for (const [i, s] of list.entries()) {
       if (!alive || mine !== turn || !d.album.includes(s.id) || s.kind !== 'rival' && s.kind !== 'arena') continue; const id = s.id.slice(2); let pic = pictures.get(s.id);
-      if (!pic) { const r = s.kind === 'rival' ? rivalOf(id) : null; if (r) { const look = app.dressed(id, d.look); await app.stage.ready([look]); if (!alive || mine !== turn) return; app.stage.place(arenaOf(r.arena)); pic = await app.stage.photo({ cx: 0, cy: .86, height: 1.12, acts: [{ side: 'bot', look, x: 0, turn: -.3, act: r.boss ? 'festa_estatua' : 'parado', at: 1.2 }] }, 420, 480); } else { app.stage.place(arenaOf(id)); pic = await app.stage.photo({ cx: 0, cy: 1.9, height: 5.4, acts: [] }, 420, 480); } pictures.set(s.id, pic); }
+      if (!pic) { const r = s.kind === 'rival' ? rivalOf(id) : null; if (r) { const look = app.dressed(id, d.look); await app.stage.ready([look]); if (!alive || mine !== turn) return; app.stage.place(arenaOf(r.arena)); pic = await app.stage.photo({ arena: true, cx: 0, cy: .86, height: 1.12, acts: [{ side: 'bot', look, x: 0, turn: -.3, act: r.boss ? 'festa_estatua' : 'parado', at: 1.2 }] }, 420, 480); } else { app.stage.place(arenaOf(id)); pic = await app.stage.photo({ arena: true, cx: 0, cy: 1.9, height: 5.4, acts: [] }, 420, 480); } pictures.set(s.id, pic); }
       cells[i].querySelector('.arte')!.replaceChildren(pic); await new Promise(r => setTimeout(r, 30));
     }
   };
