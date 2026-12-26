@@ -12,7 +12,11 @@ export const I = { drop: 0, fwd: 1, lean: 2, hip: 3, chest: 4, roll: 5, head: 6,
 export type Body = Float64Array<ArrayBuffer>;
 export const STANCE = new Float64Array(SIZE);
 export function put(b: Body, p: Part): Body { for (const k of ONE) if (p[k] !== undefined) b[I[k]] = p[k]!; for (const k of FOUR) p[k]?.forEach((v, i) => { b[I[k] + i] = v; }); return b; }
-put(STANCE, { drop: .030, lean: 9, hip: -6, chest: 8, head: -6, spread: .020, an: [-22, 62, 20, 0], af: [20, 66, 20, 0], fn: [-.052, 0, 0, 0], ff: [.060, 0, 0, 0] });
+// Poses are written for a leg of .42. The athlete has longer legs: the same angles need longer steps.
+const LIMB = 1.18, limb = (b: Body) => { for (const i of [I.drop, I.fwd, I.fn, I.fn + 1, I.ff, I.ff + 1]) b[i] *= LIMB; return b; };
+const RAW = new Float64Array(SIZE);
+put(RAW, { drop: .030, lean: 9, hip: -6, chest: 8, head: -6, spread: .020, an: [-22, 62, 20, 0], af: [20, 66, 20, 0], fn: [-.052, 0, 0, 0], ff: [.060, 0, 0, 0] });
+STANCE.set(limb(Float64Array.from(RAW)));
 export const legs = [I.drop, I.fwd, I.hip, I.spread, I.dive, I.lift, I.spin, ...Array.from({ length: 8 }, (_, i) => I.fn + i)];
 const LEGS = new Uint8Array(SIZE); for (const i of legs) LEGS[i] = 1;
 // b moves towards c. The legs may take less, so a reaction never stops a run.
@@ -23,7 +27,7 @@ export interface Clip { id: string; name: string; group: string; time: number; l
 export const CLIPS: Record<string, Clip> = {};
 // A key inherits what it does not say from the key before it.
 function clip(id: string, name: string, group: string, time: number, keys: [number, Part][], o: Partial<Clip> = {}) {
-  let last = Float64Array.from(STANCE); CLIPS[id] = { id, name, group, time, ...o, keys: keys.map(([t, p]) => ({ t, b: last = put(Float64Array.from(last), p) })) };
+  let last = Float64Array.from(RAW); CLIPS[id] = { id, name, group, time, ...o, keys: keys.map(([t, p]) => ({ t, b: limb(Float64Array.from(last = put(Float64Array.from(last), p))) })) };
 }
 const out = new Float64Array(SIZE);
 export function sample(c: Clip, t: number, into: Body = out): Body {
@@ -125,7 +129,7 @@ export const PARTIES = Object.values(CLIPS).filter(c => c.group === 'Comemoraç�
 export const BASE_CLIPS = [...Object.values(CLIPS).filter(c => c.group && c.group !== 'Comemoração').map(c => c.id), 'festa_escolhida'];
 
 // ---- Run cycle, by geometry. The foot rolls heel, sole, toe over one fixed point of the ground, so it cannot slide.
-export const DUTY = .26, HALF = .150, ANK = .062, BALL = .070, HEEL = -.040, STRIDE = 2 * HALF / DUTY; // STRIDE: model units per cycle
+export const DUTY = .26, HALF = .177, ANK = .0581, BALL = .070, HEEL = -.037, STRIDE = 2 * HALF / DUTY; // STRIDE: model units per cycle
 const RAD = Math.PI / 180, STRIKE = -13, OFF = 44;
 // Toes point out a little. The roll of the foot goes along the foot, the step goes along the pitch.
 export const SPLAY = 7;
@@ -136,5 +140,5 @@ export function runFoot(u: number) {
   if (u < DUTY) return plant(u / DUTY);
   // The heel folds under the hip, then the knee drives forward and the foot reaches back to meet the ground.
   const t = (u - DUTY) / (1 - DUTY), a = plant(.9999), b = plant(0), w = Math.sin(Math.PI * t ** .82);
-  return { p: 0, roll: lerp(a.roll, b.roll, smooth(0, 1, t)), fwd: lerp(a.fwd, b.fwd, .5 - .5 * Math.cos(Math.PI * t)) - .045 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t), up: lerp(a.up, b.up, smooth(0, 1, t)) * (1 - w * .3) + .195 * w, toe: lerp(OFF, STRIKE, smooth(0, .9, t)) + 26 * w * (1 - t) };
+  return { p: 0, roll: lerp(a.roll, b.roll, smooth(0, 1, t)), fwd: lerp(a.fwd, b.fwd, .5 - .5 * Math.cos(Math.PI * t)) - .053 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t), up: lerp(a.up, b.up, smooth(0, 1, t)) * (1 - w * .3) + .225 * w, toe: lerp(OFF, STRIKE, smooth(0, .9, t)) + 26 * w * (1 - t) };
 }

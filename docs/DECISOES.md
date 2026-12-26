@@ -4,6 +4,18 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 14, versão realista (26/12/2026).** A pedido: qualidade visual inspirada no Mortal Kombat, feita no Blender, com abertura e carregamento profissionais. A pintura chapada e o muro de campinho saem; o nome, a letra e a ideia do jogo ficam.
+
+- **O que veio de lá.** Atleta de corpo inteiro com músculo, poros e cabelo em fios; muita luz recortando o corpo e pouco brilho no resto; cenário fotografado em camadas atrás de uma câmera lateral fixa; interface de ferro escuro, osso, âmbar e vermelho. Nenhum personagem, símbolo ou letra do Mortal Kombat foi usado.
+- **O atleta parte de um corpo realista.** A malha, a pele e o rosto de base são do MakeHuman (domínio público), refeitos no Blender com os ossos do jogo, clavículas e cinco expressões. Vestido, tem de 80 a 110 mil triângulos (antes, 25 mil); a placa aguenta com folga.
+- **Arena é foto com vida na frente.** Cada lugar é renderizado no Blender em duas camadas de distância, com luz de verdade. Torcida, bandeiras, chamas, trem, peixes, neve e chão com relevo e reflexo são do jogo. Só a arena que vai ser jogada é baixada.
+- **O fundo abaixa a voz perto da bola**, por cálculo, para a foto não esconder o jogo. Contraste do branco da bola com o que está atrás: de 7,8 a 14,3 no típico. Nos 5% piores pontos fica entre 3,2 (Serra) e 7,5, abaixo dos 7 que a Etapa 12 alcançava.
+- **Abertura filmada pelo próprio jogo.** Quatro cortes (chuteira, costas, rosto, chute na lente) com o craque que a pessoa montou, e o nome em metal. Dura cerca de nove segundos, qualquer botão pula, e quem pede menos movimento vai direto ao menu.
+- **O carregamento é a primeira cena**, não uma barra: o túnel, a lâmpada falhando e o craque de costas. O atleta e a sala são preparados em paralelo atrás dela.
+- **Os menus acontecem no túnel do estádio**, em tempo real, com a cor mudando conforme a tela.
+- **O gol fala do lado contrário de quem comemora**, para não cobrir o atleta.
+- **Perna e braço têm o mesmo tom.** A foto da pele era mais escura nas pernas; o jogo corrige.
+
 **Etapa 13, identidade própria e cabeceio (26/12/2026).** A pedido: auditoria jogando, nome e menu autênticos, corpos sem atravessar nada e um botão de cabecear.
 
 - **O jogo se chama Fominha.** É a palavra da pelada para quem não solta a bola, e aqui ninguém tem para quem passar. Lema: "Um contra um. Ninguém passa a bola." Nome e lema ficam em `src/data/nome.ts`. Uma busca simples não achou jogo com esse nome na Steam nem no Google Play; isso não substitui uma consulta de marca. Saves, códigos `F26-` e o endereço continuam os mesmos, para ninguém perder nada.

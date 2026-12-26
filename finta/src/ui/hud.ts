@@ -42,7 +42,7 @@ export class Hud {
     if (e.type === 'aviso') { if (s.place) this.say(placeRule(s)); else if (!store.data.seen.includes('onda' + s.arena)) { store.data.seen.push('onda' + s.arena); this.say(placeRule(s)); } }
     if (e.type === 'anulado') this.say('Com o pé não vale. Só de cabeça!');
     if (e.type === 'start') { clear(this.count); }
-    if (e.type === 'goal' && e.side) { this.banner?.remove(); const name = e.side === 'player' ? s.me.name : s.foe.name; this.banner = h('div.faixa-gol', { role: 'status', style: { '--cor': teamColours(e.side === 'player' ? s.me.look : s.foe.look)[0] } }, 'GOL', h('span', null, name.toUpperCase())); this.el.append(this.banner); }
+    if (e.type === 'goal' && e.side) { this.banner?.remove(); const name = e.side === 'player' ? s.me.name : s.foe.name; this.banner = h('div.faixa-gol' + (e.side === 'player' ? '' : '.la'), { role: 'status', style: { '--cor': teamColours(e.side === 'player' ? s.me.look : s.foe.look)[0] } }, 'GOL', h('span', null, name.toUpperCase())); this.el.append(this.banner); }
     if (e.type === 'kickoff' || e.type === 'end') { this.banner?.remove(); this.banner = null; }
   }
   private bars: HTMLElement | null = null;

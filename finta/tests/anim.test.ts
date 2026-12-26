@@ -11,8 +11,9 @@ import { ANK, BALL, BASE_CLIPS, CLIPS, HEEL, PARTIES, SPLAY, STANCE, sample, SIZ
 import { Director } from '../src/render/director.ts';
 import { solve, type Pose } from '../src/render/pose.ts';
 import { setup } from './util.ts';
+import { HEAD, tall } from '../src/render/mundo.ts';
 
-const U = 1.1 / (.795 + .205 * 1.02), RAD = Math.PI / 180, dt = 1 / 60;
+const U = 1.1 / tall(HEAD), RAD = Math.PI / 180, dt = 1 / 60;
 const pose = (a: Animator, frame = 0) => solve({ near: a.near, body: a.body, frame, w: 0, feet: a.feet, gaze: { yaw: 0, pitch: 0 } });
 // Heel, ankle and ball of the sole in the world. A foot slides when none of its points on the ground stays still: turning over one point is a pivot.
 const sole = (a: Animator, s: Side2, X: number) => [HEEL, 0, BALL].map(p => { const f = a.feet[s], c = Math.cos(f.toe * RAD), q = Math.sin(f.toe * RAD), along = p * c - ANK * q, out = (s === 'L' ? 1 : -1) * SPLAY * RAD, fwd = f.fwd + along * Math.cos(out), lat = f.lat + along * Math.sin(out), y = a.yaw * RAD, low = Math.abs(f.toe) < 3 || (f.toe > 0 ? p === BALL : p === HEEL); return { x: X + U * (fwd * Math.sin(y) + lat * Math.cos(y)), z: U * (fwd * Math.cos(y) - lat * Math.sin(y)), low }; });

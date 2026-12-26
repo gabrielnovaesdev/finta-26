@@ -13,7 +13,8 @@ export async function browser(port = 9333) {
     const t = await fetch(`http://127.0.0.1:${port}/json/new?` + encodeURIComponent(url), { method: 'PUT' }).then(r => r.json()), ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(ok => { ws.onopen = ok; }); let id = 0; const wait = new Map<number, (v: any) => void>(), errors: string[] = [];
     ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.id) wait.get(m.id)?.(m.result ?? m); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
     const send = (method: string, params = {}) => new Promise<any>(ok => { wait.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); }), run = async (expression: string) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'erro na página'); return r.result?.value; };
-    await send('Runtime.enable'); await send('Page.enable'); return { send, run, errors, until: async (code, seconds = 20) => { for (let i = 0; i < seconds * 4; i++) { if (await run(code).catch(() => false)) return true; await nap(250); } return false; } };
+    await send('Runtime.enable'); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.direto = 1' }); // straight to the menu, without the opening
+    return { send, run, errors, until: async (code, seconds = 20) => { for (let i = 0; i < seconds * 4; i++) { if (await run(code).catch(() => false)) return true; await nap(250); } return false; } };
   };
   return { page, close: async () => { web.kill(); await nap(900); try { rmSync(home, { recursive: true, force: true }); } catch {} } };
 }

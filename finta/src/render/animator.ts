@@ -6,7 +6,7 @@ import type { Foot, Side } from './pose.ts';
 export interface State { x: number; y: number; vx: number; vy: number; frame: number; grounded: boolean; facing: number; celebrate: number; scale: number; width: number; height: number; ground?: number; hit?: boolean; edge?: number; nod?: number; nodKind?: string; tilt?: number; low?: number; down?: number }
 export interface Around { dt: number; time: number; unit: number; ball?: { dx: number; dy: number; vy: number }; counting?: boolean; since?: number; tired?: number; still?: boolean; push?: number; force?: { id: string; t: number }; party?: string; ended?: 'win' | 'loss' | 'tie' | null }
 interface Lock { x: number; z: number; at: { x: number; z: number }; res: { x: number; z: number }; fresh: boolean; p0: number; dir: { x: number; z: number }; was: { x: number; z: number }; mode: 'plant' | 'step' | 'free' | 'cycle'; from: { x: number; z: number; up: number }; p: number }
-const HIP = .058, scratch = new Float64Array(SIZE), RAD = Math.PI / 180;
+const HIP = .066, scratch = new Float64Array(SIZE), RAD = Math.PI / 180;
 const LEGS_FREE = new Set(['cabeca_pe', 'pegar', 'ativar', 'sofrer', 'bloqueio', 'defesa', 'desequilibrio', 'quase', 'provocando']);
 
 export class Animator {
@@ -110,9 +110,9 @@ export class Animator {
           const q = o.toe > 2 ? BALL : o.toe < -2 ? HEEL : c.p, arm = (toe: number) => plant && held ? U * (q * Math.cos(toe * RAD) - ANK * Math.sin(toe * RAD)) : 0, A = arm(o.toe), B = arm(c.toe);
           if (L.mode !== 'cycle' || L.fresh || plant) L.res = { x: L.at.x + A * L.was.x - w.x - B * d.x, z: L.at.z + A * L.was.z - w.z - B * d.z }; L.p0 = c.p; L.mode = 'cycle'; L.fresh = false;
         }
-        if (!plant || Math.hypot(L.res.x, L.res.z) > .19 * U) { const q = Math.exp(-a.dt / .045); L.res.x *= q; L.res.z *= q; } 
+        if (!plant || Math.hypot(L.res.x, L.res.z) > .224 * U) { const q = Math.exp(-a.dt / .045); L.res.x *= q; L.res.z *= q; } 
         // A foot that stays too far behind lets go of the ground.
-        const m = toModel(w.x + L.res.x, w.z + L.res.z), loose = plant && Math.hypot(L.res.x, L.res.z) > .185 * U, e = loose ? .5 : plant && o.up < .02 ? 1 : smooth(0, .8, r); if (loose) v.up += .035; o.fwd = m.fwd; o.lat = m.lat; o.up = lerp(o.up, v.up, e); o.toe = lerp(o.toe, v.toe, e); this.planted[side] = plant && e === 1 && !loose; L.at = toWorld(o.fwd, o.lat); L.was = d; continue;
+        const m = toModel(w.x + L.res.x, w.z + L.res.z), loose = plant && Math.hypot(L.res.x, L.res.z) > .218 * U, e = loose ? .5 : plant && o.up < .02 ? 1 : smooth(0, .8, r); if (loose) v.up += .035; o.fwd = m.fwd; o.lat = m.lat; o.up = lerp(o.up, v.up, e); o.toe = lerp(o.toe, v.toe, e); this.planted[side] = plant && e === 1 && !loose; L.at = toWorld(o.fwd, o.lat); L.was = d; continue;
       }
       if (kicking && side === near) { L.mode = 'free'; o.fwd = lerp(o.fwd, pose.fwd, .5); o.lat = pose.lat; o.up = pose.up; o.toe = pose.toe; L.at = toWorld(o.fwd, o.lat); continue; } // the contact rules this foot
       if (pose.up > .004 || Math.abs(b[I.dive]) > 1 || Math.abs(b[I.lift]) > .002) { const v = show ? clamp(a.dt / .03) : 1; o.fwd = lerp(o.fwd, pose.fwd, v); o.lat = lerp(o.lat, pose.lat, v); o.up = lerp(o.up, pose.up, v); o.toe = lerp(o.toe, pose.toe, v); L.mode = 'free'; L.at = toWorld(o.fwd, o.lat); continue; }

@@ -10,6 +10,7 @@ import { Game } from '../src/game.ts';
 import type { Look } from '../src/data/kit.ts';
 import type { Shot } from '../src/render/stage.ts';
 const F = (window as any).Finta, { app, stage, sound, store } = F, W = 1280, H = 720;
+const NAME = new Image(); NAME.src = 'img/fominha.webp'; await NAME.decode();
 const HERO: Look = { ...store.data.look };
 interface Take { rival: string; arena: string; power?: string; lead: number; tail: number; text?: string; small?: string; mods?: string[]; boss?: boolean; nod?: boolean }
 const TAKES: Take[] = [
@@ -27,8 +28,8 @@ const box = Object.assign(document.createElement('canvas'), { width: 960, height
 const pace = async (each: (now: number) => boolean) => { const ch = new MessageChannel(); let next = performance.now(); await new Promise<void>(ok => { ch.port1.onmessage = () => { const now = performance.now(); if (now >= next) { next = Math.max(next + 1000 / 60, now - 20); stage.renderer._nodes.nodeFrame.update(); if (!each(now)) return ok(); } ch.port2.postMessage(0); }; ch.port2.postMessage(0); }); };
 const big = (text: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = 'left') => { c.font = `${size}px "Fominha Letreiro"`; c.textAlign = align; c.lineJoin = 'round'; c.lineWidth = size * .07; c.strokeStyle = c.fillStyle = '#16161e'; for (let i = 5; i >= 0; i--) { c.strokeText(text, x + i * size * .009, y + i * size * .008); } c.fillStyle = col; c.fillText(text, x, y); };
 function dress(frame: number, text?: string, small?: string) {
-  c.drawImage(stage.canvas, 0, 0, W, H); c.drawImage(stage.over, 0, 0, W, H); if (text) { const k = Math.min(1, frame / 12), x = 64 - (1 - k) ** 3 * 500; big(text, x, H - (small ? 92 : 56), 96, '#f4f3ea'); if (small) big(small, x, H - 46, 40, '#ffc61a'); }
-  if (frame < 9) { const p = frame / 9; c.fillStyle = '#ffc61a'; c.beginPath(); c.moveTo(W * p * 1.5 - 160, 0); c.lineTo(W * 1.6, 0); c.lineTo(W * 1.6, H); c.lineTo(W * p * 1.5 - 360, H); c.fill(); }
+  c.drawImage(stage.canvas, 0, 0, W, H); c.drawImage(stage.over, 0, 0, W, H); if (text) { const k = Math.min(1, frame / 12), x = 64 - (1 - k) ** 3 * 500; big(text, x, H - (small ? 92 : 56), 96, '#f3ead8'); if (small) big(small, x, H - 46, 40, '#f0a63a'); }
+  if (frame < 9) { const p = frame / 9; c.fillStyle = '#f0a63a'; c.beginPath(); c.moveTo(W * p * 1.5 - 160, 0); c.lineTo(W * 1.6, 0); c.lineTo(W * 1.6, H); c.lineTo(W * p * 1.5 - 360, H); c.fill(); }
 }
 function mute() { sound.init(); const out = sound.stream(); sound.master.disconnect(); sound.master.connect((sound as any).ear); return out as MediaStream | null; }
 export async function film(bits = 1.4e6) {
@@ -41,11 +42,11 @@ export async function film(bits = 1.4e6) {
     await pace(now => { count(now); sound.tick(); g.frame(now); dress(f, t.boss ? undefined : t.text, t.small); f++; return g.m.now - from < t.lead + t.tail; }); g.close();
     if (i === 6) { await menu(190, k => { const n = Math.min(SHOW.length - 1, Math.floor(k / 27)); return { cx: 0, cy: .74, height: 1.6, shift: -.16, tint: SHOW[n][1], acts: [{ side: 'player', look: SHOW[n][0], x: 0, turn: -.6 + (k % 27) * .02, act: k > 172 ? 'festa' : undefined }] }; }, '352 PEÇAS', 'as mais raras têm vida própria'); }
   }
-  rec.pause(); stage.place(arenaOf('luzes')); { let k = 0; await pace(now => { stage.menu(now, { arena: true, cx: 0, cy: .95, height: 2.7, acts: [] }); return ++k < 14; }); } rec.resume(); await menu(170, () => ({ cx: 0, cy: .95, height: 2.5, acts: [{ side: 'player', look: HERO, x: -1.5, act: 'vitoria' }, { side: 'bot', look: foe('eclipse').look, x: 1.5 }] }), undefined, undefined, f => { const k = Math.min(1, f / 14), s = 1 + (1 - k) ** 3 * .5; big('FOMINHA', W / 2, H * .42, 190 * s, '#f4f3ea', 'center'); if (f > 26) big('Um contra um. Ninguém passa a bola.', W / 2, H * .54, 56, '#ffc61a', 'center'); if (f > 150) { c.fillStyle = `rgba(22,22,30,${(f - 150) / 20})`; c.fillRect(0, 0, W, H); } });
+  rec.pause(); stage.place(arenaOf('luzes')); { let k = 0; await pace(now => { stage.menu(now, { arena: true, cx: 0, cy: .95, height: 2.7, acts: [] }); return ++k < 14; }); } rec.resume(); await menu(170, () => ({ cx: 0, cy: .95, height: 2.5, acts: [{ side: 'player', look: HERO, x: -1.5, act: 'vitoria' }, { side: 'bot', look: foe('eclipse').look, x: 1.5 }] }), undefined, undefined, f => { const k = Math.min(1, f / 14), s = 1 + (1 - k) ** 3 * .5; { const w = 900 * s; c.drawImage(NAME, W / 2 - w / 2, H * .34 - w * .136, w, w * .271); } if (f > 26) big('Um contra um. Ninguém passa a bola.', W / 2, H * .54, 56, '#f0a63a', 'center'); if (f > 150) { c.fillStyle = `rgba(22,22,30,${(f - 150) / 20})`; c.fillRect(0, 0, W, H); } });
   rec.stop(); await done; const file = new Blob(parts, { type: kind.split(';')[0] }), ext = kind.includes('mp4') ? 'mp4' : 'webm'; await fetch('/__guardar/trailer.' + ext, { method: 'POST', body: file }); return { ext, mb: +(file.size / 1e6).toFixed(2), quadros: total, atrasados: late, cortes: cuts.map(x => x.t.arena + ':' + x.seed + '@' + x.step), som: !!ear };
 }
 export async function cover() {
   F.stop(); const look = HERO; await stage.ready([look]); await stage.warm(look); const shot: Shot = { cx: 0, cy: .70, height: 1.50, shift: -.27, ball: { n: 0, x: .35, y: .118, r: .113, rest: true }, acts: [{ side: 'player', look, x: 0, turn: -.32, mood: 'confianca' }] }; await stage.photo(shot, 1200, 630); await new Promise(r => setTimeout(r, 900)); const pic: HTMLCanvasElement = await stage.photo(shot, 1200, 630), k = pic.getContext('2d')!;
   const put = (t: string, y: number, s: number, col: string, deep = '') => { k.font = `${s}px "Fominha Letreiro"`; if (deep) { k.fillStyle = deep; for (let i = 10; i; i--) k.fillText(t, 56 + i * s * .0046, y + i * s * .004); } k.fillStyle = col; k.fillText(t, 56, y); };
-  put('FOMINHA', 330, 236, '#d8142c', '#1d2f8a'); put('UM CONTRA UM. NINGUÉM PASSA A BOLA.', 402, 40, '#1d2f8a'); const b: Blob = await new Promise(ok => pic.toBlob(x => ok(x!), 'image/jpeg', .88)); await fetch('/__guardar/capa.jpg', { method: 'POST', body: b }); return Math.round(b.size / 1000) + ' kB';
+const g = k.createLinearGradient(0, 0, 640, 0); g.addColorStop(0, '#07080be8'); g.addColorStop(1, '#07080b00'); k.fillStyle = g; k.fillRect(0, 0, 1200, 630); k.drawImage(NAME, 44, 190, 660, 179); put('UM CONTRA UM. NINGUÉM PASSA A BOLA.', 430, 38, '#f3ead8'); const b: Blob = await new Promise(ok => pic.toBlob(x => ok(x!), 'image/jpeg', .88)); await fetch('/__guardar/capa.jpg', { method: 'POST', body: b }); return Math.round(b.size / 1000) + ' kB';
 }

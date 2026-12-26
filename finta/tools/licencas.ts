@@ -1,5 +1,6 @@
 // Writes public/licencas.txt from what is really installed. Run after changing a dependency.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+const ART = ['='.repeat(72), 'Arte de base (CC0 1.0, domínio público)', '='.repeat(72), '', 'MakeHuman e MPFB: corpo, pele e rosto que serviram de base aos atletas. https://static.makehumancommunity.org', 'Poly Haven: texturas, luzes e objetos usados nas arenas e nos pisos. https://polyhaven.com', 'Draco (Google, Apache-2.0): abre os modelos comprimidos. https://github.com/google/draco, licença em https://www.apache.org/licenses/LICENSE-2.0', 'Texto da CC0: https://creativecommons.org/publicdomain/zero/1.0/legalcode', ''];
 const deps = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies), out = ['Fominha usa estes trabalhos de outras pessoas. Obrigado.', ''];
 for (const d of deps) { const p = JSON.parse(readFileSync(`node_modules/${d}/package.json`, 'utf8')), f = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map(n => `node_modules/${d}/${n}`).find(existsSync); if (!f) throw new Error('sem licença: ' + d); out.push('='.repeat(72), `${d} ${p.version} (${p.license})`, '='.repeat(72), '', readFileSync(f, 'utf8').trim(), ''); }
-writeFileSync('public/licencas.txt', out.join('\n')); console.log(deps.length, 'licenças');
+out.push(...ART); writeFileSync('public/licencas.txt', out.join('\n')); console.log(deps.length, 'licenças');

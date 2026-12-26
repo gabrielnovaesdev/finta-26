@@ -1,5 +1,5 @@
 // The skeleton in motion. Pure maths: a body of clips.ts goes in, one model-space turn per bone comes out.
-// Model space: Y up, the athlete faces +Z, its left is +X, one unit from sole to skull. Numbers match assets-src/atleta.py.
+// Model space: Y up, the athlete faces +Z, its left is +X, one unit from sole to skull. Numbers match assets-src/real/corpo.py.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ANK, I, lerp, smooth, SPLAY, type Body } from './clips.ts';
 
@@ -8,13 +8,14 @@ export const SIDES: Side[] = ['L', 'R'];
 export const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const RAD = Math.PI / 180, S45 = Math.SQRT1_2;
 export const REST = {
-  hips: V(0, .5, 0), spine: V(0, .545, 0), chest: V(0, .625, -.004), neck: V(0, .765, -.012), head: V(0, .822, -.002),
-  shoulder: V(.12, .74, -.008), arm: V(S45, -S45, 0), hip: V(.052, .478, 0), knee: V(.056, .27, .006), ankle: V(.058, .062, -.012),
+  hips: V(0, .5594, .0035), spine: V(0, .6054, -.0141), chest: V(0, .6750, -.0133), neck: V(0, .8685, .0075), head: V(0, .9227, .0251),
+  clav: V(.0128, .8271, .0153), shoulder: V(.1171, .8117, .0112), arm: V(S45, -S45, 0), hip: V(.0602, .5552, -.0023), knee: V(.0665, .3067, .0070), ankle: V(.0696, .0581, -.0137),
 };
 const THIGH = REST.knee.distanceTo(REST.hip), SHIN = REST.ankle.distanceTo(REST.knee), LEG = THIGH + SHIN - .0015;
-export const UPPER = .150, LOWER = .132;
+export const UPPER = .1465, LOWER = .1512;
+const TOEOUT = 8; // the feet of the model already point out this much
 // Point of the boot that meets the ball, from the ankle: forward and down.
-export const INSTEP = { fwd: .072, down: .012 };
+export const INSTEP = { fwd: .070, down: .012 };
 const KICKTOE = [[0, 0], [2, 52], [3, 66], [4, 34], [5, 12], [6, -6], [7, -18], [9, -24], [13, 0], [17, 0]];
 const toeAt = (f: number) => { let i = 1; while (i < KICKTOE.length - 1 && KICKTOE[i][0] < f) i++; const [a, v] = KICKTOE[i - 1], [b, w] = KICKTOE[i], t = Math.max(0, Math.min(1, (f - a) / (b - a))); return lerp(v, w, t * t * (3 - 2 * t)); };
 
@@ -66,7 +67,7 @@ export function solve(m: Motion): Pose {
     const hinge = V().crossVectors(bend, line).normalize(), r0 = V(sg(side) * REST.hip.x, REST.hip.y, REST.hip.z), r1 = V(sg(side) * REST.knee.x, REST.knee.y, REST.knee.z), r2 = V(sg(side) * REST.ankle.x, REST.ankle.y, REST.ankle.z);
     turn['thigh' + side] = between(r1.clone().sub(r0), X, knee.clone().sub(h), hinge);
     turn['shin' + side] = between(r2.clone().sub(r1), X, ankle.clone().sub(knee), hinge);
-    turn['foot' + side] = turnBy(toe[side], sg(side) * (w && side === near ? 0 : SPLAY));
+    turn['foot' + side] = turnBy(toe[side], sg(side) * (w && side === near ? 0 : SPLAY)).multiply(turnBy(0, -sg(side) * TOEOUT));
     if (side === near) instep = ankle.clone().add(V(0, -INSTEP.down, INSTEP.fwd).applyQuaternion(turnBy(toe[side])));
   }
   turn.spine = turnBy(lean * .72, hipYaw + chestYaw * .45, roll * .3);
@@ -74,13 +75,15 @@ export function solve(m: Motion): Pose {
   turn.neck = turnBy(lean * .5 + head * .4 + m.gaze.pitch * .3, (hipYaw + chestYaw) * .5 + m.gaze.yaw * .4, b[I.tilt] * .4);
   turn.head = turnBy(head + m.gaze.pitch, (hipYaw + chestYaw) * .15 + m.gaze.yaw + b[I.turn], b[I.tilt]);
   const chest = hips.clone().add(REST.spine.clone().sub(REST.hips).applyQuaternion(qh)).add(REST.chest.clone().sub(REST.spine).applyQuaternion(turn.spine)); joints.chest = chest;
-  joints.neck = chest.clone().add(REST.neck.clone().sub(REST.chest).applyQuaternion(qc)); joints.head = joints.neck.clone().add(REST.head.clone().sub(REST.neck).applyQuaternion(turn.neck)).add(V(0, .08, 0).applyQuaternion(turn.head));
+  joints.neck = chest.clone().add(REST.neck.clone().sub(REST.chest).applyQuaternion(qc)); joints.head = joints.neck.clone().add(REST.head.clone().sub(REST.neck).applyQuaternion(turn.neck)).add(V(0, .030, .006).applyQuaternion(turn.head));
   for (const side of SIDES) {
     const k = sg(side), at = side === near ? I.an : I.af, o = b[at + 2] * RAD, a = b[at] * RAD, c = a + b[at + 1] * RAD, tuck = Math.max(-.2, o * .35 - b[at + 1] * RAD * .12) - b[at + 3];
     const up = V(k * Math.sin(o), -Math.cos(a) * Math.cos(o), Math.sin(a) * Math.cos(o)).applyQuaternion(qc), fore = V(k * Math.sin(tuck), -Math.cos(c) * Math.cos(tuck), Math.sin(c) * Math.cos(tuck)).applyQuaternion(qc);
     const r = V(k * S45, -S45, 0), hinge0 = V().crossVectors(r, Z).normalize(), natural = V(-Math.cos(o), -k * Math.sin(o) * Math.cos(a), k * Math.sin(o) * Math.sin(a)).applyQuaternion(qc), hinge = V().crossVectors(up, fore).addScaledVector(natural, .4).normalize(); // a straight arm keeps its natural elbow
     turn['arm' + side] = between(r, hinge0, up, hinge); turn['fore' + side] = between(r, hinge0, fore, hinge); turn['hand' + side] = turn['fore' + side].clone();
-    const sh = joints['shoulder' + side] = chest.clone().add(V(k * REST.shoulder.x, REST.shoulder.y - REST.chest.y, REST.shoulder.z - REST.chest.z).applyQuaternion(qc)), el = joints['elbow' + side] = sh.clone().addScaledVector(up, UPPER); joints['wrist' + side] = el.clone().addScaledVector(fore, LOWER);
+    // The collar bone goes up with a raised arm and forward with one that reaches.
+    const high = Math.acos(Math.max(-1, Math.min(1, Math.cos(a) * Math.cos(o)))) / RAD, cl = turn['clav' + side] = qc.clone().multiply(turnBy(0, -k * 13 * Math.sin(a) * Math.cos(o), k * 26 * smooth(55, 165, high)));
+    const sh = joints['shoulder' + side] = chest.clone().add(V(k * REST.clav.x, REST.clav.y - REST.chest.y, REST.clav.z - REST.chest.z).applyQuaternion(qc)).add(V(k * (REST.shoulder.x - REST.clav.x), REST.shoulder.y - REST.clav.y, REST.shoulder.z - REST.clav.z).applyQuaternion(cl)), el = joints['elbow' + side] = sh.clone().addScaledVector(up, UPPER); joints['wrist' + side] = el.clone().addScaledVector(fore, LOWER);
   }
   // Dives and somersaults turn the finished figure over its hips.
   if (Math.abs(b[I.dive]) > .01 || b[I.lift]) {

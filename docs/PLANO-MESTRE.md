@@ -870,6 +870,12 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Feito:** nome Fominha, letra própria, menu no muro de campinho, cartazes, placar de placas, carregamento, ícones, capa e trailer novos; cabeceio em pé, no ar e de peixinho com treino, cinco desafios, seis conquistas, metas e prêmios; corpos sólidos; 15 peças novas, com o uniforme do clube do muro para quem começa; boina refeita. Detalhes e medidas em `docs/DECISOES.md`.
 
+### Etapa 14. Versão realista
+
+**Pedido:** qualidade visual inspirada no Mortal Kombat, algo realista feito no Blender, e abertura e tela de carregamento profissionais.
+
+**Feito na branch `evolucao`:** atleta realista com as 352 peças; onze arenas, túnel e vestiário renderizados no Blender; luz, materiais e câmera novos; torcida em três dimensões fotografada; filme de abertura em tempo real; carregamento; menus, placar, tela de gol e fim de jogo no padrão novo; ícones, capa, trailer e miniaturas refeitos. Como refazer cada parte: `assets-src/real/LEIA-ME.md`. **Falta:** testar em celular de verdade e em computador fraco.
+
 ---
 
 ## 10. Metas de desempenho e qualidade
@@ -880,7 +886,7 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 | Celular intermediário | 60 quadros por segundo na qualidade baixa |
 | Primeiro carregamento | Até 8 MB |
 | Cada arena | Até 5 MB, sob demanda |
-| Atleta vestido | Até 25 mil triângulos |
+| Atleta vestido | Até 115 mil triângulos (Etapa 14; antes, 25 mil) |
 | Memória de vídeo | Até 400 MB na qualidade alta |
 | Testes automáticos | Até 1 minuto em paralelo |
 | Partidas simuladas por versão | 1.000 por nível de dificuldade |

@@ -30,6 +30,6 @@ test('visual codificado volta igual e código estranho não entra', () => {
 test('peça fechada não entra por código, e a compra cobra uma vez', () => {
   store.data = fresh(); const l = allowed({ ...DEUS, back: 9 }); assert.notEqual(l.hat, DEUS.hat); assert.equal(l.back, 0); const it = ALL_ITEMS.find(i => i.how === 'loja' && i.grade === 3)!; assert.equal(buy(it), false); store.data.coins = 400; assert.equal(buy(it), true); assert.equal(store.data.coins, 50); assert(owns(it.cat, it.n)); assert.equal(buy(it), false); assert.equal(store.data.coins, 50);
 });
-test('200 visuais sorteados, DEUS Solar e Lunar: atleta vestido até 25 mil triângulos', () => {
-  let top = 0; const count = (l: Look) => parts(l).reduce((n, p) => n + meshes[p], 0); for (let i = 0; i < 200; i++) top = Math.max(top, count({ ...BASE, ...shuffle(true) } as Look)); const sol = count({ ...BASE, ...DEUS }), lua = count({ ...BASE, ...LUA } as Look); console.log(`  mais pesado ${top}, Solar ${sol}, Lunar ${lua}`); assert(Math.max(sol, lua) < 26500); assert(top < 27500);
+test('200 visuais sorteados, DEUS Solar e Lunar: atleta vestido até 115 mil triângulos', () => {
+  let top = 0; const count = (l: Look) => parts(l).reduce((n, p) => n + meshes[p], 0); for (let i = 0; i < 200; i++) top = Math.max(top, count({ ...BASE, ...shuffle(true) } as Look)); const sol = count({ ...BASE, ...DEUS }), lua = count({ ...BASE, ...LUA } as Look); console.log(`  mais pesado ${top}, Solar ${sol}, Lunar ${lua}`); assert(Math.max(sol, lua) < 115000); assert(top < 115000);
 });

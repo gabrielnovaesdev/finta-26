@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { browser, nap } from './navegador.ts';
-const root = process.argv[2] ?? 'dist', TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', glb: 'model/gltf-binary', woff2: 'font/woff2', webmanifest: 'application/manifest+json', txt: 'text/plain', mp4: 'video/mp4' };
+const root = process.argv[2] ?? 'dist', TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', wasm: 'application/wasm', jpg: 'image/jpeg', glb: 'model/gltf-binary', woff2: 'font/woff2', webmanifest: 'application/manifest+json', txt: 'text/plain', mp4: 'video/mp4' };
 let sent = 0; const server = createServer((q, r) => { let f = join(root, decodeURIComponent(new URL(q.url!, 'http://x').pathname)); if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) { r.statusCode = 404; return r.end(); } const b = readFileSync(f), tag = `"${b.length}-${Math.round(statSync(f).mtimeMs)}"`; r.setHeader('etag', tag); if (q.headers['if-none-match'] === tag) { r.statusCode = 304; return r.end(); } sent += b.length; r.setHeader('content-type', TYPES[f.split('.').pop()!] ?? 'application/octet-stream'); r.end(b); });
 await new Promise<void>(ok => server.listen(5299, '127.0.0.1', ok));
 const web = await browser(); let bad = '';

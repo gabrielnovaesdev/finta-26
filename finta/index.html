@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
     <title>Fominha | Futebol de um contra um</title>
     <meta name="description" content="Um contra um. Ninguém passa a bola. Crie seu craque, vença 24 rivais e chegue ao Eclipse.">
-    <meta name="theme-color" content="#1f4fb4">
+    <meta name="theme-color" content="#07080b">
+    <link rel="preload" href="img/capa.webp" as="image" fetchpriority="high">
     <link rel="preload" href="fontes/fominha-letreiro.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="icon" href="img/finta.svg" type="image/svg+xml">
+    <link rel="icon" href="img/icone-64.png" type="image/png">
     <link rel="apple-touch-icon" href="img/icone-apple.png">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="mobile-web-app-capable" content="yes">
@@ -26,20 +27,21 @@
     <div id="ui"></div>
     <div id="carga" role="progressbar" aria-label="Fominha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <style>
-        @font-face{font-family:Letreiro;font-display:block;src:url(fontes/fominha-letreiro.woff2) format('woff2')}
-        /* A wall being painted: the name fills with red as things arrive, and the ball rolls along the skirting. */
-        #carga{--p:0;--chao:66%;position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(#cf1a2e 0 0) 0 var(--chao)/100% 10px no-repeat,linear-gradient(#e6e8dd 0 calc(var(--chao) + 20px),#1f4fb4 0);transition:translate .62s cubic-bezier(.7,0,.2,1)}
-        #carga.pronta{translate:-104% 0}
-        #carga::after{content:'';position:absolute;top:0;bottom:0;right:-3vw;width:6vw;background:#ffc61a;clip-path:polygon(0 0,70% 0,100% 9%,62% 19%,94% 33%,68% 47%,100% 61%,60% 74%,92% 88%,74% 100%,0 100%);opacity:0}#carga.pronta::after{opacity:1}
-        #carga .cnome{position:absolute;left:0;right:0;bottom:calc(100% - var(--chao) + 5vh);display:grid;justify-items:center}
-        #carga .cnome span{position:relative;font:400 min(24vw,52vh)/.74 Letreiro,'Arial Narrow',Impact,sans-serif;letter-spacing:-.022em;color:#16161e14;-webkit-text-stroke:2px #16161e40;white-space:nowrap}
-        #carga .cnome b{position:absolute;inset:-.1em -.12em;padding:.1em .12em;font-weight:400;color:#d8142c;-webkit-text-stroke:0;text-shadow:.012em .010em 0 #1d2f8a,.024em .020em 0 #1d2f8a,.036em .030em 0 #1d2f8a,.048em .040em 0 #1d2f8a;clip-path:polygon(0 0,calc(var(--p)*1.04% + .10em) 0,calc(var(--p)*1.04% - .02em) 22%,calc(var(--p)*1.04% + .12em) 41%,calc(var(--p)*1.04%) 63%,calc(var(--p)*1.04% + .09em) 82%,calc(var(--p)*1.04% - .03em) 100%,0 100%);transition:clip-path .35s ease-out}
-        #carga .cleva{position:absolute;left:0;right:46px;top:calc(var(--chao) - 46px);transform:translateX(calc(var(--p)*1%));transition:transform .35s ease-out}
-        #carga .cbola{width:46px;height:46px}#carga .cbola svg{display:block;width:100%;height:100%;transform:rotate(calc(var(--p)*22deg));transition:transform .35s ease-out}
-        @media (prefers-reduced-motion:reduce){#carga,#carga *{animation:none!important;transition:none!important}}
+        /* The tunnel before the match. The picture creeps forward, the lamp above fails now and then, and the line of light under the name says how far things are. */
+        #carga{--p:0;position:fixed;inset:0;z-index:20;overflow:hidden;background:#050609 url(data:image/webp;base64,UklGRuIAAABXRUJQVlA4INYAAABwBQCdASooABYAPu1yslOppqSipWgBMB2JZQDKtFv9hJocch6cypTRhZjmullZjPe9VpHAAP73QRdv3AUYwvTMO7VdVvN0+NJ18pxTcNKQJhfsNSBIM5d8QxMoUiOJOj6dvMn/9NfH4HwZoDMUn1VxNHZfS9F6sMEpFz/4mi7mhGSCL9T5BQuIVPSc1CUiUJRpf8hpDvH0ukmyo76oSW0MilkgwEYQpwdH1h2XBsfUKwKOANNCDq87dSr6jZX2KwNwoMay8s0zIucOdSCZ0VyGZ5EfIAAA) 50%/cover;color:#f3ead8;transition:opacity .7s ease}
+        #carga.pronta{opacity:0;pointer-events:none}
+        #carga .tunel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;transform-origin:68% 52%;animation:carga-anda 16s cubic-bezier(.2,.5,.4,1) both}@keyframes carga-anda{from{transform:scale(1)}to{transform:scale(1.09)}}
+        #carga::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#050609e0,#05060980 38%,transparent 62%),linear-gradient(0deg,#050609e6,transparent 34%),linear-gradient(#0506098c,transparent 22%)}
+        #carga::after{content:'';position:absolute;inset:0;z-index:1;background:#050609;opacity:0;animation:carga-lampada 7s steps(1) infinite}@keyframes carga-lampada{0%,61%,63%,66%,100%{opacity:0}62%{opacity:.26}65%{opacity:.14}}
+        #carga .centro{position:absolute;z-index:2;left:max(6vw,env(safe-area-inset-left));bottom:max(13vh,env(safe-area-inset-bottom));width:min(46vw,84vh,760px)}
+        #carga .cnome{display:block;width:100%;aspect-ratio:3.686;height:auto;filter:drop-shadow(0 16px 26px #000);animation:carga-nome .9s cubic-bezier(.2,.8,.2,1) both}@keyframes carga-nome{from{opacity:0;transform:translateY(14px);filter:drop-shadow(0 0 0 #000) brightness(2.4)}}
+        #carga .linha-c{position:relative;height:2px;margin:min(4.4vh,34px) .6% 0;background:#f3ead82e;transition:opacity .3s}#carga .linha-c i{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*1%);background:linear-gradient(90deg,#c9182b,#f0a63a 70%,#fff3d8);box-shadow:0 0 14px #ff9a3a99;transition:width .35s ease-out}#carga .linha-c i::after{content:'';position:absolute;right:-9px;top:-8px;width:18px;height:18px;border-radius:50%;background:radial-gradient(#fff6e0,#ffb45a66 34%,transparent 70%)}
+        #carga .aperte{position:absolute;left:0;right:0;bottom:-3.1em;margin:0 .6%;font:600 min(1.5rem,3.4vh)/1 'Barlow Condensed','Arial Narrow',sans-serif;animation:carga-chama 1.7s ease-in-out infinite alternate}@keyframes carga-chama{from{opacity:.45}to{opacity:1}}#carga.espera{cursor:pointer}#carga.espera .linha-c{opacity:.35}
+        @media (max-aspect-ratio:9/10){#carga .centro{width:auto;left:7vw;right:7vw;bottom:16vh}#carga::before{background:linear-gradient(0deg,#050609f2 16%,transparent 58%)}}
+        @media (prefers-reduced-motion:reduce){#carga,#carga *,#carga::after{animation:none!important;transition:none!important}}
       </style>
-      <div class="cnome" aria-hidden="true"><span>Fominha<b>Fominha</b></span></div>
-      <div class="cleva"><div class="cbola"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21" fill="#fff" stroke="#16161e" stroke-width="3.4"/><path d="M0-9 8.6-2.8 5.3 7.3H-5.3L-8.6-2.8ZM0-9V-19M8.6-2.8 18-6M5.3 7.3 11 15.4M-5.3 7.3-11 15.4M-8.6-2.8-18-6" fill="#16161e" stroke="#16161e" stroke-width="2.6" stroke-linejoin="round"/></svg></div></div>
+      <img class="tunel" src="img/capa.webp" alt="" fetchpriority="high" decoding="async">
+      <div class="centro"><img class="cnome" src="img/fominha.webp" alt="" fetchpriority="high"><div class="linha-c"><i></i></div></div>
     </div>
     <noscript>O Fominha precisa de JavaScript para rodar.</noscript>
     <script type="module" src="/src/main.ts"></script>

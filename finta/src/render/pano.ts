@@ -1,6 +1,5 @@
 // Cloth, boots and faces drawn from data. A new shirt is one entry in SHIRTS or one palette row: no new model.
 import { CanvasTexture, SRGBColorSpace } from 'three/webgpu';
-import type { Mood } from './clips.ts';
 import * as KIT from '../data/kit.ts';
 import type { Look } from '../data/kit.ts';
 import * as WEAR from '../data/wardrobe.ts';
@@ -167,78 +166,43 @@ export function tattoo(id: string, skin: string, old?: CanvasTexture) {
   }, old);
 }
 
-// ---- face. Units: 2560 pixels per model unit, origin on the axis at the height of the eyes.
-interface Traits { brow: number; tilt: number; open: number; mouth: 'line' | 'grit' | 'smile' | 'sad' | 'o' | 'smirk' | 'shout' | 'wave'; squint?: boolean; raise?: number }
-// Nine moods and the blink: ten expressions.
-const MOODS: Record<Mood, Traits> = {
-  foco: { brow: 0, tilt: .20, open: .86, mouth: 'line' }, esforco: { brow: 5, tilt: .36, open: .66, mouth: 'grit' }, alegria: { brow: -9, tilt: -.06, open: .5, mouth: 'smile', squint: true },
-  tristeza: { brow: -6, tilt: -.30, open: .62, mouth: 'sad' }, susto: { brow: -14, tilt: -.05, open: 1.18, mouth: 'o' }, raiva: { brow: 9, tilt: .50, open: .74, mouth: 'shout' },
-  deboche: { brow: 1, tilt: .10, open: .60, mouth: 'smirk', raise: -13 }, dor: { brow: 3, tilt: -.34, open: .3, mouth: 'wave', squint: true }, confianca: { brow: -2, tilt: .16, open: .74, mouth: 'smirk' },
-};
-export function face(look: Look, mood: Mood, blink: boolean, brow: string, old?: CanvasTexture) {
-  const iris0 = look.gaze === 13 ? GOLD : KIT.irisTone(look.gaze), m = mood === 'foco' && look.mouth ? { ...MOODS.foco, mouth: REST[look.mouth] ?? 'line' } : MOODS[mood], god = look.gaze === 13;
-  const skinDark = tintOf(KIT.tones[look.skin] ?? KIT.tones[0], -.42);
-  const browId = WEAR.BROWS[Number(look.brow ?? 0)] ?? '', detail = WEAR.FACES[Number(look.face ?? 0)] ?? '', wide = look.gaze === 2 ? .86 : look.gaze === 8 ? .9 : 1;
-  return sheet(512, 614, c => {
-    c.translate(256, 614 - (.8835 - .78) * 2560); c.lineCap = 'round'; c.lineJoin = 'round'; warpaint(c, look.body); marks(c, detail, skinDark, brow); if (Number(look.beard) === 1) stubble(c, brow);
-    for (const k of [-1, 1]) {
-      c.save(); c.translate(k * 80, 0); c.scale(k * 1.16, 1.18); // +x is the outer corner
-      const h = 25 * m.open * wide, iris = look.gaze === 6 && k > 0 ? '#65e5ff' : iris0;
-      if (blink || m.squint) {
-        c.strokeStyle = INKY; c.lineWidth = 9; c.beginPath(); c.moveTo(-34, blink ? 6 : 8); c.quadraticCurveTo(0, blink ? 16 : -20, 37, blink ? 4 : 6); c.stroke();
-      } else {
-        const eye = new Path2D(`M-34 ${8} Q-20 ${-h * .95} 6 ${-h} Q30 ${-h * .8} 40 ${-6} Q34 ${h * .62} 4 ${h * .70} Q-22 ${h * .72} -34 8Z`);
-        c.fillStyle = '#fbfcff'; c.fill(eye); c.save(); c.clip(eye);
-        c.fillStyle = '#b9c4dc'; c.fillRect(-50, -h - 6, 100, 13);
-        const x = 3 - k * 0; c.fillStyle = INKY; c.beginPath(); c.arc(x, -3, 20, 0, TAU); c.fill(); c.fillStyle = iris; c.beginPath(); c.arc(x, -3, 16, 0, TAU); c.fill();
-        { const g2 = c.createLinearGradient(0, -19, 0, 13), i0 = iris.startsWith('#') ? iris : GOLD; g2.addColorStop(0, tintOf(i0, -.58)); g2.addColorStop(.5, i0); g2.addColorStop(1, tintOf(i0, .45)); c.fillStyle = g2; c.beginPath(); c.arc(x, -3, 16, 0, TAU); c.fill(); }
-        c.fillStyle = INKY; c.beginPath(); c.arc(x, -3, god ? 5 : 8, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - k * 6, -11, 6.2, 0, TAU); c.fill(); c.globalAlpha = .75; c.beginPath(); c.arc(x + k * 6, 6, 3.2, 0, TAU); c.fill(); c.globalAlpha = 1; c.restore();
-        c.strokeStyle = INKY; c.lineWidth = 9.5; c.beginPath(); c.moveTo(-36, 5); c.quadraticCurveTo(-20, -h * .98, 6, -h - 1); c.quadraticCurveTo(31, -h * .84, 43, -8); c.stroke();
-        c.lineWidth = 3.4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(-14, h * .80); c.quadraticCurveTo(10, h * .84, 32, h * .42); c.stroke();
-      }
-      // Brow: one heavy tapered stroke.
-      c.translate(0, -42 + m.brow + (k > 0 ? m.raise ?? 0 : 0)); c.rotate(m.tilt * -.8); c.fillStyle = brow; browShape(c, browId, k);
-      c.restore();
-    }
-    // Nose shadow and mouth.
-    c.strokeStyle = skinDark; c.lineWidth = 4.5; c.beginPath(); c.moveTo(-15, 60); c.quadraticCurveTo(0, 68, 15, 60); c.stroke();
-    const y = 113; c.save(); c.translate(0, y); c.scale(1.3, 1.22); c.translate(0, -y); c.strokeStyle = INKY; c.lineWidth = 6.5; if (mood === 'foco' && look.mouth) c.scale(.94, .94);
-    if (m.mouth === 'line') { c.beginPath(); c.moveTo(-34, y + 2); c.quadraticCurveTo(0, y - 3, 34, y - 3); c.stroke(); c.lineWidth = 4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(-14, y + 17); c.quadraticCurveTo(0, y + 20, 14, y + 17); c.stroke(); }
-    if (m.mouth === 'sad') { c.beginPath(); c.moveTo(-30, y + 11); c.quadraticCurveTo(0, y - 12, 30, y + 11); c.stroke(); }
-    if (m.mouth === 'grit') { const p = new Path2D(`M-38 ${y - 8} Q0 ${y - 15} 40 ${y - 12} Q42 ${y + 10} 26 ${y + 14} Q0 ${y + 17} -26 ${y + 13} Q-42 ${y + 8} -38 ${y - 8}Z`); c.fillStyle = '#fbfcff'; c.fill(p); c.lineWidth = 3; for (const x of [-20, -5, 10, 25]) { c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x, y + 14); c.stroke(); } c.beginPath(); c.moveTo(-36, y + 1); c.lineTo(38, y + 0); c.stroke(); c.lineWidth = 6.5; c.stroke(p); }
-    if (m.mouth === 'smile') { const p = new Path2D(`M-46 ${y - 14} Q0 ${y - 4} 46 ${y - 14} Q38 ${y + 34} 0 ${y + 36} Q-38 ${y + 34} -46 ${y - 14}Z`); c.fillStyle = '#5b1526'; c.fill(p); c.save(); c.clip(p); c.fillStyle = '#fbfcff'; c.fillRect(-60, y - 20, 120, 19); if (look.mouth === 12) { c.fillStyle = GOLD; c.fillRect(8, y - 20, 13, 19); } if (look.mouth === 11) { c.beginPath(); for (const q of [-22, 22]) { c.moveTo(q - 7, y - 2); c.lineTo(q, y + 13); c.lineTo(q + 7, y - 2); } c.fill(); } c.fillStyle = '#e0647a'; c.beginPath(); c.ellipse(0, y + 36, 26, 15, 0, 0, TAU); c.fill(); c.restore(); c.stroke(p); }
-    if (m.mouth === 'smirk') { c.beginPath(); c.moveTo(-28, y + 3); c.quadraticCurveTo(8, y + 9, 38, y - 11); c.stroke(); c.lineWidth = 4; c.strokeStyle = skinDark; c.beginPath(); c.moveTo(42, y - 18); c.quadraticCurveTo(49, y - 10, 45, y - 3); c.stroke(); }
-    if (m.mouth === 'wave') { c.beginPath(); c.moveTo(-32, y + 6); c.quadraticCurveTo(-18, y - 8, -4, y + 3); c.quadraticCurveTo(12, y + 12, 32, y - 4); c.stroke(); }
-    if (m.mouth === 'shout') { const p = new Path2D(`M-36 ${y - 12} Q0 ${y - 20} 36 ${y - 12} Q34 ${y + 26} 0 ${y + 27} Q-34 ${y + 26} -36 ${y - 12}Z`); c.fillStyle = '#5b1526'; c.fill(p); c.save(); c.clip(p); c.fillStyle = '#fbfcff'; c.fillRect(-60, y - 22, 120, 15); c.fillRect(-60, y + 17, 120, 14); c.restore(); c.stroke(p); }
-    if (m.mouth === 'o') { c.fillStyle = '#5b1526'; c.beginPath(); c.ellipse(0, y + 4, 15, 19, 0, 0, TAU); c.fill(); c.stroke(); }
-    c.restore();
+// ---- face: what lies on the skin. One unit of the canvas is 1/9309 of the athlete; the eyes are at (512 ± 150, 314), the lips at 690.
+export function face(look: Look, brow: string, old?: CanvasTexture) {
+  const dark = tintOf(KIT.tones[look.skin] ?? KIT.tones[0], -.62), id = WEAR.BROWS[Number(look.brow ?? 0)] ?? '', detail = WEAR.FACES[Number(look.face ?? 0)] ?? '';
+  return sheet(1024, 1024, c => {
+    c.translate(512, 314); c.lineCap = c.lineJoin = 'round'; warpaint(c, look.body); marks(c, detail, dark); if (Number(look.beard ?? 0) === 1) stubble(c, brow); for (const k of [-1, 1]) brows(c, id, k, brow);
   }, old);
 }
-const INKY = '#10131f';
-const REST: Traits['mouth'][] = ['line', 'smile', 'smirk', 'o', 'line', 'grit', 'line', 'smile', 'smirk', 'wave', 'shout', 'smile', 'smile'];
-function browShape(c: C, id: string, k: number) {
-  c.save(); if (id === 'grossa') c.scale(1.04, 1.55); if (id === 'fina') c.scale(1, .52); if (id === 'arqueada') c.rotate(-.16);
-  c.beginPath(); if (id === 'reta') { c.moveTo(-44, -2); c.lineTo(48, -4); c.lineTo(50, 8); c.lineTo(-42, 14); } else if (id === 'raio') { c.moveTo(-44, 10); c.lineTo(2, -12); c.lineTo(-2, 0); c.lineTo(50, -12); c.lineTo(6, 14); c.lineTo(9, 4); c.lineTo(-40, 22); } else { c.moveTo(-43, 9); c.quadraticCurveTo(-6, -13, 45, -7); c.quadraticCurveTo(52, -4, 50, 0); c.quadraticCurveTo(0, 0, -40, 22); c.quadraticCurveTo(-48, 17, -43, 9); } c.fill();
-  if (id === 'falhada' && k > 0) { c.globalCompositeOperation = 'destination-out'; c.fillRect(12, -30, 8, 60); } c.restore();
+// Brows hair by hair: they rise at the nose and lie down towards the temple.
+function brows(c: C, id: string, k: number, col: string) {
+  const r = rnd(41), thick = id === 'grossa' ? 1.5 : id === 'fina' ? .55 : 1, arch = id === 'arqueada' ? 34 : id === 'reta' ? 4 : 18; c.save(); c.scale(k, 1); c.strokeStyle = col;
+  for (let i = 0; i < 460 * Math.min(1.2, thick + .15); i++) {
+    const t = Math.pow(r(), .85), body = Math.min(1, .55 + t * 3) * (1 - .78 * Math.pow(t, 2.2)), zig = id === 'raio' ? (t < .33 ? t * 60 : t < .6 ? 20 - (t - .33) * 110 : -10 + (t - .6) * 45) : 0; if (id === 'falhada' && k > 0 && t > .60 && t < .69) continue;
+    const x = 66 + t * 190, y = -74 - arch * Math.sin(Math.min(1, t * 1.25) * Math.PI * .5) + 34 * Math.pow(t, 3) + zig + (r() - .5) * 38 * thick * body, a = -1.25 + Math.min(1, t * 2.2) * 1.12 + t * .35 + (r() - .5) * .35, l = 20 + r() * 16;
+    c.globalAlpha = .45 + r() * .45; c.lineWidth = 1.7 + r() * 1.3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * l * .6, y + Math.sin(a) * l * .6 - 1, x + Math.cos(a + .25) * l, y + Math.sin(a + .25) * l); c.stroke();
+  }
+  c.restore();
 }
-// Face paint keeps the three colours of its number.
 function warpaint(c: C, n: number) {
-  if (!n) return; const [a, b, d] = KIT.palette[n] ?? KIT.palette[0]; c.save(); c.lineWidth = 11;
-  if (n >= 11) { const p = new Path2D(['M-34 -18L44 0L-28 20L-10 0Z', 'M-38 20L-16 -18L24 -10L38 -32L30 6L-6 0Z', 'M-42 4L-10 -20L8 0L38 -18L14 24Z'][n - 11]); for (const k of [-1, 1]) { c.save(); c.translate(k * 104, 72); c.scale(k, 1); c.fillStyle = n === 13 ? GOLD : b; c.fill(p); c.restore(); } }
-  else if (n === 8) for (const k of [-1, 1]) for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(k * 104 - 27 + (i % 3) * 18, 44 + Math.floor(i / 3) * 18, 18, 18); }
-  else if (n === 9) { c.fillStyle = a; c.fillRect(-256, -22, 512, 44); c.fillStyle = b; c.fillRect(-256, 22, 512, 8); }
-  else for (const k of [-1, 1]) [a, b, d].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.moveTo(k * 78, 52 + i * 15); c.lineTo(k * 132, 46 + i * 15); c.stroke(); });
+  if (!n) return; const [a, b, d] = KIT.palette[n] ?? KIT.palette[0]; c.save(); c.scale(2.05, 2.4); c.globalAlpha = .86; c.lineWidth = 9;
+  if (n >= 11) { const p = new Path2D(['M-34 -18L44 0L-28 20L-10 0Z', 'M-38 20L-16 -18L24 -10L38 -32L30 6L-6 0Z', 'M-42 4L-10 -20L8 0L38 -18L14 24Z'][n - 11]); for (const k of [-1, 1]) { c.save(); c.translate(k * 112, 70); c.scale(k, 1); c.fillStyle = n === 13 ? GOLD : b; c.fill(p); c.restore(); } }
+  else if (n === 8) for (const k of [-1, 1]) for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? b : a; c.fillRect(k * 112 - 27 + (i % 3) * 18, 44 + Math.floor(i / 3) * 18, 18, 18); }
+  else if (n === 9) { c.fillStyle = a; c.fillRect(-256, -20, 512, 42); c.fillStyle = b; c.fillRect(-256, 22, 512, 7); }
+  else for (const k of [-1, 1]) [a, b, d].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.moveTo(k * 84, 52 + i * 13); c.lineTo(k * 142, 44 + i * 13); c.stroke(); });
+  // Fingers leave streaks: the paint is not a sticker.
+  c.globalCompositeOperation = 'destination-out'; const r = rnd(7); for (let i = 0; i < 90; i++) { c.globalAlpha = .10 + r() * .22; c.lineWidth = .6 + r() * 1.3; const x = (r() - .5) * 420, y = -20 + r() * 150; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() < .5 ? -1 : 1) * (14 + r() * 26), y - 2 + r() * 5); c.stroke(); } c.restore();
+}
+function marks(c: C, id: string, dark: string) {
+  const r = rnd(23); c.save(); c.fillStyle = dark;
+  if (id === 'sardas') for (let i = 0; i < 150; i++) { const x = (r() + r() + r() - 1.5) * 330, y = 70 + (r() + r()) * 85; c.globalAlpha = .16 + r() * .34; c.beginPath(); c.arc(x, y, 1.6 + r() * 3, 0, TAU); c.fill(); }
+  if (id === 'pinta') { c.globalAlpha = .85; c.beginPath(); c.arc(132, 318, 8, 0, TAU); c.fill(); }
+  if (id === 'cicatriz') { c.lineWidth = 13; c.strokeStyle = '#8f4a3c'; c.globalAlpha = .5; const l = (dx: number) => { c.beginPath(); c.moveTo(-205 + dx, -120); c.quadraticCurveTo(-172 + dx, 20, -188 + dx, 190); c.stroke(); }; l(0); c.lineWidth = 6; c.strokeStyle = '#e9c3ac'; c.globalAlpha = .8; l(1); }
+  if (id === 'curativo') { c.translate(6, 128); c.rotate(-.06); c.fillStyle = '#d8b48a'; c.beginPath(); c.roundRect(-118, -30, 236, 60, 28); c.fill(); c.fillStyle = '#c69c6c'; c.fillRect(-38, -30, 76, 60); c.fillStyle = '#a97f52'; for (const x of [-92, -76, -60, 60, 76, 92]) for (const y of [-12, 0, 12]) { c.beginPath(); c.arc(x, y, 2.4, 0, TAU); c.fill(); } }
+  if (id === 'rubor') for (const k of [-1, 1]) { const g = c.createRadialGradient(k * 205, 190, 6, k * 205, 190, 110); g.addColorStop(0, 'rgba(190,40,40,.40)'); g.addColorStop(1, 'rgba(190,40,40,0)'); c.fillStyle = g; c.fillRect(-512, 60, 1024, 260); }
+  if (id === 'covinhas') for (const k of [-1, 1]) { const g = c.createRadialGradient(k * 178, 352, 1, k * 178, 352, 26); g.addColorStop(0, 'rgba(40,14,8,.55)'); g.addColorStop(1, 'rgba(40,14,8,0)'); c.fillStyle = g; c.fillRect(-512, 300, 1024, 110); }
+  if (id === 'pintura') { c.fillStyle = '#c23a1e'; c.globalAlpha = .88; c.beginPath(); c.moveTo(-512, 120); c.lineTo(512, 90); c.lineTo(512, 720); c.lineTo(-512, 720); c.fill(); c.strokeStyle = '#1b2442'; c.lineWidth = 20; for (let i = -4; i < 5; i++) { c.beginPath(); c.moveTo(i * 104, 112); c.lineTo(i * 104, 190 + (i & 1) * 80); c.stroke(); } }
   c.restore();
 }
-function marks(c: C, id: string, dark: string, brow: string) {
-  c.save(); if (id === 'sardas') { c.fillStyle = dark; c.globalAlpha = .55; for (const k of [-1, 1]) for (const [x, y] of [[46, 52], [62, 60], [78, 50], [94, 62], [70, 72], [52, 68], [106, 52]]) { c.beginPath(); c.arc(k * x, y, 4.2, 0, TAU); c.fill(); } }
-  if (id === 'pinta') { c.fillStyle = dark; c.beginPath(); c.arc(64, 98, 6.5, 0, TAU); c.fill(); }
-  if (id === 'cicatriz') { c.strokeStyle = '#ffffff'; c.globalAlpha = .62; c.lineWidth = 6; c.beginPath(); c.moveTo(-122, -52); c.lineTo(-96, 64); c.stroke(); c.lineWidth = 4; for (const y of [30, 46]) { c.beginPath(); c.moveTo(-114, y); c.lineTo(-92, y - 5); c.stroke(); } }
-  if (id === 'curativo') { c.translate(4, 34); c.rotate(-.08); c.fillStyle = '#f0d2a4'; c.beginPath(); c.roundRect(-46, -12, 92, 24, 11); c.fill(); c.fillStyle = '#d9b27c'; c.fillRect(-14, -12, 28, 24); }
-  if (id === 'rubor') { c.fillStyle = '#ff5a6e'; c.globalAlpha = .34; for (const k of [-1, 1]) { c.beginPath(); c.ellipse(k * 92, 66, 32, 18, 0, 0, TAU); c.fill(); } }
-  if (id === 'covinhas') { c.strokeStyle = dark; c.lineWidth = 5; for (const k of [-1, 1]) { c.beginPath(); c.arc(k * 78, 108, 12, k > 0 ? -1 : Math.PI - 1, k > 0 ? 1 : Math.PI + 1); c.stroke(); } }
-  if (id === 'pintura') { c.fillStyle = '#ff5a36'; c.globalAlpha = .92; c.beginPath(); c.moveTo(-256, 56); c.lineTo(256, 40); c.lineTo(256, 200); c.lineTo(-256, 200); c.fill(); c.strokeStyle = '#2b3a67'; c.lineWidth = 10; for (let i = -4; i < 5; i++) { c.beginPath(); c.moveTo(i * 52, 52); c.lineTo(i * 52, 80 + (i & 1) * 34); c.stroke(); } } void brow;
-  c.restore();
-}
-function stubble(c: C, brow: string) { const r = rnd(99); c.save(); c.fillStyle = brow; c.globalAlpha = .38; for (let i = 0; i < 520; i++) { const x = (r() - .5) * 330, y = 70 + r() * 140, e = Math.abs(x) / 165; if (y < 88 + (1 - e) * 26 && Math.abs(x) > 44 || Math.hypot(x / 1.5, y - 113) < 24) continue; c.fillRect(x, y, 3.6, 3.6); } c.restore(); }
+// Two days without shaving, thicker on the chin and over the lip.
+function stubble(c: C, brow: string) { const r = rnd(99); c.save(); c.strokeStyle = brow; for (let i = 0; i < 5200; i++) { const x = (r() - .5) * 900, y = 210 + r() * 430, e = Math.abs(x) / 450, line = 250 + e * e * -330 + (Math.abs(x) < 150 ? 40 : 90); if (y < line || Math.hypot(x / 118, (y - 376) / 44) < 1) continue; c.globalAlpha = .22 + r() * .34; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 5, y + 5 + r() * 5); c.stroke(); } c.restore(); }
 // ---- the ball: white is the panel, red the patch, green the seam (see BallView).
