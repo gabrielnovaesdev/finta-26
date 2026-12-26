@@ -1,11 +1,13 @@
 // One athlete: model, clothes, motion memory. It reads a character of the match and never writes to it.
-import { Bone, CanvasTexture, Color, Group, Matrix4, Object3D, Quaternion, SkinnedMesh, Vector3, type Mesh } from 'three/webgpu';
+import { Bone, CanvasTexture, Color, Group, Matrix4, Object3D, Quaternion, SkinnedMesh, Vector3, type BufferGeometry, type Mesh } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import * as KIT from '../data/kit.ts';
 import type { Look } from '../data/kit.ts';
 import { foot as footAt } from '../sim/field.ts';
-import { contour, inkFor, paint, type Paint } from './tinta';
+import { contour, INK, inkFor, paint, type Paint } from './tinta';
+import * as armario from './armario';
+import { GLASSES, TATTOOS, backOf, gearOf, partyOf } from '../data/wardrobe.ts';
 import * as pano from './pano';
 import { solve, type Motion, type Pose } from './pose';
 import { clamp, type Mood } from './clips';
@@ -22,7 +24,7 @@ export class Athlete {
   look!: Look; unit = 1; frame = 0;
   private rig: Object3D; private bones: Record<string, Bone> = {}; private rest: Record<string, Quaternion> = {}; private armature!: Object3D;
   private pieces: Record<string, SkinnedMesh> = {}; private lines: Record<string, SkinnedMesh> = {};
-  private cloth: any; private short: any; private sockMap?: CanvasTexture; private bootMap?: CanvasTexture; private faceMap?: CanvasTexture; private faceKey = '';
+  private cloth: any; private short: any; private sockMap?: CanvasTexture; private bootMap?: CanvasTexture; private faceMap?: CanvasTexture; private faceKey = ''; private inkMap?: CanvasTexture; private base: Record<string, BufferGeometry> = {}; private wearing = new Set<string>();
   private trunk = uniform(0); private limbs = uniform(0); private sockets: Record<string, Vector3> = {}; private hairSway = uniform(new Vector3()); private clothSway = uniform(new Vector3());
   private hairAt = new Vector3(); private hairV = new Vector3(); private clothAt = new Vector3(); private clothV = new Vector3();
   readonly anim = new Animator(); private lastX = 0; private lastVx = 0; private seed: number; private gaze = { yaw: 0, pitch: 0 };
@@ -35,7 +37,7 @@ export class Athlete {
     for (const [n, b] of Object.entries(this.bones)) this.rest[n] = b.getWorldQuaternion(new Quaternion());
     this.armature = this.bones.hips.parent!; this.rest['*'] = this.armature.getWorldQuaternion(new Quaternion()); this.inv.copy(this.armature.matrixWorld).invert();
     for (const m of skins) {
-      m.frustumCulled = false; m.castShadow = true; this.pieces[m.name] = m;
+      m.frustumCulled = false; m.castShadow = true; this.pieces[m.name] = m; this.base[m.name] = m.geometry;
       const line = new SkinnedMesh(m.geometry); line.bind(m.skeleton, m.bindMatrix); line.position.copy(m.position); line.quaternion.copy(m.quaternion); line.scale.copy(m.scale);
       line.frustumCulled = false; line.name = m.name + '_linha'; m.parent!.add(line); this.lines[m.name] = line;
     }
@@ -48,37 +50,48 @@ export class Athlete {
   }
   private proportion() { this.bones.head.scale.setScalar(HEAD); this.bones.handL.scale.setScalar(1.04); this.bones.handR.scale.setScalar(1.04); }
 
+  // Borrow a shape from a pack and give it a contour, once per athlete.
+  private take(name: string, geometry = armario.shape(name)?.geometry) {
+    if (!geometry) return false; const old = this.pieces[name]; if (old) { if (old.geometry !== geometry) { old.geometry = geometry; this.lines[name].geometry = geometry; } return true; }
+    const m = this.pieces[name] = armario.bind(name, this.bones, geometry), l = this.lines[name] = armario.bind(name, this.bones, geometry); l.name = name + '_linha'; m.castShadow = true; this.armature.add(m, l); return true;
+  }
+  // Packs still to be loaded for this look. Empty means it can be worn now.
+  needs(look: Look) { return armario.missing(armario.names(armario.wear(look), n => !!this.base[n])); }
   dress(look: Look) {
-    this.look = { ...look }; const god = look.clothes === 14;
-    const skin = KIT.tones[look.skin] ?? KIT.tones[0], hairColor = look.hair === 19 ? '#3fe0cf' : look.hairColor;
+    this.look = { ...look }; const w = armario.wear(look), hat = w.hat, plasma = w.hair === 'cabelo_plasma', silver = plasma && look.hair === 21;
+    const skin = KIT.tones[look.skin] ?? KIT.tones[0], hairColor = plasma ? silver ? '#cfdcf5' : '#3fe0cf' : look.hairColor;
     this.cloth = pano.shirt(look, this.cloth); this.short = pano.shorts(look, this.short);
-    const sock = pano.sock(look, this.sockMap), boot = pano.boot(look, this.bootMap); this.sockMap = sock.map; this.bootMap = boot.map; this.faceKey = ''; this.mood('foco', false);
-    const set = (names: string[], o: Paint, shown = true) => {
-      const main = paint(o), line = contour(o);
-      for (const n of names) { const m = this.pieces[n]; if (!m) continue; (m.material as any)?.dispose?.(); m.material = main; m.visible = shown; this.lines[n].material = line; this.lines[n].visible = shown; }
-    };
-    const sway = this.clothSway, trunk = this.trunk as any, limbs = this.limbs as any; this.build(Number(look.build ?? 1));
-    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85 }); set(['bracoL', 'bracoR', 'coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs });
-    set(['camisa'], { map: this.cloth.map, glow: god ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk }); set(['gola'], { base: this.cloth.trim, gloss: god ? 'metal' : 'cloth', line: .7, ink: '#0c142e' });
-    set(['short'], { map: this.short.map, glow: look.shorts === 13 ? this.short.glow : undefined, ink: inkFor(this.short.base), sway, bulk: trunk });
+    const sock = pano.sock(look, this.sockMap), boot = pano.boot(look, this.bootMap); this.sockMap = sock.map; this.bootMap = boot.map; this.faceKey = ''; this.mood('foco', false); const ink = TATTOOS[Number(look.tattoo ?? 0)]; if (ink) this.inkMap = pano.tattoo(ink, skin, this.inkMap);
+    for (const n of Object.keys(this.pieces)) this.pieces[n].visible = this.lines[n].visible = false; this.wearing.clear();
+    const set = (names: string[], o: Paint) => { const main = paint(o), line = contour(o); for (const n of names) { if (!this.pieces[n] && !this.take(n)) continue; const m = this.pieces[n]; (m.material as any)?.dispose?.(); m.material = main; (this.lines[n].material as any)?.dispose?.(); this.lines[n].material = line; m.visible = this.lines[n].visible = true; this.wearing.add(n); } };
+    const sway = this.clothSway, trunk = this.trunk as any, limbs = this.limbs as any, metal = !!this.cloth.god, shirt = w.cut ? 'camisa_' + w.cut : 'camisa', neck = w.cut ? 'gola_' + w.cut : 'gola'; this.build(Number(look.build ?? 1));
+    set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85 }); set(['bracoL', 'bracoR'], { base: skin, decal: ink ? this.inkMap : undefined, gloss: 'skin', bulk: limbs }); set(['coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs }); if (w.cut === 'regata') set(['ombros'], { base: skin, gloss: 'skin', bulk: limbs });
+    set([shirt], { map: this.cloth.map, glow: this.cloth.lit ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk }); set([neck], { base: w.cut === 'capuz' ? this.cloth.main : this.cloth.trim, gloss: metal ? 'metal' : 'cloth', line: .7, ink: INK, bulk: trunk });
+    set(['short'], { map: this.short.map, glow: this.short.lit ? this.short.glow : undefined, ink: inkFor(this.short.base), sway, bulk: trunk });
     set(['meiaL', 'meiaR'], { map: sock.map, ink: inkFor(sock.base), bulk: limbs }); set(['chuteiraL', 'chuteiraR'], { map: boot.map, gloss: 'boot', ink: inkFor(boot.base) });
-    set(['solaL', 'solaR'], { base: boot.sole, gloss: 'boot', line: .8 }); set(['cadarcoL', 'cadarcoR'], { base: boot.lace, line: .4, emit: look.shoes === 15 ? .5 : 0 });
-    const style = look.hair === 19 ? 'plasma' : look.hair === 1 ? 'raio' : look.hair ? 'classico' : '';
-    for (const n of ['plasma', 'raio', 'classico']) set(['cabelo_' + n], { base: hairColor, gloss: 'hair', tip: n === 'plasma' ? '#ffe9a0' : undefined, shade: n === 'plasma' ? '#5aa0b8' : undefined, ink: n === 'plasma' ? '#0b3a4a' : inkFor(hairColor), sway: this.hairSway, emit: n === 'plasma' ? .16 : 0, line: 1.05, hot: n === 'plasma' ? .8 : .5 }, style === n);
-    set(['faixa'], { base: KIT.palette[look.clothes]?.[1] ?? '#ffffff', line: .8 }, look.hat === 1); set(['coroa'], { base: '#f2c55c', gloss: 'metal', emit: 1.1, line: .55, ink: '#5b3410' }, look.hat === 13);
+    set(['solaL', 'solaR'], { base: boot.sole, gloss: 'boot', line: .8 }); set(['cadarcoL', 'cadarcoR'], { base: boot.lace, line: .4, emit: boot.lit ? .5 : 0 });
+    if (w.hair && (this.base[w.hair] || armario.shape(w.hair))) {
+      const g = this.base[w.hair] ?? armario.shape(w.hair)!.geometry; this.take(w.hair, armario.press(w.hair, g, hat)); const tip = plasma ? silver ? '#8fa6ff' : '#ffe9a0' : look.hair2 ? String(look.hair2) : undefined;
+      set([w.hair], { base: hairColor, gloss: 'hair', tip, shade: plasma ? silver ? '#8d9cd0' : '#5aa0b8' : undefined, ink: plasma ? '#0b3a4a' : inkFor(hairColor), sway: this.hairSway, emit: plasma ? .16 : look.hair === 16 ? .12 : 0, line: 1.05, hot: plasma ? .8 : .5 });
+    }
+    if (w.beard) set([w.beard], { base: hairColor, gloss: 'hair', line: .7, ink: inkFor(hairColor), hot: .3 });
+    if (hat) set([hat.model], look.hat === 1 ? { base: this.cloth.trim, line: .8 } : { base: hat.c[0], tip: hat.c[1] === hat.c[0] ? undefined : hat.c[1], gloss: hat.metal ? 'metal' : 'cloth', emit: hat.emit, line: hat.god === 'sol' ? .55 : .85, ink: hat.metal ? '#5b3410' : inkFor(hat.c[0]) });
+    if (w.glass) { const g = GLASSES[look.eyes]; set(['oculos_' + w.glass], { base: g.frame, gloss: 'metal', line: .45 }); set(['lente_' + w.glass], { base: g.lens, gloss: 'boot', line: .3, emit: g.emit, hot: .3 }); }
+    if (w.gear) { const c = gearOf(Number(look.gear))!.c; set(w.both ? [w.gear + 'L', w.gear + 'R'] : [w.gear + 'L'], { base: c, line: .65, ink: inkFor(c), bulk: limbs }); }
+    if (w.back) { const b = backOf(Number(look.back))!; set(['costas_' + w.back], { base: b.c[0], emit: b.emit, ink: inkFor(b.c[0]), bulk: undefined, gloss: w.back === 'foguete' ? 'metal' : 'cloth' }); }
   }
   get god() { return this.look.hat === 13; }
   crown(alpha: number) { const on = this.god && alpha > .02; for (const m of [this.pieces.coroa, this.lines.coroa]) if (m) { m.visible = on; } }
   private mood(m: Mood, blink: boolean) {
     const k = m + blink; if (k === this.faceKey) return; this.faceKey = k;
-    const dark = this.look.hair === 19 ? '#1c8f86' : '#' + new Color(this.look.hairColor).multiplyScalar(.42).getHexString();
-    this.faceMap = pano.face(this.look, m, blink, this.look.hair === 19 ? dark : '#1a1512', this.faceMap);
+    const plasma = this.look.hair === 19 || this.look.hair === 21, dark = plasma ? this.look.hair === 21 ? '#5a6aa8' : '#1c8f86' : '#' + new Color(this.look.hairColor).multiplyScalar(.42).getHexString();
+    this.faceMap = pano.face(this.look, m, blink, plasma ? dark : '#1a1512', this.faceMap);
   }
 
   update(s: State, t: Tick) {
     const { dt } = t, U = this.unit = s.height / PX / tall(HEAD), time = t.now / 1000 + this.seed, still = t.still, A = this.anim, cx = s.x + s.width / 2, jumped = Math.abs(cx - this.lastX) > 60;
     const rx = wx(cx), ry = wy(s.y + s.height), cheer = s.celebrate > 0, sad = s.celebrate < 0;
-    A.update(s, { dt, time, unit: U, still, counting: t.counting, since: t.since, tired: t.tired, push: t.push, force: t.force, party: t.party, ended: t.ended, ball: t.ball ? { dx: (t.ball.x - cx) * s.facing, dy: s.y - t.ball.y + 13, vy: t.ball.vy ?? 0 } : undefined });
+    A.update(s, { dt, time, unit: U, still, counting: t.counting, since: t.since, tired: t.tired, push: t.push, force: t.force, party: t.party ?? partyOf(this.look), ended: t.ended, ball: t.ball ? { dx: (t.ball.x - cx) * s.facing, dy: s.y - t.ball.y + 13, vy: t.ball.vy ?? 0 } : undefined });
     const yaw = A.yaw * Math.PI / 180, sn = Math.sin(yaw), co = Math.cos(yaw); this.root.position.set(rx, ry, 0); this.root.rotation.set(0, yaw, 0); this.root.scale.setScalar(U);
     // The eyes follow the ball and the head stays turned to the camera.
     let pitch = 0, turn = 0; if (t.ball && !cheer && !sad && !t.force) { const by = wy(t.ball.y) - (ry + .88 * U), bx = (wx(t.ball.x) - rx) * s.facing; pitch = -clamp(Math.atan2(by, Math.max(.5, Math.abs(bx))) * 180 / Math.PI, -28, 34) * .8; turn = bx < 0 ? -26 : 0; }

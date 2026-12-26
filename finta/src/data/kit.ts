@@ -17,9 +17,3 @@ export const shortsTone = (n: number, main: string, shorts: string): [string, st
 export const irisTone = (g: number) => [ink, '#594536', '#497190', '#882e22', '#159864', '#ef9533', '#529be5', '#65e5ff', '#ed5c23', '#ffca40', '#ff4374', '#ac92ff', halo, gold][g] ?? ink;
 export const DEUS = { gaze: 13, hat: 13, clothes: 14, shorts: 13, shoes: 15, hair: 19 } as const;
 export const BASE: Look = { skin: 0, gaze: 0, shorts: 0, body: 1, hair: 1, hairColor: '#ffd700', eyes: 0, mouth: 1, clothes: 1, shoes: 1, hat: 0 };
-// Two colours that stand for a side: a dark shirt answers with its trim.
-export function teamColours(look: Look): [string, string] {
-  if (look.clothes === 14) return [gold, halo];
-  const k = palette[look.clothes] ?? palette[0], light = (h: string) => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
-  const main = k.find(c => light(c) > .24) ?? '#e9f0fa'; return [main, k.find(c => c !== main && light(c) > .24) ?? '#e9f0fa'];
-}

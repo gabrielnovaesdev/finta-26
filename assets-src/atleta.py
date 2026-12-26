@@ -440,20 +440,27 @@ def tips(name):
         return np.clip((d - .012) / (far * .72), 0, 1).astype(F)
     return f
 
-piece('rosto', 'pele', lambda P: np.maximum(head(P), .738 - P[..., 1]), (-.10, .725, -.115), (.10, 1.012, .122), .0032, 4200, W_head, uv_face, soft=soft_face)
-piece('braco', 'pele', lambda P: smax(smin(arm(P), hand(P), .010), .072 - (P - SHOULDER) @ D45, .003), (.10, .40, -.065), (.41, .735, .065), .0033, 1900, lambda P, W: w_arm(P, W, 1.0), sides=True)
-piece('coxa', 'pele', lambda P: smax(smax(leg(P), P[..., 1] - .347, .003), .196 - P[..., 1], .003), (-.02, .185, -.085), (.13, .385, .085), .0042, 900, lambda P, W: w_leg(P, W, 1.0), sides=True)
-piece('camisa', 'camisa', shirt, (-.245, .41, -.115), (.245, .815, .125), .0044, 4400, W_shirt, uv_shirt, tip=lambda p: np.maximum(step(.56, .43, p[:, 1]), .7 * step(.05, SLEEVE, (mirror(p) - SHOULDER) @ D45) * (trunk(p) > .012)).astype(F))
-piece('gola', 'gola', collar, (-.085, .69, -.09), (.085, .815, .09), .0028, 900, lambda P, W: w_torso(P, W, 1.0))
-piece('short', 'short', shorts, (-.165, .305, -.10), (.165, .560, .10), .0044, 2200, W_shorts, uv_round(0, .31, .56), tip=lambda p: .8 * step(.44, .33, p[:, 1]).astype(F))
-piece('meia', 'meia', sock, (.0, .042, -.085), (.12, .226, .065), .0038, 700, lambda P, W: w_leg(P, W, 1.0), uv_round(ANKLE[0], .05, .22, True), sides=True)
-for nm, mat, f, h, n, uv in (('chuteira', 'chuteira', boot, .0033, 1000, uv_boot), ('sola', 'sola', sole, .0027, 640, None), ('cadarco', 'cadarco', lace, .0021, 420, None)):
-    def w_foot(P, W):
-        put(W, 'footL', (P[:, 0] > 0) * 1.0); put(W, 'footR', (P[:, 0] <= 0) * 1.0)
-    piece(nm, mat, f, (.008, -.004, -.075), (.108, .092, .130), h, n, w_foot, uv, sides=True)
-for nm in HAIR: piece('cabelo_' + nm, 'cabelo', hair(nm), (-.16, .83, -.20), (.18, 1.16, .16), .0042, 3400, one('head'), tip=tips(nm))
-piece('faixa', 'faixa', band, (-.10, .86, -.13), (.10, .98, .12), .0030, 1100, one('head'))
-piece('coroa', 'ouro', crown, (-.15, 1.09, -.16), (.15, 1.23, .16), .0026, 2400, one('head'))
+SET = opt('--set') or 'atleta'
+exec(compile(open(os.path.join(HERE, 'pecas.py'), encoding='utf8').read(), 'pecas.py', 'exec'))
+OUT = os.path.join(HERE, '..', 'finta', 'public', 'assets', SET + '.glb')
+def uv_arm(P, C):
+    s = (P - SHOULDER) @ D45; o = P - SHOULDER - s[..., None] * D45; return (np.arctan2(o[..., 2], o @ -PALM) / TAU + 1) % 1, (s - .06) / .34, np.ones(P.shape[:-1])
+if SET != 'atleta': build_set(SET)
+else:
+    piece('rosto', 'pele', lambda P: np.maximum(head(P), .738 - P[..., 1]), (-.10, .725, -.115), (.10, 1.012, .122), .0032, 3300, W_head, uv_face, soft=soft_face)
+    piece('braco', 'pele', lambda P: smax(smin(arm(P), hand(P), .010), .072 - (P - SHOULDER) @ D45, .003), (.10, .40, -.065), (.41, .735, .065), .0033, 1700, lambda P, W: w_arm(P, W, 1.0), uv_arm, sides=True)
+    piece('coxa', 'pele', lambda P: smax(smax(leg(P), P[..., 1] - .347, .003), .196 - P[..., 1], .003), (-.02, .185, -.085), (.13, .385, .085), .0042, 900, lambda P, W: w_leg(P, W, 1.0), sides=True)
+    piece('camisa', 'camisa', shirt, (-.245, .41, -.115), (.245, .815, .125), .0044, 3100, W_shirt, uv_shirt, tip=lambda p: np.maximum(step(.56, .43, p[:, 1]), .7 * step(.05, SLEEVE, (mirror(p) - SHOULDER) @ D45) * (trunk(p) > .012)).astype(F))
+    piece('gola', 'gola', collar, (-.085, .69, -.09), (.085, .815, .09), .0028, 900, lambda P, W: w_torso(P, W, 1.0))
+    piece('short', 'short', shorts, (-.165, .305, -.10), (.165, .560, .10), .0044, 1900, W_shorts, uv_round(0, .31, .56), tip=lambda p: .8 * step(.44, .33, p[:, 1]).astype(F))
+    piece('meia', 'meia', sock, (.0, .042, -.085), (.12, .226, .065), .0038, 700, lambda P, W: w_leg(P, W, 1.0), uv_round(ANKLE[0], .05, .22, True), sides=True)
+    for nm, mat, f, h, n, uv in (('chuteira', 'chuteira', boot, .0033, 860, uv_boot), ('sola', 'sola', sole, .0027, 460, None), ('cadarco', 'cadarco', lace, .0021, 300, None)):
+        def w_foot(P, W):
+            put(W, 'footL', (P[:, 0] > 0) * 1.0); put(W, 'footR', (P[:, 0] <= 0) * 1.0)
+        piece(nm, mat, f, (.008, -.004, -.075), (.108, .092, .130), h, n, w_foot, uv, sides=True)
+    for nm in ('raio', 'plasma'): piece('cabelo_' + nm, 'cabelo', hair(nm), (-.16, .83, -.20), (.18, 1.16, .16), .0042, 2300, one('head'), tip=tips(nm))
+    piece('faixa', 'faixa', band, (-.10, .86, -.13), (.10, .98, .12), .0030, 1100, one('head'))
+    piece('coroa', 'ouro', crown, (-.15, 1.09, -.16), (.15, 1.23, .16), .0026, 1200, one('head'))
 
 for r in REPORT: print('PIECE %-18s verts %6d tris %6d %5.1fs' % r)
 total = sum(r[2] for r in REPORT); print('TOTAL tris', total, 'dressed ~', total - sum(r[2] for r in REPORT if r[0] in ('cabelo_raio', 'cabelo_classico', 'faixa')))

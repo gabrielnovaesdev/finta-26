@@ -2,7 +2,7 @@
 import { h, icon, clear } from './dom.ts';
 import { T } from './text.ts';
 import { POWERS } from '../data/powers.ts';
-import { teamColours } from '../data/kit.ts';
+import { teamColours } from '../data/wardrobe.ts';
 import { rivalOf } from '../data/rivals.ts';
 import { arenaOf } from '../data/arenas.ts';
 import { SIDE_COLOR } from '../render/overlay.ts';

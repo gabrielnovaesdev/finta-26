@@ -39,7 +39,7 @@ export function paint(o: Paint) {
   if (gloss === 'hair') {
     // A broken band across the locks.
     const y: any = normalWorld.y, band: any = smoothstep(.46, .50, y).mul(smoothstep(.80, .74, y)).mul(day);
-    out = mix(out, mix(out, vec3(1), .42), band.mul(o.hot ?? .55));
+    out = mix(out, tone.mul(1.55).add(.10), band.mul(o.hot ?? .55));
   } else {
     const k = { cloth: .955, skin: .978, boot: .93, metal: .90 }[gloss], s: any = smoothstep(k - .008, k + .008, spec).mul(day);
     out = mix(out, mix(out, vec3(1), gloss === 'boot' || gloss === 'metal' ? .75 : .30), s.mul(o.hot ?? (gloss === 'cloth' ? 0 : gloss === 'skin' ? .42 : .8)));

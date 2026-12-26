@@ -754,6 +754,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 9. Peças bloqueadas mostram como abrir e quanto falta.
 10. Teste automático que veste todas as combinações de risco e procura peça atravessada.
 
+**Situação:** feita. São 329 peças em 23 categorias, mais nome, número e escudo. Medidas em `DECISOES.md`.
+
 **Aceite:** todas as peças antigas presentes; troca de peça em até 100 ms; 200 visuais sorteados sem defeito visível; foto em alta resolução.
 
 ### Etapa 6. Arenas, luz, câmera e efeitos

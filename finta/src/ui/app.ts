@@ -14,6 +14,9 @@ import { DEUS, palette, type Look } from '../data/kit.ts';
 import { input, keyName } from '../input/input.ts';
 import { sound } from '../audio/sound.ts';
 import type { Shot, Stage } from '../render/stage.ts';
+import { closetScreen } from './closet.ts';
+import { openCount } from '../meta/closet.ts';
+import { ALL_ITEMS } from '../data/wardrobe.ts';
 
 const root = document.getElementById('ui')!;
 type Screen = () => { el: HTMLElement; shot: Shot; back?: () => void };
@@ -30,6 +33,8 @@ export class App {
     this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.back = s.back ?? null; this.layer = null; root.replaceChildren(s.el);
     if (input.lastDevice !== 'touch') (s.el.querySelector<HTMLElement>('[autofocus], .principal') ?? s.el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
   }
+  show(shot: Shot) { this.shot = shot; }
+  toast(text: string) { document.querySelector('.brinde')?.remove(); const e = h('div.brinde', { role: 'status' }, text); document.body.append(e); setTimeout(() => e.remove(), 2600); }
   // ---- Rivals
   dressed(id: string, mine: Look): Look {
     const r = rivalOf(id), look = { ...r.look }; if (look.clothes === DEUS.clothes) { if (mine.clothes === look.clothes) look.clothes = r.alt; return look; }
@@ -41,7 +46,7 @@ export class App {
     const d = store.data; if (d.cup && !cup.over(d.cup)) { const i = d.cup.games.length; return { mode: 'cup' as Mode, rival: d.cup.rivals[i], level: cup.levelAt(d.cup), when: T('Copa Eclipse, rodada {n} de {t}', { n: i + 1, t: cup.ROUNDS }) }; }
     const step = LADDER.findIndex(id => !d.stars[id]), id = LADDER[step < 0 ? 3 : step]; return { mode: 'career' as Mode, rival: id, level: (id === 'eclipse' ? 'pro' : d.settings.level) as LevelId, when: step < 0 ? 'Escada completa, revanche no topo' : T('Escada do Eclipse, degrau {n} de {t}', { n: step + 1, t: 4 }) };
   }
-  setup(mode: Mode, rival: string, level: LevelId, o: Partial<Setup> = {}): Setup { const d = store.data; return { mode, rival, level, seed: crypto.getRandomValues(new Uint32Array(1))[0], arena: rivalOf(rival).arena, time: 60, goals: 5, classic: d.settings.classic, me: { name: d.name, look: d.look }, foe: { name: rivalOf(rival).name, look: this.dressed(rival, d.look) }, ...o }; }
+  setup(mode: Mode, rival: string, level: LevelId, o: Partial<Setup> = {}): Setup { const d = store.data; return { mode, rival, level, seed: crypto.getRandomValues(new Uint32Array(1))[0], arena: rivalOf(rival).arena, time: 60, goals: 5, classic: d.settings.classic, me: { name: d.name, look: { ...d.look, name: d.name, num: d.number } }, foe: { name: rivalOf(rival).name, look: { ...this.dressed(rival, d.look), name: rivalOf(rival).name } }, ...o }; }
   play(s: Setup) {
     this.game?.close(); this.last = s; this.stage.place(arenaOf(s.arena)); const g = this.game = new Game(s, this.stage); this.hud = new Hud(g, () => this.pause()); this.layer = null; root.replaceChildren(this.hud.el); (document.activeElement as HTMLElement)?.blur();
     g.onEvent = e => this.hud?.hear(e); g.onEnd = () => { if (s.mode === 'training') { store.data.trained = true; store.write(); this.go(this.trained); } else this.result(s, settle(s, g.m)); };
@@ -71,7 +76,7 @@ export class App {
           h('div', null, h('strong.nome', { style: { '--n': Math.max(4, d.name.length) / 2 } }, d.name)),
           h('div.centro', null, h('span.teal', null, h('b', null, n.when)), h('button.principal', { on: this.playNext }, 'JOGAR'), h('span', null, T('{a}, nível {l}, até 5 gols', { a: arenaOf(r.arena).name, l: LEVEL_NAMES[n.level].toLowerCase() })), store.memory ? h('div.aviso', null, 'Este navegador não deixa salvar. Seu progresso vale só até você fechar esta página.') : null, d.trained ? null : h('button.elo', { on: this.train }, 'Treino rápido')),
           h('div', null, h('strong.nome.dela', { style: { '--n': Math.max(4, r.name.length) / 2 } }, r.name), h('span.traco-rival', null, h('b', null, r.strong), r.weak ? [' · ', h('span.teal', null, r.weak)] : null))),
-        h('nav.lugares', null, place('Carreira', T('{n} de {t} rivais vencidos', { n: stars, t: RIVALS.length }), () => this.go(this.career)), place('Copa Eclipse', d.cup && !cup.over(d.cup) ? T('Rodada {n}', { n: d.cup.games.length + 1 }) : 'Quatro rivais, uma tabela', () => this.go(this.cupScreen)), place('Partida livre', 'Escolha rival, arena e tempo', () => this.go(this.free)), place('Treino', 'Lições e laboratório', () => this.go(this.practice)))),
+        h('nav.lugares', null, place('Carreira', T('{n} de {t} rivais vencidos', { n: stars, t: RIVALS.length }), () => this.go(this.career)), place('Copa Eclipse', d.cup && !cup.over(d.cup) ? T('Rodada {n}', { n: d.cup.games.length + 1 }) : 'Quatro rivais, uma tabela', () => this.go(this.cupScreen)), place('Partida livre', 'Escolha rival, arena e tempo', () => this.go(this.free)), place('Treino', 'Lições e laboratório', () => this.go(this.practice)), place('Vestiário', T('{a} de {b} peças', { a: openCount(), b: ALL_ITEMS.length }), () => this.go(closetScreen(this))))),
     };
   };
   sheet(title: string, body: HTMLElement[], o: { shot?: Shot; back?: () => void; extra?: HTMLElement | null; wide?: boolean } = {}) {

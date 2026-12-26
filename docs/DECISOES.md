@@ -17,6 +17,21 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 | Resposta ao andar | no mesmo passo | até dois quadros |
 | Pulo: toque curto, segurando, jogo atual | 41, 91 e 91 px | segurar igual ao atual |
 
+**Vestiário em dados.** Cada peça é uma linha em `finta/src/data/wardrobe.ts`: nome, raridade, coleção, molde e cores. Os moldes saem de `assets-src/atleta.py` com `--set cabelos`, `cabeca`, `roupas` ou `costas`. Cada conjunto só é baixado quando o visual precisa dele.
+
+**Coleção abre peça por peça.** Antes, vencer um capítulo abriria tudo de uma vez. Agora cada estrela do capítulo aproxima a próxima peça, e a peça fechada mostra quanto falta.
+
+**Medidas da Etapa 5:**
+
+| Medida | Resultado | Meta |
+| --- | --- | --- |
+| Peças antigas com o mesmo nome e número | 136 de 136 | todas |
+| Peças abertas para quem começa | 42 | cerca de 35 |
+| Trocar uma peça | 2 ms na média, 10 ms no pior de 52 | até 100 ms |
+| Atleta mais pesado em 200 sorteios | 25,3 mil triângulos | 25 mil |
+| Visuais sorteados conferidos por imagem | 208, sem peça atravessada | 200 |
+| Todos os moldes juntos | 4,4 MB | |
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

@@ -14,7 +14,10 @@ import { light } from './tinta';
 import { clamp, lerp, smooth } from './clips';
 import { follow, type View } from './camera';
 import { overlay } from './overlay';
-import { DEUS, teamColours, type Look } from '../data/kit.ts';
+import * as armario from './armario';
+import { ballOf, goalOf, trailOf } from '../data/wardrobe.ts';
+import { DEUS, type Look } from '../data/kit.ts';
+import { teamColours } from '../data/wardrobe.ts';
 import { BODIES } from '../sim/body.ts';
 import { SIDES, type Side } from '../sim/field.ts';
 import type { Event, Match } from '../sim/match.ts';
@@ -32,27 +35,38 @@ export class Stage {
   readonly canvas = document.createElement('canvas'); readonly over = document.createElement('canvas'); private pen = this.over.getContext('2d')!;
   readonly renderer: WebGPURenderer; readonly scene = new Scene(); readonly lens = new Lens(); film!: RenderPipeline; arena!: Arena; cast!: Record<Side, Athlete>;
   private ball = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
-  view: View = { zoom: 1, left: 0 }; quality: Quality; private worn = { player: '', bot: '' }; private shake = 0; private last = 0; private scored = 0; private stepAt = { player: 0, bot: 0 }; private act0: Record<string, number> = {}; private travel = 0; private width = 0;
+  private trailOf: Side | '' = '';
+  view: View = { zoom: 1, left: 0 }; quality: Quality; private want = { player: '', bot: '' }; private forced: [number, number] | null = null; private shake = 0; private last = 0; private scored = 0; private stepAt = { player: 0, bot: 0 }; private act0: Record<string, number> = {}; private travel = 0; private width = 0;
   api = '';
   constructor(quality: Quality, webgl = false) { this.quality = quality; this.renderer = new WebGPURenderer({ canvas: this.canvas, antialias: true, forceWebGL: webgl }); this.canvas.className = 'cena'; this.over.className = 'cena traco'; }
   async open(host: HTMLElement) {
     host.append(this.canvas, this.over); const r = this.renderer; r.toneMapping = NoToneMapping; r.shadowMap.enabled = this.quality !== 'low'; await r.init(); this.api = (r.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
     this.scene.background = new Color('#070c1c'); const low = this.quality === 'low';
     this.arena = new Arena({ crowd: low ? .5 : 1, shadow: low ? 0 : this.quality === 'mid' ? 1024 : 2048 }); this.scene.add(this.arena.group);
-    const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
+    void armario.load('cabelos'); const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
     this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) };
     this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group);
     this.film = new RenderPipeline(r); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.34, .86, d.length()).mul(.52));
     this.film.outputNode = vec4((low ? image : image.add(bloom(image, .42, .35, 1.0))).rgb.mul(vignette), 1);
   }
   size() {
+    if (this.forced) { const [w, h] = this.forced; this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.width = w; return w / h; }
     const cap = this.quality === 'low' ? 1.25 : this.quality === 'mid' ? 1.5 : 2, w0 = this.canvas.clientWidth || innerWidth, h0 = this.canvas.clientHeight || innerHeight, k = Math.min(devicePixelRatio, cap, 2560 / w0), w = Math.max(320, Math.round(w0 * k)), h = Math.max(180, Math.round(h0 * k));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.over.width = Math.round(w0 * Math.min(2, devicePixelRatio)); this.over.height = Math.round(h0 * Math.min(2, devicePixelRatio)); }
     this.width = w; return w / h;
   }
-  dress(side: Side, look: Look) { const k = JSON.stringify(look); if (k !== this.worn[side]) { this.worn[side] = k; this.cast[side].dress(look); } }
+  // A look waits for its shapes. Until they arrive the athlete keeps what it wears.
+  dress(side: Side, look: Look) {
+    const k = JSON.stringify(look); if (k === this.want[side]) return; this.want[side] = k; const miss = this.cast[side].needs(look), on = () => { if (this.want[side] === k) { this.cast[side].dress(look); if (side === 'player') { this.ball.dress(ballOf(Number(look.ball ?? 0))); } } };
+    if (miss.length) { if (!this.cast[side].look) this.cast[side].dress({ ...look, hair: 0, hat: 0, eyes: 0, clothes: 1, beard: 0, gear: 0, back: 0 }); Promise.all(miss.map(armario.load)).then(on, () => { this.want[side] = ''; }); } else on();
+  }
+  async ready(looks: Look[]) { await Promise.all([...new Set(looks.flatMap(l => this.cast.player.needs(l)))].map(armario.load)); }
+  // A picture of a menu scene, bigger than the screen.
+  async photo(shot: Shot, w: number, h: number): Promise<HTMLCanvasElement> {
+    this.forced = [w, h]; this.last = performance.now() - 16; this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
+  }
   place(_a: ArenaInfo) { /* Stage 6 gives each arena its own scenery. */ }
-  reset() { this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
+  reset() { this.trailOf = ''; this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
 
   // Events of one physics step become dust, light and shake.
   hear(list: Event[], m: Match) {
@@ -66,14 +80,14 @@ export class Stage {
       if (e.type === 'bounce' && e.force > .2) this.dust.puff(x, 0, 3, .5 + e.force * .5);
       if (e.type === 'post' || e.type === 'barrier') this.shake = Math.max(this.shake, e.force * .4);
       if (e.type === 'goal' && s) {
-        this.scored = performance.now(); this.shake = 1; const [a, b] = teamColours(this.cast[s].look); this.paper.colours([a, b, a, '#f3f6fa']); (this.arena.partyColor.value as Color).set(a);
+        this.scored = performance.now(); this.shake = 1; const [a, b] = teamColours(this.cast[s].look), fx = goalOf(Number(this.cast[s].look.goalfx ?? 0)); this.paper.colours(fx?.c ?? [a, b, a, '#f3f6fa'], fx?.shape); (this.arena.partyColor.value as Color).set(a);
         this.arena.goals[e.x < WIDTH / 2 ? 'player' : 'bot'].hit(y, clamp(Math.hypot(m.ball.vx, m.ball.vy) / 3, 2, 6));
       }
     }
   }
   match(now: number, k: Scene3) {
     const { m, before, still } = k, dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), t = k.blend, b = m.ball;
-    this.squash *= Math.exp(-dt * 16);
+    this.squash *= Math.exp(-dt * 16); const kicker = m.powers.last?.side ?? 'player'; if (kicker !== this.trailOf) { this.trailOf = kicker; this.trail.dress(trailOf(Number(this.cast[kicker].look.trail ?? 0))); }
     if (!still) this.view = follow(this.view, m, dt); else this.view = { zoom: 1, left: 0 };
     this.shake *= Math.exp(-dt * 7); const sh = still || !k.shakeOn ? 0 : this.shake; this.lens.frame(this.view.zoom, this.view.left, aspect, Math.sin(now * .071) * .045 * sh, Math.sin(now * .093) * .035 * sh);
     light.line.value = .0030 + 1.15 / (m.body.height * this.width / ((this.lens.view2.right - this.lens.view2.left) * PX));
@@ -86,7 +100,7 @@ export class Stage {
       const c = m[s], p = before[s], a = this.cast[s], jump = Math.abs(p.x - c.x) > 60 || Math.abs(p.y - c.y) > 60, frozen = m.powers.freeze > 0 && c.impact;
       const frame = frozen ? c.impact!.frame : c.frame > p.frame && c.frame - p.frame < 2 ? lerp(p.frame, c.frame, t) : c.frame;
       const st: State = { x: jump ? c.x : lerp(p.x, c.x, t), y: jump ? c.y : lerp(p.y, c.y, t), vx: c.vx, vy: c.vy, frame, grounded: c.isGrounded, facing: c.facing, celebrate: c.celebrate, scale: c.scale, width: c.width, height: c.height }, k3 = this.director.facts(m, s); st.ground = k3.ground; st.edge = k3.edge; a.anim.setFirst(this.firstCount && m.rules.count > 100);
-      a.root.visible = s === 'player' || !m.rules.solo; a.update(st, { now, dt, camera: this.lens.position, ball: { x: bx, y: by, vy: b.vy }, counting, still, since, push: k3.push, tired: k3.tired, ended: k3.ended, party: String(a.look.party ?? '') });
+      a.root.visible = s === 'player' || !m.rules.solo; a.update(st, { now, dt, camera: this.lens.position, ball: { x: bx, y: by, vy: b.vy }, counting, still, since, push: k3.push, tired: k3.tired, ended: k3.ended });
       const x = wx(st.x + st.width / 2), y = wy(st.y + st.height), high = st.height / PX;
       if (c.isGrounded && Math.abs(c.vx) > 2.4 && now - this.stepAt[s] > 190) { this.stepAt[s] = now; this.dust.puff(x - c.facing * .16, y, 1, .7, c.facing); }
       this.trim(s, x, y, Math.max(0, wy(c.platform?.y ?? GROUND)), high, dt, now, still);
@@ -119,7 +133,7 @@ export class Stage {
       const force = !act.startsWith('chute') && act !== 'corrida' && act !== 'pulo' && CLIPS[act] || act === 'festa_escolhida' ? { id: act, t: a.at ?? t } : undefined;
       if (act === 'pulo') { const up = (t * 60) % 84 - 10; if (up > 0 && up < 58) st = { grounded: false, vy: -6.43 + .22 * up, y: -(6.43 * up - .11 * up * up) * .6 }; }
       const base: State = { x: act === 'corrida' ? this.travel : a.x * PX + WIDTH / 2, vx: 0, vy: 0, frame: 0, grounded: true, facing: act === 'corrida' ? 1 : face, celebrate: 0, scale: BODIES.B.scale, width: 0, height: H, ...st, y: GROUND - H + (st.y ?? 0) };
-      const eye = this.lens.position.clone(); if (act === 'corrida') eye.x = wx(base.x); this.cast[s].update(base, { now, dt, camera: eye, still, since: t, force, mood: a.mood, party: String(a.look.party ?? '') });
+      const eye = this.lens.position.clone(); if (act === 'corrida') eye.x = wx(base.x); this.cast[s].update(base, { now, dt, camera: eye, still, since: t, force, mood: a.mood });
       this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still);
       if (full(a.look) || a.look.hat === DEUS.hat) this.god[s].update(dt, act === 'chute', base.frame, a.x, 0, H / PX, base.facing, now);
     }

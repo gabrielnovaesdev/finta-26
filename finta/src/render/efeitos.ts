@@ -1,6 +1,6 @@
 // Effects of the match. Each one starts from an event, says one thing and leaves fast. The ball stays the clearest thing on screen.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three/webgpu';
-import { abs, atan, attribute, color, cos, dot, float, floor, fract, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, attribute, color, cos, dot, float, floor, fract, length, max, mix, normalize, normalWorld, cameraPosition, positionWorld, positionLocal, pow, saturate, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4, sqrt, select } from 'three/tsl';
 import { light } from './tinta';
 import { clamp, smooth } from './clips';
 
@@ -9,7 +9,7 @@ const glow = (o = {}) => new MeshBasicNodeMaterial({ transparent: true, depthWri
 
 // White ball with dark panels; gold seams while the DEUS comet burns. Light is fixed, panels turn.
 export class BallView {
-  readonly mesh: Mesh; readonly line: Mesh; private hot = uniform(0); private spin = new Quaternion();
+  readonly mesh: Mesh; readonly line: Mesh; private hot = uniform(0); private base = uniform(new Color('#ffffff')); private patch = uniform(new Color('#33426b')); private seam = uniform(new Color('#8c98b4')); private lit = uniform(0); private spin = new Quaternion();
   constructor() {
     const el = Object.assign(document.createElement('canvas'), { width: 1024, height: 512 }), c = el.getContext('2d')!, img = c.createImageData(1024, 512), phi = (1 + Math.sqrt(5)) / 2;
     const five: Vector3[] = []; for (const a of [-1, 1]) for (const b of [-phi, phi]) five.push(new Vector3(0, a, b), new Vector3(a, b, 0), new Vector3(b, 0, a)); five.forEach(v => v.normalize());
@@ -24,11 +24,12 @@ export class BallView {
     }
     c.putImageData(img, 0, 0); const t = new CanvasTexture(el); t.anisotropy = 8;
     const k: any = texture(t), N: any = normalize(normalWorld), lit: any = smoothstep(.27, .30, dot(N, light.key).mul(.5).add(.5)), Vw: any = normalize(cameraPosition.sub(positionWorld)), edge: any = float(1).sub(saturate(dot(N, Vw)));
-    let tone: any = mix(color('#ffffff'), color('#33426b'), k.r); tone = mix(tone, mix(color('#8c98b4'), color(GOLD).mul(1.5), this.hot), k.g.mul(.85));
-    let out: any = mix(tone.mul(vec3(.68, .73, .92)), tone, lit); out = mix(out, vec3(1), smoothstep(.955, .97, dot(N, normalize(light.key.add(Vw)))).mul(.8)); out = mix(out, color('#d5e6ff'), smoothstep(.72, .80, edge).mul(.5)).add(color(HALO).mul(this.hot).mul(edge.pow(2)).mul(1.1));
+    let tone: any = mix(this.base, this.patch, k.r); tone = mix(tone, mix(this.seam, color(GOLD).mul(1.5), this.hot), k.g.mul(.85));
+    let out: any = mix(tone.mul(vec3(.68, .73, .92)), tone, lit); out = mix(out, vec3(1), smoothstep(.955, .97, dot(N, normalize(light.key.add(Vw)))).mul(.8)); out = mix(out, color('#d5e6ff'), smoothstep(.72, .80, edge).mul(.5)).add(color(HALO).mul(this.hot).mul(edge.pow(2)).mul(1.1)).add(tone.mul(k.r.max(k.g)).mul(this.lit));
     const m = new MeshBasicNodeMaterial(); m.colorNode = vec4(out, 1); this.mesh = new Mesh(new SphereGeometry(1, 40, 26), m); this.mesh.castShadow = true;
     const l = new MeshBasicNodeMaterial({ side: 1 }); l.colorNode = vec4(color('#0c142e'), 1); this.line = new Mesh(new SphereGeometry(1.13, 28, 18), l);
   }
+  dress(b: { base: string; patch: string; seam: string; emit?: number }) { (this.base.value as Color).set(b.base); (this.patch.value as Color).set(b.patch); (this.seam.value as Color).set(b.seam); this.lit.value = b.emit ?? 0; }
   update(x: number, y: number, r: number, turn: number, vy: number, comet: number, squash: number) {
     this.spin.setFromAxisAngle(new Vector3(clamp(vy * .02, -.3, .3), .12, 1).normalize(), -turn);
     for (const m of [this.mesh, this.line]) { m.position.set(x, y, 0); m.scale.set(r * (1 - squash * .13), r * (1 + squash * .13), r); } this.mesh.quaternion.copy(this.spin); if (squash) this.mesh.quaternion.identity(); this.hot.value = comet;
@@ -37,17 +38,18 @@ export class BallView {
 
 // Ribbon behind the ball: a taper that remembers where the ball was.
 export class Trail {
-  readonly mesh: Mesh; private pts: { x: number; y: number; t: number }[] = []; private pos: Float32Array; private heat = uniform(0); private strength = uniform(0); private N = 34;
+  readonly mesh: Mesh; private pts: { x: number; y: number; t: number }[] = []; private pos: Float32Array; private heat = uniform(0); private strength = uniform(0); private inner = uniform(new Color('#a9c4ee')); private outer = uniform(new Color('#a9c4ee')); private rich = uniform(0); private N = 34;
   constructor() {
     const g = new BufferGeometry(), n = this.N, uvs: number[] = [], idx: number[] = []; this.pos = new Float32Array(n * 2 * 3);
     for (let i = 0; i < n; i++) { uvs.push(i / (n - 1), 0, i / (n - 1), 1); if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     g.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage)); g.setAttribute('uv', new Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
     const m = glow(), u: any = uv().x, v: any = abs(uv().y.sub(.5)).mul(2), flow: any = sin(u.mul(26).add(time.mul(30)).add(uv().y.mul(5))).mul(.5).add(.5);
     const core: any = smoothstep(.55, .0, v), body: any = smoothstep(1, .35, v), life: any = pow(float(1).sub(u), 1.5);
-    const plain: any = color('#a9c4ee').mul(body.mul(.26)), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
+    const plain: any = mix(this.inner, this.outer, smoothstep(.1, .8, v.add(u.mul(.3)))).mul(body.mul(mix(float(.26), flow.mul(.25).add(.62), this.rich))), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
     m.colorNode = vec4(mix(plain, god, this.heat).mul(life).mul(this.strength), 1); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
   clear() { this.pts = []; }
+  dress(c?: [string, string]) { (this.inner.value as Color).set(c?.[0] ?? '#a9c4ee'); (this.outer.value as Color).set(c?.[1] ?? '#a9c4ee'); this.rich.value = c ? 1 : 0; }
   update(x: number, y: number, r: number, speed: number, comet: number, now: number) {
     const last = this.pts[0]; if (last && Math.hypot(last.x - x, last.y - y) > 1.2) this.pts = [];
     if (!last || Math.hypot(last.x - x, last.y - y) > .012) this.pts.unshift({ x, y, t: now });
@@ -112,9 +114,12 @@ export class Dust {
 
 // Paper in the colours of who scored.
 export class Confetti {
-  readonly mesh: InstancedMesh; private n = 170; private tones: Color[] = [];
-  constructor() { const m = new MeshBasicNodeMaterial({ side: DoubleSide }); m.colorNode = vec4(attribute('tone', 'vec3').mul(abs(normalWorld.z).mul(.45).add(.6)), 1); const g = new PlaneGeometry(.095, .055); g.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(this.n * 3), 3)); this.mesh = new InstancedMesh(g, m, this.n); this.mesh.frustumCulled = false; this.mesh.visible = false; }
-  colours(list: string[]) { this.tones = list.map(c => new Color(c)); const a = this.mesh.geometry.attributes.tone as InstancedBufferAttribute; for (let i = 0; i < this.n; i++) { const c = this.tones[i % this.tones.length]; a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; }
+  readonly mesh: InstancedMesh; private n = 170; private tones: Color[] = []; private kind = uniform(0);
+  constructor() { const m = new MeshBasicNodeMaterial({ side: DoubleSide }), q: any = uv().sub(.5).mul(2), ax: any = abs(q.x), ay: any = abs(q.y), len: any = q.length();
+    // Five cuts of paper: strip, star, flake, leaf and ember.
+    const strip: any = step(ay, .58), star: any = step(sqrt(ax).add(sqrt(ay)), 1), flake: any = step(len, .62), leaf: any = step(ay.add(q.x.mul(q.x).mul(.55)), .48), ember: any = step(len, .42), k: any = this.kind;
+    m.opacityNode = select(k.lessThan(.5), strip, select(k.lessThan(1.5), star, select(k.lessThan(2.5), flake, select(k.lessThan(3.5), leaf, ember)))); m.alphaTest = .5; m.colorNode = vec4(attribute('tone', 'vec3').mul(abs(normalWorld.z).mul(.45).add(.6)), 1); const g = new PlaneGeometry(.1, .1); g.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(this.n * 3), 3)); this.mesh = new InstancedMesh(g, m, this.n); this.mesh.frustumCulled = false; this.mesh.visible = false; }
+  colours(list: string[], shape = 'papel') { this.kind.value = ['papel', 'estrela', 'floco', 'folha', 'brasa'].indexOf(shape); this.tones = list.map(c => new Color(c)); const a = this.mesh.geometry.attributes.tone as InstancedBufferAttribute; for (let i = 0; i < this.n; i++) { const c = this.tones[i % this.tones.length]; a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; }
   update(age: number, left: number, right: number) {
     this.mesh.visible = age >= 0 && age < 3.2; if (!this.mesh.visible) return; const m = new Matrix4(), q = new Quaternion(), ax = new Vector3(), one = new Vector3(1, 1, 1);
     for (let i = 0; i < this.n; i++) { const s = i % 2 ? 1 : -1, a = i * 71 % 97 / 97, b = i * 37 % 89 / 89, drag = (1 - Math.exp(-1.7 * age)) / 1.7, x = (s > 0 ? right : left) - s * (1.2 + a * 6.5) * drag * 1.25, y = .3 + (5.5 + b * 7) * drag - 1.05 * age * age * (.7 + .5 * a); q.setFromAxisAngle(ax.set(Math.sin(i), Math.cos(i * 1.7), Math.sin(i * .6)).normalize(), age * (5 + b * 7) + i); m.compose(new Vector3(x + Math.sin(age * 4 + i) * .1, Math.max(.01, y), -1.8 + (i % 7) * .42), q, one); this.mesh.setMatrixAt(i, m); }

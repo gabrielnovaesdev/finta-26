@@ -1,5 +1,6 @@
 // One versioned save. It reads the five saves of the published game once and never erases them.
-import { BASE, DEUS, type Look } from '../data/kit.ts';
+import { BASE, type Look } from '../data/kit.ts';
+import { grade, COUNTS } from '../data/wardrobe.ts';
 import type { LevelId } from '../data/levels.ts';
 
 export interface Outfit { name: string; look: Look }
@@ -36,16 +37,7 @@ const KEY = 'finta26-save';
 const parse = (s: string | null) => { try { const v = JSON.parse(s ?? 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 const whole = (v: unknown, max = 1e9) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v as number))) : 0;
 
-// Rarity of the 136 pieces of the published game, by category and number.
-export function grade(id: string, n: number): number {
-  if (!n) return 0;
-  if ((DEUS as Record<string, number>)[id] === n) return 7;
-  if (id === 'skin') return n <= 7 ? 0 : [1, 2, 3, 4, 6][n - 8] ?? 0;
-  if (id === 'shoes') return [0, 2, 0, 1, 1, 2, 2, 1, 3, 0, 3, 4, 4, 5, 6][n] ?? 0;
-  if (id === 'hair') return [0, 1, 0, 0, 0, 2, 1, 2, 2, 1, 3, 3, 2, 2, 1, 3, 4, 5, 6][n] ?? 0;
-  return [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6][n] ?? 0;
-}
-export const COUNTS: Record<string, number> = { body: 13, skin: 12, hair: 19, gaze: 13, eyes: 12, mouth: 12, hat: 13, clothes: 14, shorts: 13, shoes: 15 };
+export { grade, COUNTS } from '../data/wardrobe.ts';
 
 // The published career: what was open there stays open here, and the level keeps its number.
 export function migrate(box: Box): Save | null {
