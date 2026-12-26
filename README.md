@@ -4,7 +4,7 @@
 
 <br>
 
-<p><b>Futebol arcade um contra um, direto no navegador.</b> Três arenas, oito poderes, um rival que prevê a jogada e um vestiário com oito raridades.</p>
+<p><b>Futebol arcade um contra um, direto no navegador.</b> 24 rivais, 11 arenas, 20 poderes, carreira, copa, liga e um vestiário com 337 peças.</p>
 
 <a href="https://gabrielnovaesdev.github.io/finta-26/"><img src="https://img.shields.io/badge/ver_ao_vivo-gabrielnovaesdev.github.io%2Ffinta--26-ffd257?style=for-the-badge&labelColor=0b0b0c" alt="Ver ao vivo"></a>
 
@@ -32,7 +32,9 @@
 
 ## ◆ Sobre
 
-**Finta 26** é um jogo de futebol arcade, um contra um, que roda direto no navegador. Tem três arenas, oito poderes, um vestiário para montar o seu jogador e uma carreira que libera peças novas. Tudo em **HTML, CSS e JavaScript**, sem biblioteca, sem motor de jogo e sem etapa de build: os personagens e os estádios são desenhados por código.
+O endereço do jogo abre a **nova versão, em 3D**, descrita em [A nova versão](#-a-nova-versão). A **versão clássica, em 2D**, continua em [/classico/](https://gabrielnovaesdev.github.io/finta-26/classico/), e é dela que falam as seções abaixo. Os comandos são os mesmos nas duas, e quem já jogava leva o progresso para a nova.
+
+**O clássico** é um jogo de futebol arcade, um contra um, que roda direto no navegador. Tem três arenas, oito poderes, um vestiário para montar o seu jogador e uma carreira que libera peças novas. Tudo em **HTML, CSS e JavaScript**, sem biblioteca, sem motor de jogo e sem etapa de build: os personagens e os estádios são desenhados por código.
 
 ## ◆ Como jogar
 
@@ -81,7 +83,7 @@ O botão **Foto** exporta o personagem em PNG de 1024 × 1024. O progresso fica 
 
 ## ◆ A nova versão
 
-A pasta `finta/` guarda o próximo Finta 26, em 3D: 24 rivais, 11 arenas, 20 poderes, 337 peças, carreira, copa, liga e 1 contra 1 pela internet. O jogo antigo continua em `Finta 26/`.
+A pasta `finta/` guarda o jogo que está no ar, em 3D: 24 rivais, 11 arenas, 20 poderes, 337 peças, carreira, copa, liga e 1 contra 1 pela internet. O clássico fica em `Finta 26/`.
 
 ```bash
 cd finta
@@ -95,7 +97,7 @@ O plano e as decisões estão em `docs/`.
 
 ## ◆ Rodando localmente
 
-Não há nada para instalar. Abra `Finta 26/index.html` no navegador, ou sirva a pasta:
+O clássico não precisa de instalação. Abra `Finta 26/index.html` no navegador, ou sirva a pasta:
 
 ```bash
 git clone https://github.com/gabrielnovaesdev/finta-26.git
@@ -109,7 +111,7 @@ Para conferir as regras (física, poderes, rival e carreira):
 node "Finta 26/tests/todos.cjs"
 ```
 
-Todo push na `main` roda esses testes e publica o jogo no GitHub Pages.
+Todo push na `main` roda os testes das duas versões e publica as duas no GitHub Pages.
 
 ## ◆ Estrutura
 
