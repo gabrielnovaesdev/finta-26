@@ -37,5 +37,7 @@ export class Vitrine {
     this.aim.set(tint); (this.tint.value as Color).lerp(this.aim, 1 - Math.exp(-dt * 6)); this.mid.value = cx; this.word.position.x = cx + (still ? 0 : Math.sin(now * .00012) * .5);
     this.rings.forEach((r, i) => { r.visible = xs[i] !== undefined; if (r.visible) r.position.x = xs[i]; }); this.beams.forEach((b, i) => { b.rotation.z = (i - 2) * -.085 + (still ? 0 : Math.sin(now * .0004 + i * 1.7) * .07); b.position.x = cx + (i - 2) * 1.75; });
   }
+  // The picture the floor reads, so that materials can be prepared for it too.
+  glass(camera: any) { const r = this.mirror?.reflector; return r ? r.getRenderTarget(r.getVirtualCamera(camera)) : null; }
   snap() { (this.tint.value as Color).copy(this.aim); }
 }

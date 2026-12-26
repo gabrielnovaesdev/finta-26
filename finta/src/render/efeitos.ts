@@ -45,15 +45,15 @@ export class Trail {
     g.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage)); g.setAttribute('uv', new Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
     const m = glow(), u: any = uv().x, v: any = abs(uv().y.sub(.5)).mul(2), flow: any = sin(u.mul(26).add(time.mul(30)).add(uv().y.mul(5))).mul(.5).add(.5);
     const core: any = smoothstep(.55, .0, v), body: any = smoothstep(1, .35, v), life: any = pow(float(1).sub(u), 1.5);
-    const plain: any = mix(this.inner, this.outer, smoothstep(.1, .8, v.add(u.mul(.3)))).mul(body.mul(mix(float(.26), flow.mul(.25).add(.62), this.rich))), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
+    const plain: any = mix(this.inner, this.outer, smoothstep(.1, .8, v.add(u.mul(.3)))).mul(body.mul(mix(float(.26), flow.mul(.45).add(1.0), this.rich))).add(vec3(1).mul(core).mul(this.rich).mul(.30)), god: any = mix(color(GOLD), color(HALO), smoothstep(.05, .55, v.add(u.mul(.35)))).mul(body.mul(flow.mul(.5).add(.75))).add(vec3(1).mul(core).mul(.65));
     m.colorNode = vec4(mix(plain, god, this.heat).mul(life).mul(this.strength), 1); this.mesh = new Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
   clear() { this.pts = []; }
   dress(c?: [string, string]) { (this.inner.value as Color).set(c?.[0] ?? '#a9c4ee'); (this.outer.value as Color).set(c?.[1] ?? '#a9c4ee'); this.rich.value = c ? 1 : 0; }
-  update(x: number, y: number, r: number, speed: number, comet: number, now: number) {
+  update(x: number, y: number, r: number, speed: number, comet: number, now: number, stay = 170) {
     const last = this.pts[0]; if (last && Math.hypot(last.x - x, last.y - y) > 1.2) this.pts = [];
     if (!last || Math.hypot(last.x - x, last.y - y) > .012) this.pts.unshift({ x, y, t: now });
-    const span = comet > 0 ? 420 : 170; this.pts = this.pts.filter(p => now - p.t < span).slice(0, 90); this.heat.value = clamp(comet * 1.5); this.strength.value = comet > 0 ? 1 : smooth(3.5, 9, speed);
+    const span = comet > 0 ? 420 : stay; this.pts = this.pts.filter(p => now - p.t < span).slice(0, 90); this.heat.value = clamp(comet * 1.5); this.strength.value = comet > 0 ? 1 : smooth(3.5, 9, speed);
     const n = this.N, P = this.pts, at = (k: number) => { const f = k * (P.length - 1), i = Math.floor(f), a = P[i], b = P[Math.min(P.length - 1, i + 1)], t = f - i; return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t]; };
     this.mesh.visible = P.length > 2; if (!this.mesh.visible) return;
     for (let i = 0; i < n; i++) { const k = i / (n - 1), [ax, ay] = at(k), [bx, by] = at(Math.min(1, k + .04)), [cx, cy] = at(Math.max(0, k - .04)); let nx = -(by - cy), ny = bx - cx; const l = Math.hypot(nx, ny) || 1, w = r * (comet > 0 ? 1.25 : .82) * (1 - k * .82); nx *= w / l; ny *= w / l; this.pos.set([ax + nx, ay + ny, -.06, ax - nx, ay - ny, -.06], i * 6); }

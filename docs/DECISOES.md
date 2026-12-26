@@ -4,6 +4,15 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 12, direção de arte (26/12/2026).** A pedido: mais beleza, menos texto, peças raras com vida própria, menu e carregamento novos. Referências: Hi-Fi Rush (mundo 3D pintado como 2D, rosto com sombra própria), Guilty Gear Xrd (controle fino do limite da sombra), Rocket League (a peça rara é desejada porque se mexe). Regras que ficam valendo:
+
+- **Sombra tem cor.** Ela é mais funda e mais saturada que a luz, nunca cinza. O contorno puxa a cor da peça.
+- **A raridade se vê sem ler.** Comum é tecido liso. A partir de Épica entram degradê, furta-cor, metal, lava, galáxia, aurora e outros, 18 acabamentos em `src/data/acabamentos.ts` e `src/render/acabamento.ts`. Mítica em diante solta luz do corpo, uma só por pessoa, para não virar ruído. "Menos movimento" para tudo.
+- **Uma decisão por tela.** Verde-limão só para a ação principal, branco para o que está escolhido, cor de raridade só nas peças. Detalhe fica a um toque.
+- **Peça, rival e arena aparecem em imagem.** `node tools/miniaturas.ts` fotografa tudo com o próprio jogo. Mudou uma peça, roda de novo com o nome da categoria.
+- **O cenário tem cor, mas abaixa a voz perto da bola.** Medido nas 11 arenas: o branco da bola fica no mínimo 7 vezes mais claro que o fundo em volta em 95% dos pontos.
+- **Roupa nova é ensaiada fora de cena.** Um terceiro atleta veste a peça e prepara os materiais; a tela não para mais (antes, até 1,9 s na primeira vez; agora, até 0,2 s).
+
 **Física nova ligada por padrão, física atual a um botão.** Em Ajustes ou no Laboratório dá para voltar à do jogo publicado, que continua idêntica passo a passo. Os números da nova ficam em `finta/src/sim/feel.ts`.
 
 **A distância da bola também decide o chute.** Com a regra do plano, toda bola parada saía rasteira, porque o pé a encontra sempre no mesmo quadro. Agora a bola embaixo do corpo sai rasteira e a bola na ponta do pé sobe.

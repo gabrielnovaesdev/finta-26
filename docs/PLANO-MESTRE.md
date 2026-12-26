@@ -860,6 +860,10 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Situação:** feitos na branch `evolucao` os itens 1, 2, 4 e 6. Liga de quatro divisões e dez jogos por temporada; editor de arena com código para mandar a um amigo; Pacote Abissal (arena Aquário Real, rival ABISSAL e coleção de oito peças), que se abre subindo na Liga; e 1 contra 1 pela internet por convite, sem servidor do jogo. **Não feitos:** o item 3 pede ferramentas que não estão neste computador (Rust para o Tauri, Android Studio para o Capacitor); enquanto isso, o jogo já pode ser instalado pelo navegador no computador e no celular. O item 5 pede um servidor e uma conta em um serviço, que é decisão do dono do projeto. **Falta testar com gente:** uma partida online entre duas casas, em redes diferentes.
 
+### Etapa 12. Direção de arte
+
+**Situação:** feita na branch `evolucao`. Entraram a pintura nova dos personagens, 18 acabamentos animados, luz de corpo nas peças mais raras, vitrine dos menus com piso espelhado, 400 miniaturas tiradas pelo próprio jogo, menu, carreira, modos, vestiário, ajustes, fim de jogo e placar refeitos, cartão de confronto e tela de carregamento. Medido em 1080p, qualidade alta, neste computador: 4 ms nos menus e 5 a 7 ms na partida (meta 8,3). Primeiro carregamento 7,6 MB (meta 8). Falta olhar em celular de verdade e em computador fraco. As regras estão em `DECISOES.md`.
+
 ---
 
 ## 10. Metas de desempenho e qualidade

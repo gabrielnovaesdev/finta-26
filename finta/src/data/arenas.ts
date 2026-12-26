@@ -18,4 +18,6 @@ export const ARENAS: ArenaInfo[] = [
   { id: 'coroa', name: 'Coroa Solar', chapter: 0, rule: '', own: {}, prize: 'deus' },
   { id: 'abissal', name: 'Aquário Real', chapter: 0, rule: 'Debaixo d’água a bola sobe fácil e volta devagar', own: { gravity: .8 }, prize: 'liga' },
 ];
+// The light of the showroom when the talk is about a place.
+export const TINT: Record<string, string> = { terrao: '#d9652a', luzes: '#2f6bff', porto: '#e0483a', costa: '#ff6f61', laje: '#2f9be0', estacao: '#1fa08a', serra: '#4a8fe0', templo: '#7a3fe0', avenida: '#ff3d8b', coroa: '#f0a020', abissal: '#14a0a8' };
 export const arenaOf = (id: string) => ARENAS.find(a => a.id === id) ?? ARENAS[1];

@@ -59,13 +59,17 @@ export class Athlete {
   }
   // Packs still to be loaded for this look. Empty means it can be worn now.
   needs(look: Look) { return armario.missing(armario.names(armario.wear(look), n => !!this.base[n])); }
+  private painted = new Map<string, { o: Paint; main: any; line: any }>();
   dress(look: Look) {
     this.look = { ...look }; const w = armario.wear(look), hat = w.hat, plasma = w.hair === 'cabelo_plasma', silver = plasma && look.hair === 21;
     const skin = KIT.tones[look.skin] ?? KIT.tones[0], hairColor = plasma ? silver ? '#cfdcf5' : '#3fe0cf' : look.hairColor;
     this.cloth = pano.shirt(look, this.cloth); this.short = pano.shorts(look, this.short);
     const sock = pano.sock(look, this.sockMap), boot = pano.boot(look, this.bootMap, this.bootZones); this.sockMap = sock.map; this.bootMap = boot.map; this.bootZones = boot.zones; const fin = (cat: string) => finishOf(cat, Number(look[cat] ?? 0)), flesh = fin('skin'); this.faceKey = ''; this.mood('foco', false); const ink = TATTOOS[Number(look.tattoo ?? 0)]; if (ink) this.inkMap = pano.tattoo(ink, skin, this.inkMap);
     for (const n of Object.keys(this.pieces)) this.pieces[n].visible = this.lines[n].visible = false; this.wearing.clear();
-    const set = (names: string[], o: Paint) => { const main = paint(o), line = contour(o); for (const n of names) { if (!this.pieces[n] && !this.take(n)) continue; const m = this.pieces[n]; (m.material as any)?.dispose?.(); m.material = main; (this.lines[n].material as any)?.dispose?.(); this.lines[n].material = line; m.visible = this.lines[n].visible = true; this.wearing.add(n); } };
+    // A piece that did not change keeps its material: only what is new has to be learned by the graphics card.
+    const same = (a: Paint, b: Paint) => { const A = a as any, B = b as any; return [...new Set([...Object.keys(A), ...Object.keys(B)])].every(k => A[k] === B[k]); };
+    const set = (names: string[], o: Paint) => { const old = this.painted.get(names[0]); if (old && same(old.o, o) && names.every(n => !this.pieces[n] || this.pieces[n].material === old.main && this.lines[n].material === old.line) && names.some(n => this.pieces[n])) { for (const n of names) if (this.pieces[n]) { this.pieces[n].visible = this.lines[n].visible = true; this.wearing.add(n); } return; }
+      const main = paint(o), line = contour(o); this.painted.set(names[0], { o, main, line }); for (const n of names) { if (!this.pieces[n] && !this.take(n)) continue; const m = this.pieces[n]; (m.material as any)?.dispose?.(); m.material = main; (this.lines[n].material as any)?.dispose?.(); this.lines[n].material = line; m.visible = this.lines[n].visible = true; this.wearing.add(n); } };
     const sway = this.clothSway, trunk = this.trunk as any, limbs = this.limbs as any, metal = !!this.cloth.god, shirt = w.cut ? 'camisa_' + w.cut : 'camisa', neck = w.cut ? 'gola_' + w.cut : 'gola'; this.build(Number(look.build ?? 1));
     set(['rosto'], { base: skin, decal: this.faceMap, gloss: 'skin', line: .85, fin: undefined }); set(['bracoL', 'bracoR'], { base: skin, decal: ink ? this.inkMap : undefined, gloss: 'skin', bulk: limbs, fin: flesh }); set(['coxaL', 'coxaR'], { base: skin, gloss: 'skin', bulk: limbs, fin: flesh }); if (w.cut === 'regata') set(['ombros'], { base: skin, gloss: 'skin', bulk: limbs, fin: flesh });
     set([shirt], { map: this.cloth.map, glow: this.cloth.lit ? this.cloth.glow : undefined, ink: inkFor(this.cloth.main), sway, bulk: trunk, relief: shirtRelief(), fin: this.cloth.fin, zones: this.cloth.zones }); set([neck], { base: w.cut === 'capuz' ? this.cloth.main : this.cloth.trim, gloss: metal ? 'metal' : 'cloth', line: .7, ink: INK, bulk: trunk });

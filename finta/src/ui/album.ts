@@ -39,5 +39,5 @@ export const albumScreen = (app: App) => (): View => {
     }
   };
   draw(); if (fresh.feats.length) app.toast(T('Conquista: {n}', { n: fresh.feats.map(f => T(f.name)).join(', ') }));
-  return app.sheet('Álbum do Craque', [host], { wide: true, back: () => { alive = false; app.go(app.hub); }, extra: h('strong.placa', null, T('{a} de {b} figurinhas · {c} de 48 conquistas', { a: d.album.length, b: STICKERS.length, c: Object.keys(d.feats).length })) });
+  return app.sheet('Álbum do Craque', [host], { wide: true, back: () => { alive = false; app.go(app.hub); }, extra: h('strong.placa', null, d.album.length + ' / ' + STICKERS.length) });
 };

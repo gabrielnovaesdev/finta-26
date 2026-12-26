@@ -15,6 +15,8 @@ export function h(tag: string, props?: Props | null, ...kids: Child[]): HTMLElem
     if (k in e && typeof v !== 'string') { (e as any)[k] = v; continue; }
     e.setAttribute(k, v === true ? '' : String(v));
   }
+  // The part of the bar already filled follows the thumb.
+  if (name === 'input' && props?.type === 'range') { const i = e as HTMLInputElement, fill = () => i.style.setProperty('--v', 100 * (Number(i.value) - Number(i.min || 0)) / (Number(i.max || 100) - Number(i.min || 0)) + '%'); i.value = props.value; fill(); i.addEventListener('input', fill); }
   const put = (c: Child) => { if (Array.isArray(c)) c.forEach(put); else if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : typeof c === 'string' ? T(c) : String(c)); };
   kids.forEach(put); return e;
 }

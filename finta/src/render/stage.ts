@@ -53,7 +53,7 @@ export class Stage {
     
     this.arena = new Arena(QUALITY[this.quality]); this.scene.add(this.arena.group);
     void armario.load('cabelos'); const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
-    this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) };
+    this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) }; this.understudy = new Athlete(model, 0); this.wings.add(this.understudy.root);
     this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.twin.mesh, this.twin.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group, this.auras.player.mesh, this.auras.bot.mesh);
     this.room = new Vitrine(this.quality !== 'low'); this.scene.add(this.room.group);
     this.scene.add(this.veil); this.grade();
@@ -61,7 +61,7 @@ export class Stage {
   // Behind the players and in front of the crowd: it darkens the place for who asked for high contrast.
   private veil = Object.assign(new Mesh(new PlaneGeometry(60, 30), new MeshBasicMaterial({ color: '#05080f', transparent: true, opacity: .62, depthWrite: false })), { visible: false, renderOrder: 1 });
   private bare = uniform(0); private grade() {
-    this.film?.dispose?.(); this.film = new RenderPipeline(this.renderer); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.36, .90, d.length()).mul(.46).mul(float(1).sub(this.bare))), shine: any = this.quality === 'low' ? vec3(0) : bloom(image, .50, .45, .92).rgb, alpha: any = mix(float(1), image.a, this.bare);
+    this.film?.dispose?.(); this.film = new RenderPipeline(this.renderer); const image: any = (this.sheet = pass(this.scene, this.lens)).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.36, .90, d.length()).mul(.46).mul(float(1).sub(this.bare))), shine: any = this.quality === 'low' ? vec3(0) : bloom(image, .46, .40, 1.0).rgb, alpha: any = mix(float(1), image.a, this.bare);
     let c: any = image.rgb.add(shine).mul(vignette);
     // The grade: a little more colour, a firmer middle, and highlights that melt into white instead of being cut.
     const l: any = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.05), 0); c = mix(c, c.mul(c).mul(float(3).sub(c.mul(2))).mul(1.02), smoothstep(1.2, .2, l).mul(.16)); const over: any = max(c.sub(.78), 0); c = min(c, .78).add(float(1).sub(over.div(.22).negate().exp()).mul(.22));
@@ -76,9 +76,15 @@ export class Stage {
     if (this.canvas.width !== w || this.canvas.height !== h) { this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.over.width = Math.round(w0 * Math.min(2, devicePixelRatio)); this.over.height = Math.round(h0 * Math.min(2, devicePixelRatio)); }
     this.width = w; return w / h;
   }
-  // A look waits for its shapes. Until they arrive the athlete keeps what it wears.
-  dress(side: Side, look: Look) {
-    const k = JSON.stringify(look); if (k === this.want[side]) return; this.want[side] = k; const miss = this.cast[side].needs(look), on = () => { if (this.want[side] === k) { this.cast[side].dress(look); if (side === 'player') { this.ball.dress(ballOf(Number(look.ball ?? 0))); } } };
+  // New clothes are new materials, and the graphics card takes a moment to learn them. An understudy tries them on out of sight, so the picture never stops.
+  private understudy!: Athlete; private wings = new Scene(); private known = new Set<string>(); private lesson: Promise<void> = Promise.resolve(); private sheet: any = null;
+  warm(look: Look): Promise<void> {
+    const k = JSON.stringify(look); if (this.known.has(k)) return Promise.resolve();
+    return this.lesson = this.lesson.then(async () => { if (this.known.has(k)) return; await this.ready([look]); this.understudy.dress(look); const r = this.renderer, old = r.getRenderTarget(); for (const to of [this.sheet?.renderTarget, this.room.glass(this.lens)]) if (to) { r.setRenderTarget(to); const job = r.compileAsync(this.wings, this.lens); r.setRenderTarget(old); await job; } this.known.add(k); }).catch(() => { this.known.add(k); });
+  }
+  // A look waits for its shapes. Until they arrive the athlete keeps what it wears. In the menus (soft) it also waits for its materials.
+  dress(side: Side, look: Look, soft = false) {
+    const k = JSON.stringify(look); if (k === this.want[side]) return; this.want[side] = k; if (soft && this.cast[side].look && !this.known.has(k)) { void this.warm(look).then(() => { if (this.want[side] === k) { this.want[side] = ''; this.dress(side, look); } }); return; } this.known.add(k); const miss = this.cast[side].needs(look), on = () => { if (this.want[side] === k) { this.cast[side].dress(look); if (side === 'player') { this.ball.dress(ballOf(Number(look.ball ?? 0))); } } };
     if (miss.length) { if (!this.cast[side].look) this.cast[side].dress({ ...look, hair: 0, hat: 0, eyes: 0, clothes: 1, beard: 0, gear: 0, back: 0 }); Promise.all(miss.map(armario.load)).then(on, () => { this.want[side] = ''; }); } else on();
   }
   async ready(looks: Look[]) { await Promise.all([...new Set(looks.flatMap(l => this.cast.player.needs(l)))].map(armario.load)); }
@@ -124,7 +130,7 @@ export class Stage {
     const far = Math.hypot(before.ball.x - b.x, before.ball.y - b.y) > 60, bx = far ? b.x : lerp(before.ball.x, b.x, t), by = far ? b.y : lerp(before.ball.y, b.y, t), r = b.radius / PX, speed = Math.hypot(b.vx, b.vy);
     const last = m.powers.last, comet = last && this.cast[last.side].look.hat === DEUS.hat ? clamp((45 - (m.powers.tick - last.tick)) / 20) : 0;
     const e = m.extra; this.twin.mesh.visible = this.twin.line.visible = !!e; if (e) { const q = m.powers.freeze || m.phase !== 'play' ? 0 : t - 1; this.twin.update(wx(e.x + e.vx * q), wy(e.y + e.vy * q), e.radius / PX, e.angle, e.vy, 0, still ? 0 : 1); }
-    this.veil.visible = !!k.high; this.veil.position.set(0, 5, -1.35); this.arena.sign.value = k.high ? .3 : 1; this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(wx(bx), wy(by), r, b.angle, b.vy, comet, still ? 0 : m.powers.freeze ? 1 : this.squash); this.trail.update(wx(bx), wy(by), r, speed, comet * 45, now); (ballAt.value as any).set(wx(bx), wy(by));
+    this.veil.visible = !!k.high; this.veil.position.set(0, 5, -1.35); this.arena.sign.value = k.high ? .3 : 1; this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(wx(bx), wy(by), r, b.angle, b.vy, comet, still ? 0 : m.powers.freeze ? 1 : this.squash); this.trail.mesh.position.z = 0; this.trail.update(wx(bx), wy(by), r, speed, comet * 45, now); (ballAt.value as any).set(wx(bx), wy(by));
     if (m.phase === 'play') this.firstCount = false; const counting = m.phase === 'count', since = m.phase === 'goal' ? (72 - m.wait) / 60 : counting ? (m.rules.count - m.wait) / 60 : 0; let eclipse = 0;
     for (const s of SIDES) {
       const c = m[s], p = before[s], a = this.cast[s], jump = Math.abs(p.x - c.x) > 60 || Math.abs(p.y - c.y) > 60, frozen = m.powers.freeze > 0 && c.impact;
@@ -155,26 +161,27 @@ export class Stage {
   // The ball turns in the air; with a trail it circles the athlete, so the trail can be seen. The paper of a goal falls again and again.
   private shown = ''; private sample(shot: Shot, now: number, still: boolean) {
     const b = shot.ball, id = b ? 'b' + b.n + '/' + b.trail : shot.goal !== undefined ? 'g' + shot.goal : ''; if (id !== this.shown) { if (b) { this.ball.dress(ballOf(b.n)); this.trail.clear(); if (b.trail !== undefined) this.trail.dress(trailOf(b.trail)); } else if (this.shown[0] === 'b') this.ball.dress(ballOf(Number(this.cast.player.look?.ball ?? 0))); if (shot.goal !== undefined) { const f = goalOf(shot.goal); this.paper.colours(f?.c ?? [...teamColours(this.cast.player.look ?? shot.acts[0]?.look), '#f3f6fa'], f?.shape); this.act0.paper = now; } this.shown = id; this.trailOf = ''; }
-    if (b) { const t = now / 1000, run = b.trail !== undefined && !still, x = run ? b.x + Math.cos(t * 3.1) * .74 : b.x, y = run ? b.y + Math.sin(t * 3.1) * .34 : b.y + (still ? 0 : Math.sin(t * 1.7) * .02); this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(x, y, b.r, still ? .6 : t * (run ? 7 : .8), run ? 0 : 2, 0, 0); if (run) this.trail.update(x, y, b.r, 9, 0, now); }
+    if (b) { const t = now / 1000, run = b.trail !== undefined && !still, x = run ? b.x + Math.cos(t * 4.4) * .60 : b.x, y = run ? b.y + Math.sin(t * 4.4) * .58 : b.y + (still ? 0 : Math.sin(t * 1.7) * .02); this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(x, y, b.r, still ? .6 : t * (run ? 7 : .8), run ? 0 : 2, 0, 0); this.ball.mesh.position.z = this.ball.line.position.z = run ? -.42 : 0; if (run) { this.trail.update(x, y, b.r * 1.5, 9, 0, now, 520); this.trail.mesh.position.z = -.42; } }
     this.paper.update(shot.goal !== undefined && !still ? ((now - (this.act0.paper ?? now)) / 1000) % 3.4 : -1, this.lens.view2.left, this.lens.view2.right);
   }
   // Menus: the same athletes in the same arena, seen by a still camera.
   menu(now: number, shot: Shot, still = false) {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), H = BODIES.B.height;
-    // An upright phone: the two athletes come closer together and the picture opens a little.
+    // An upright phone: one athlete stands in the upper half, free of the buttons; two come closer together and the picture opens a little.
+    if (aspect < .9 && shot.acts.length === 1 && !shot.cut && !still) { const H2 = shot.height * 1.75; shot = { ...shot, height: H2, shift: 0, cy: shot.cy - H2 * .23 }; }
     if (aspect < .8 && shot.acts.length > 1) shot = { ...shot, height: shot.height * 1.25, acts: shot.acts.map(a => ({ ...a, x: a.x * .36 })) };
     this.lens.look(shot.cx + (shot.shift ?? 0) * shot.height * aspect, shot.cy, shot.height * aspect, aspect, 1.3); light.line.value = .0026 + 1.1 / (this.canvas.height / shot.height * H / PX);
     const place = shot.arena ?? false, tint = shot.tint ?? ROOM; this.setting(place, shot.cut); calm.value = 0; motion.value = still ? 0 : 1; this.room.update(still ? 9 : dt, now, shot.cx, shot.acts.map(a => a.x), tint, still);
     this.veil.visible = false; this.twin.mesh.visible = this.twin.line.visible = false; this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.sample(shot, now, still); this.arena.platforms([]); this.shade(0); if (!place) { (light.rimColor.value as Color).set(tint).lerp(new Color('#ffffff'), .45); (light.rimColor2.value as Color).set('#ccfa39').lerp(new Color('#ffffff'), .35); (light.bounce.value as Color).set(tint); } else { (light.rimColor2.value as Color).set(this.arena.rim); (light.bounce.value as Color).set(this.arena.dust); } this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
     for (const s of SIDES) {
-      const a = shot.acts.find(x => x.side === s); this.cast[s].root.visible = !!a; this.god[s].group.visible = false; if (!a) { this.auras[s].mesh.visible = false; this.ribbons[s].hide(); this.shade3[s].mesh.visible = false; continue; } this.dress(s, a.look);
+      const a = shot.acts.find(x => x.side === s); this.cast[s].root.visible = !!a; this.god[s].group.visible = false; if (!a) { this.auras[s].mesh.visible = false; this.ribbons[s].hide(); this.shade3[s].mesh.visible = false; continue; } this.dress(s, a.look, !this.forced);
       const act = a.act ?? 'parado', id = s + act; if (!(id in this.act0)) { for (const k of Object.keys(this.act0)) if (k.startsWith(s)) delete this.act0[k]; this.act0[id] = now; } const t = (now - this.act0[id]) / 1000, face = a.x > shot.cx ? -1 : 1;
       let st: Partial<State> = {}; if (act === 'corrida') st = { vx: 4.6 }; if (act === 'chute') { const f = (t * 60) % 64; st = { frame: f < 18 ? f : 0 }; } if (act.startsWith('chute_') || a.at !== undefined && act === 'chute') { st = { frame: Math.min(17, a.at ?? (t * 60) % 64), grounded: act !== 'chute_ar' }; if (st.frame! >= 17) st.frame = 0; this.cast[s].anim.kickStyle(act); }
       const force = !act.startsWith('chute') && act !== 'corrida' && act !== 'pulo' && CLIPS[act] || act === 'festa_escolhida' ? { id: act, t: a.at ?? t } : undefined;
       if (act === 'pulo') { const up = (t * 60) % 84 - 10; if (up > 0 && up < 58) st = { grounded: false, vy: -6.43 + .22 * up, y: -(6.43 * up - .11 * up * up) * .6 }; }
       const base: State = { x: act === 'corrida' ? this.travel : a.x * PX + WIDTH / 2, vx: 0, vy: 0, frame: 0, grounded: true, facing: act === 'corrida' ? 1 : face, celebrate: 0, scale: BODIES.B.scale, width: 0, height: H, ...st, y: GROUND - H + (st.y ?? 0) };
       const eye = this.lens.position.clone(); if (act === 'corrida') eye.x = wx(base.x); this.cast[s].update(base, { now, dt, camera: eye, still, since: t, force, mood: a.mood });
-      this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still); this.auras[s].update(shot.cut ? null : auraOf(a.look), a.x, wy(base.y + H), H / PX, 1); if (shot.cut) this.shade3[s].mesh.visible = false;
+      this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still); this.auras[s].update(shot.cut ? null : auraOf(this.cast[s].look ?? a.look), a.x, wy(base.y + H), H / PX, 1); if (shot.cut) this.shade3[s].mesh.visible = false;
       if (full(a.look) || a.look.hat === DEUS.hat) this.god[s].update(dt, act === 'chute', base.frame, a.x, 0, H / PX, base.facing, now);
     }
     this.fx.menu(dt); this.arena.live('calma', 0, 1, dt, now); this.dust.update(dt); for (const s of SIDES) this.arena.goals[s].step(dt); this.film.render();
