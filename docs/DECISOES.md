@@ -4,6 +4,15 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 16, movimento capturado (26/12/2026), em andamento.** Aprovado: 35 arquivos da universidade Carnegie Mellon (CMU) e o pacote de futebol de Anderson Rohr, que o dono do projeto baixa com o e-mail dele. Os arquivos originais ficam em `material-baixado/movimento/`, nunca no git; o pacote de futebol não pode ser redistribuído.
+
+- **O movimento gravado vira os mesmos números do esqueleto do jogo** (inclinação, quadril, tronco, braços, pés), com cinco novos: quadril inclinado, tronco de lado, quadril deslocado e joelhos abertos. Assim continuam valendo a trava do pé no chão, o encontro do pé com a bola e as medições automáticas.
+- **O comando não espera a animação.** O preparo do chute gravado é longo; o jogo mostra o fim dele e o pé toca a bola no mesmo instante de antes. O corpo termina o gesto depois, se nada mais for pedido.
+- **Corrida com a passada de verdade.** Passada de 1,53 altura (antes, 1,36) e pé caindo quase sob o quadril. Nas seis partidas de teste, apoios que escorregam: de 12 para 0.
+- **Já com movimento gravado:** corrida, salto parado e correndo, pousos, freada, seis chutes, mortal e reverência. O gesto da corrida foi ampliado de propósito, porque a câmera fica longe.
+- **Testado e recusado:** andar para trás (lento demais), tropeço (era um salto com giro), tristeza (só caminhada) e robô (o nosso é melhor). A estrela ficou para quando houver comemorações novas.
+- **À mão, por falta de gravação livre:** cabeceios, chute no ar, poderes e as outras comemorações.
+
 **Etapa 15, polimento (26/12/2026).** A pedido: fundos, luz, personagens, roupas, personalização, efeitos sonoros e o placar com defeito.
 
 - **O defeito do placar era a abertura.** Em início lento o filme de abertura começava duas vezes e deixava faixas pretas por cima do menu e do jogo. Agora só começa uma vez.

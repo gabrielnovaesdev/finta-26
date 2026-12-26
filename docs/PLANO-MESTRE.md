@@ -884,7 +884,15 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Feito na branch `evolucao`:** onze arenas refeitas com gente, arquibancadas e casas detalhadas; festa do gol na torcida; foco de câmera e névoa; motor de som novo; placar novo; dobras no tecido, raiz do cabelo e número do short corrigidos; vestiário com manequim; trailer, capa e miniaturas refeitos.
 
-**Próximos passos possíveis, cada um depende de aprovação:** movimento capturado; rostos escaneados; tecido simulado; sons gravados; câmera de replay; teste em celular de verdade.
+**Próximos passos possíveis, cada um depende de aprovação:** rostos escaneados; tecido simulado; sons gravados; câmera de replay; teste em celular de verdade.
+
+---
+
+### Etapa 16. Movimento capturado
+
+**Pedido:** movimento de pessoas reais no lugar da animação feita à mão, com acervos livres aprovados antes de baixar.
+
+**Feito na branch `evolucao`:** corrida, saltos, pousos, freada, chutes, mortal e reverência com o acervo da CMU. **Falta:** o pacote de futebol (chutes, comemorações de gol e defesas), que depende de o dono do projeto concluir o download.
 
 ---
 

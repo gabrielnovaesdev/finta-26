@@ -125,10 +125,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-Arte de base (CC0 1.0, domínio público)
+Arte e movimento de base (arte em CC0 1.0, domínio público)
 ========================================================================
 
 MakeHuman e MPFB: corpo, pele e rosto que serviram de base aos atletas. https://static.makehumancommunity.org
 Poly Haven: texturas, luzes e objetos usados nas arenas e nos pisos. https://polyhaven.com
+Movimento capturado: mocap.cs.cmu.edu (Carnegie Mellon University). The database was created with funding from NSF EIA-0196217. Livre para projetos comerciais; os dados originais não acompanham o jogo.
 Draco (Google, Apache-2.0): abre os modelos comprimidos. https://github.com/google/draco, licença em https://www.apache.org/licenses/LICENSE-2.0
 Texto da CC0: https://creativecommons.org/publicdomain/zero/1.0/legalcode

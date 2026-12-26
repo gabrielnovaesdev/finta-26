@@ -37,8 +37,8 @@ export const turnBy = (x: number, y = 0, z = 0) => new Quaternion().setFromAxisA
 export function solve(m: Motion): Pose {
   const near = m.near, far: Side = near === 'L' ? 'R' : 'L', sg = (s: Side) => s === 'L' ? 1 : -1, n = sg(near), b = m.body, w = m.w;
   const lean = b[I.lean], hipYaw = n * b[I.hip], chestYaw = n * b[I.chest], roll = n * b[I.roll], head = b[I.head];
-  const turn: Record<string, Quaternion> = {}, qh = turn.hips = turnBy(lean * .35, hipYaw, roll);
-  const hips = REST.hips.clone(); hips.y -= b[I.drop]; hips.z += b[I.fwd];
+  const turn: Record<string, Quaternion> = {}, qh = turn.hips = turnBy(lean * .35 + b[I.tuck], hipYaw, roll);
+  const hips = REST.hips.clone(); hips.y -= b[I.drop]; hips.z += b[I.fwd]; hips.x += n * b[I.side];
   const target = {} as Record<Side, Vector3>, toe = {} as Record<Side, number>; let instep = V();
   for (const side of SIDES) {
     const k = m.feet[side]; toe[side] = k.toe; target[side] = V(k.lat, ANK + k.up, k.fwd + REST.ankle.z);
@@ -61,7 +61,7 @@ export function solve(m: Motion): Pose {
   for (const side of SIDES) {
     const h = socket(side), a = target[side], line = a.clone().sub(h), d = Math.min(LEG, line.length()); line.normalize();
     const along = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * d), out = Math.sqrt(Math.max(0, THIGH * THIGH - along * along));
-    const open = V(1, 0, 0).applyAxisAngle(Y, sg(side) * 7 * RAD), bend = V().crossVectors(line, open).normalize();
+    const open = V(1, 0, 0).applyAxisAngle(Y, sg(side) * (7 + b[side === near ? I.kn : I.kf]) * RAD), bend = V().crossVectors(line, open).normalize();
     const knee = h.clone().addScaledVector(line, along).addScaledVector(bend, out), ankle = h.clone().addScaledVector(line, d);
     joints['hip' + side] = h; joints['knee' + side] = knee; joints['ankle' + side] = ankle; if (side === near) reach = ankle.distanceTo(a);
     const hinge = V().crossVectors(bend, line).normalize(), r0 = V(sg(side) * REST.hip.x, REST.hip.y, REST.hip.z), r1 = V(sg(side) * REST.knee.x, REST.knee.y, REST.knee.z), r2 = V(sg(side) * REST.ankle.x, REST.ankle.y, REST.ankle.z);
@@ -70,8 +70,8 @@ export function solve(m: Motion): Pose {
     turn['foot' + side] = turnBy(toe[side], sg(side) * (w && side === near ? 0 : SPLAY)).multiply(turnBy(0, -sg(side) * TOEOUT));
     if (side === near) instep = ankle.clone().add(V(0, -INSTEP.down, INSTEP.fwd).applyQuaternion(turnBy(toe[side])));
   }
-  turn.spine = turnBy(lean * .72, hipYaw + chestYaw * .45, roll * .3);
-  const qc = turn.chest = turnBy(lean, hipYaw + chestYaw, -roll * .4);
+  turn.spine = turnBy(lean * .72 + b[I.tuck] * .4, hipYaw + chestYaw * .45, roll * .3 + n * b[I.bend] * .5);
+  const qc = turn.chest = turnBy(lean, hipYaw + chestYaw, -roll * .4 + n * b[I.bend]);
   turn.neck = turnBy(lean * .5 + head * .4 + m.gaze.pitch * .3, (hipYaw + chestYaw) * .5 + m.gaze.yaw * .4, b[I.tilt] * .4);
   turn.head = turnBy(head + m.gaze.pitch, (hipYaw + chestYaw) * .15 + m.gaze.yaw + b[I.turn], b[I.tilt]);
   const chest = hips.clone().add(REST.spine.clone().sub(REST.hips).applyQuaternion(qh)).add(REST.chest.clone().sub(REST.spine).applyQuaternion(turn.spine)); joints.chest = chest;
@@ -79,7 +79,7 @@ export function solve(m: Motion): Pose {
   for (const side of SIDES) {
     const k = sg(side), at = side === near ? I.an : I.af, o = b[at + 2] * RAD, a = b[at] * RAD, c = a + b[at + 1] * RAD, tuck = Math.max(-.2, o * .35 - b[at + 1] * RAD * .12) - b[at + 3];
     const up = V(k * Math.sin(o), -Math.cos(a) * Math.cos(o), Math.sin(a) * Math.cos(o)).applyQuaternion(qc), fore = V(k * Math.sin(tuck), -Math.cos(c) * Math.cos(tuck), Math.sin(c) * Math.cos(tuck)).applyQuaternion(qc);
-    const r = V(k * S45, -S45, 0), hinge0 = V().crossVectors(r, Z).normalize(), natural = V(-Math.cos(o), -k * Math.sin(o) * Math.cos(a), k * Math.sin(o) * Math.sin(a)).applyQuaternion(qc), hinge = V().crossVectors(up, fore).addScaledVector(natural, .4).normalize(); // a straight arm keeps its natural elbow
+    const r = V(k * S45, -S45, 0), hinge0 = V().crossVectors(r, Z).normalize(), natural = V(-Math.cos(o), -k * Math.sin(o) * Math.cos(a), k * Math.sin(o) * Math.sin(a)).applyQuaternion(qc), fold = V().crossVectors(up, fore), hinge = fold.addScaledVector(natural, .4 - Math.min(0, fold.dot(natural))).normalize(); // a straight arm keeps its natural elbow, and no blend of two poses can turn it inside out
     turn['arm' + side] = between(r, hinge0, up, hinge); turn['fore' + side] = between(r, hinge0, fore, hinge); turn['hand' + side] = turn['fore' + side].clone();
     // The collar bone goes up with a raised arm and forward with one that reaches.
     const high = Math.acos(Math.max(-1, Math.min(1, Math.cos(a) * Math.cos(o)))) / RAD, cl = turn['clav' + side] = qc.clone().multiply(turnBy(0, -k * 13 * Math.sin(a) * Math.cos(o), k * 26 * smooth(55, 165, high)));

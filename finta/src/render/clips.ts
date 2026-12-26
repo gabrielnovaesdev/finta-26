@@ -1,14 +1,17 @@
 // Every animation as key poses. Sides are "near" (owns the kick, faces the camera) and "far", so one clip serves both directions.
 // Angles in degrees, lengths in model units (1 = sole to skull). Pure data and maths: no scene, no clock.
+// The run, the jumps, the landings and the kicks come from captured movement (captado.ts); the poses written here are the rest, and what those are measured against.
+import { CAPTURED, RUN } from './captado.ts';
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // Channels of a body. Arms: swing (0 down, 90 forward, 180 up), flex, out (90 sideways), cross (forearm inwards).
 // Feet: fwd, up, toe (positive points down), out. dive turns the whole body over its hips.
-const ONE = ['drop', 'fwd', 'lean', 'hip', 'chest', 'roll', 'head', 'turn', 'tilt', 'spread', 'dive', 'lift', 'spin'] as const, FOUR = ['an', 'af', 'fn', 'ff'] as const;
+// Captured bodies also say: tuck (hips tipped forward on their own), bend (chest leaning sideways), side (hips off the middle), kn and kf (knees opened).
+const ONE = ['drop', 'fwd', 'lean', 'hip', 'chest', 'roll', 'head', 'turn', 'tilt', 'spread', 'dive', 'lift', 'spin', 'tuck', 'bend', 'side', 'kn', 'kf'] as const, FOUR = ['an', 'af', 'fn', 'ff'] as const;
 export type Part = Partial<Record<typeof ONE[number], number>> & Partial<Record<typeof FOUR[number], number[]>>;
-export const I = { drop: 0, fwd: 1, lean: 2, hip: 3, chest: 4, roll: 5, head: 6, turn: 7, tilt: 8, spread: 9, dive: 10, lift: 11, spin: 12, an: 13, af: 17, fn: 21, ff: 25 }, SIZE = 29;
+export const I = { drop: 0, fwd: 1, lean: 2, hip: 3, chest: 4, roll: 5, head: 6, turn: 7, tilt: 8, spread: 9, dive: 10, lift: 11, spin: 12, an: 13, af: 17, fn: 21, ff: 25, tuck: 29, bend: 30, side: 31, kn: 32, kf: 33 }, SIZE = 34;
 export type Body = Float64Array<ArrayBuffer>;
 export const STANCE = new Float64Array(SIZE);
 export function put(b: Body, p: Part): Body { for (const k of ONE) if (p[k] !== undefined) b[I[k]] = p[k]!; for (const k of FOUR) p[k]?.forEach((v, i) => { b[I[k] + i] = v; }); return b; }
@@ -17,13 +20,13 @@ const LIMB = 1.18, limb = (b: Body) => { for (const i of [I.drop, I.fwd, I.fn, I
 const RAW = new Float64Array(SIZE);
 put(RAW, { drop: .030, lean: 9, hip: -6, chest: 8, head: -6, spread: .020, an: [-22, 62, 20, 0], af: [20, 66, 20, 0], fn: [-.052, 0, 0, 0], ff: [.060, 0, 0, 0] });
 STANCE.set(limb(Float64Array.from(RAW)));
-export const legs = [I.drop, I.fwd, I.hip, I.spread, I.dive, I.lift, I.spin, ...Array.from({ length: 8 }, (_, i) => I.fn + i)];
+export const legs = [I.drop, I.fwd, I.hip, I.spread, I.dive, I.lift, I.spin, I.tuck, I.side, I.kn, I.kf, ...Array.from({ length: 8 }, (_, i) => I.fn + i)];
 const LEGS = new Uint8Array(SIZE); for (const i of legs) LEGS[i] = 1;
 // b moves towards c. The legs may take less, so a reaction never stops a run.
 export function mix(b: Body, c: Body, w: number, wLegs = w): Body { for (let i = 0; i < SIZE; i++) b[i] += (c[i] - b[i]) * (LEGS[i] ? wLegs : w); return b; }
 
 export type Mood = 'foco' | 'esforco' | 'susto' | 'raiva' | 'alegria' | 'deboche' | 'tristeza' | 'dor' | 'confianca';
-export interface Clip { id: string; name: string; group: string; time: number; loop?: boolean; mood?: Mood; keys: { t: number; b: Body }[]; free?: boolean }
+export interface Clip { id: string; name: string; group: string; time: number; captured?: boolean; loop?: boolean; mood?: Mood; keys: { t: number; b: Body }[]; free?: boolean }
 export const CLIPS: Record<string, Clip> = {};
 // A key inherits what it does not say from the key before it.
 function clip(id: string, name: string, group: string, time: number, keys: [number, Part][], o: Partial<Clip> = {}) {
@@ -126,21 +129,25 @@ party('reverencia', 'Reverência', 2.2, [[0, { drop: .01, lean: 2, hip: 0, chest
 party('estatua', 'Estátua', 2.4, [[0, { drop: 0, lean: -7, hip: 0, chest: 0, head: -8, ...P2([44, 104, 14, 1.05], [36, 108, 14, 1.05]), fn: [-.02, 0, 0, .03], ff: [.02, 0, 0, .03] }], [1.2, { lean: -8, head: -10 }], [2.4, { lean: -7, head: -8 }]], 'confianca');
 party('raio', 'Raio', 2, [[0, { drop: .035, lean: -10, hip: -10, chest: -20, roll: -8, head: -18, af: [140, 4, 44, -.7], an: [40, 126, 80, .1], fn: [-.10, 0, 0, 0], ff: [.10, 0, 0, 0] }], [.5, { drop: .045, lean: -13 }], [1, { drop: .035, lean: -10 }], [2, {}]], 'confianca');
 party('peixinho', 'Peixinho na grama', 2.2, [[0, { dive: 80, lift: -.375, lean: -8, head: -48, hip: 0, chest: 0, ...P2([150, 14, 50, 0]), fn: [-.06, .02, 80, 0], ff: [-.09, .10, 88, 0] }], [.28, { ...P2([92, 12, 86, 0]), head: -52, ff: [-.08, .04, 80, 0], fn: [-.10, .13, 90, 0] }], [.56, { ...P2([150, 14, 50, 0]), ff: [-.09, .10, 88, 0], fn: [-.06, .02, 80, 0] }], [.84, { ...P2([92, 12, 86, 0]), ff: [-.08, .04, 80, 0], fn: [-.10, .13, 90, 0] }], [1.12, { ...P2([150, 14, 50, 0]), ff: [-.09, .10, 88, 0], fn: [-.06, .02, 80, 0] }], [1.5, { an: [70, 118, 30, .5], af: [168, 10, 26, 0], head: -44 }], [1.9, { an: [70, 118, 30, .5], af: [150, 30, 30, 0], head: -50 }], [2.2, { ...P2([150, 14, 50, 0]), head: -48 }]]);
+// ---- Captured movement takes the place of the poses above, under the same names and in the same time.
+clip('salto', 'Salto parado', '', 1, [[0, {}]]); clip('salto_correndo', 'Salto correndo', '', 1, [[0, {}]]);
+for (const [id, [times, flat]] of Object.entries(CAPTURED)) { const c = CLIPS[id], keys = times.map((t, i) => ({ t, b: Float64Array.from(flat.slice(i * SIZE, (i + 1) * SIZE)) })); c.captured = true; if (id === 'festa_mortal') c.keys = [...keys, ...c.keys.filter(k => k.t >= 1.2)]; else { c.keys = keys; if (c.group !== 'Chute' && id !== 'chute_poder') c.time = times.at(-1)!; } }
 export const PARTIES = Object.values(CLIPS).filter(c => c.group === 'Comemoração').map(c => ({ id: c.id.slice(6), name: c.name }));
 // The chosen celebration is one of these, so it counts as one animation of the base list.
 export const BASE_CLIPS = [...Object.values(CLIPS).filter(c => c.group && c.group !== 'Comemoração').map(c => c.id), 'festa_escolhida'];
 
 // ---- Run cycle, by geometry. The foot rolls heel, sole, toe over one fixed point of the ground, so it cannot slide.
-export const DUTY = .26, HALF = .177, ANK = .0581, BALL = .070, HEEL = -.037, STRIDE = 2 * HALF / DUTY; // STRIDE: model units per cycle
-const RAD = Math.PI / 180, STRIKE = -13, OFF = 44;
+export const HALF = .180, DUTY = 2 * HALF / RUN.passada, AHEAD = -.052, ANK = .0581, BALL = .070, HEEL = -.037, STRIDE = 2 * HALF / DUTY; // STRIDE: model units per cycle. AHEAD: a runner lands almost under the hips and pushes off far behind them
+const RAD = Math.PI / 180, STRIKE = -9, OFF = 44;
 // Toes point out a little. The roll of the foot goes along the foot, the step goes along the pitch.
 export const SPLAY = 7;
 // Ankle when the point p (from the ankle, along the sole) rests on the ground at `at`, with the foot turned by `toe` degrees.
 export const rollOver = (at: number, p: number, toe: number) => { const a = toe * RAD, c = Math.cos(a), s = Math.sin(a); return { fwd: at, p, roll: p - (p * c - ANK * s), up: p * s + ANK * c - ANK, toe }; };
+const SWING = new Float64Array(SIZE);
 export function runFoot(u: number) {
-  u = ((u % 1) + 1) % 1; const plant = (t: number) => { const at = HALF - 2 * HALF * t; if (t < .22) return rollOver(at, HEEL, STRIKE * (1 - t / .22)); return t < .5 ? rollOver(at, 0, 0) : rollOver(at, BALL, OFF * ((t - .5) / .5) ** 1.6); };
+  u = ((u % 1) + 1) % 1; const plant = (t: number) => { const at = HALF + AHEAD - 2 * HALF * t; if (t < .22) return rollOver(at, HEEL, STRIKE * (1 - t / .22)); return t < .5 ? rollOver(at, 0, 0) : rollOver(at, BALL, OFF * ((t - .5) / .5) ** 1.6); };
   if (u < DUTY) return plant(u / DUTY);
-  // The heel folds under the hip, then the knee drives forward and the foot reaches back to meet the ground.
-  const t = (u - DUTY) / (1 - DUTY), a = plant(.9999), b = plant(0), w = Math.sin(Math.PI * t ** .82);
-  return { p: 0, roll: lerp(a.roll, b.roll, smooth(0, 1, t)), fwd: lerp(a.fwd, b.fwd, .5 - .5 * Math.cos(Math.PI * t)) - .053 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t), up: lerp(a.up, b.up, smooth(0, 1, t)) * (1 - w * .3) + .225 * w, toe: lerp(OFF, STRIKE, smooth(0, .9, t)) + 26 * w * (1 - t) };
+  // The swing is the captured one. Its two ends are drawn onto the ground the foot left and the ground it will meet.
+  const t = (u - DUTY) / (1 - DUTY), a = plant(.9999), b = plant(0), at = (q: number) => sample(CLIPS.corrida, RUN.apoio + (1 - RUN.apoio) * q * .9999, SWING), p = at(0), p0 = p[I.fn], p1 = p[I.fn + 1], p2 = p[I.fn + 2], q = at(1), q0 = q[I.fn], q1 = q[I.fn + 1], q2 = q[I.fn + 2], m = at(t), roll = lerp(a.roll, b.roll, smooth(0, 1, t)), fit = (v: number, from: number, to: number, f0: number, t0: number) => v + lerp(f0 - from, t0 - to, smooth(0, 1, t));
+  return { p: 0, roll, fwd: fit(m[I.fn], p0, q0, a.fwd + a.roll, b.fwd + b.roll) - roll, up: Math.max(0, fit(m[I.fn + 1], p1, q1, a.up, b.up)), toe: fit(m[I.fn + 2], p2, q2, a.toe, b.toe) };
 }

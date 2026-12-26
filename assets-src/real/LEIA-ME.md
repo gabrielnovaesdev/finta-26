@@ -11,6 +11,7 @@ Tudo roda no Blender 5.2 sem abrir janela (`blender -b --factory-startup -P prog
 | Arenas e túnel | `kit.py` (peças, gente e luz), `arenas.py <saída> <lugar> [largura] [amostras] [camadas, ex.: 012]`, `gravar.py`, `folha2.py` para conferir | `public/texturas/<lugar>_0.webp` (longe), `_1.webp` (perto, calmo), `_2.webp` (perto, festa do gol); `public/lugares/` são fotos tiradas no jogo |
 | Pisos | `chao.py` | `public/texturas/chao_*.webp` |
 | Nome, medalha e arte do carregamento | `letreiro.py`, `vestir.py`, `capa.py` | `public/img/` |
+| Movimento capturado | `movimento/gerar.py` (usa `bvh.py` e `corpo.py`; `movimento/ver.py` desenha as tomadas para escolher o trecho) | `src/render/captado.ts` |
 | Só para olhar | `luz.py`, `olhar.py`, `folha.py` | nada |
 
 - Render grande falha na placa GTX 1650: usar `FOMINHA_CPU=1`.
