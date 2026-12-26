@@ -2,14 +2,14 @@
 import { GOAL, GROUND, W, type Side } from '../sim/field.ts';
 import type { Match, Scenario } from '../sim/match.ts';
 
-const ITEM = { x: 560, y: 393, r: 24 }, SPOT = 345, HALF = 62;
+const ITEM = { x: 560, y: 418, r: 24 }, SPOT = 345, HALF = 62;
 interface Task { skill: number; say: string; keys?: string; how: string; again: string; player: number; ball: number; mark?: number; limit: number; keep?: boolean; serve?: number; goal?: boolean; spot?: boolean; power?: boolean }
 export const SKILLS = ['Controle', 'Cabeceio', 'Poder'];
 export const TASKS: Task[] = [
   { skill: 0, say: 'Leve a bola até a marca e pare ali', keys: 'move', how: 'A bola rola sozinha: solte antes de chegar.', again: 'Perto da marca, encoste de leve.', player: 200, ball: 300, mark: 640, limit: 1500 },
   { skill: 0, say: 'Pule por cima da bola e traga de volta', keys: 'jump', how: 'Para mudar o lado da bola, passe para o outro lado dela.', again: 'Pule por cima e empurre do outro lado.', player: 560, ball: 640, keep: true, mark: 340, limit: 1500 },
   { skill: 1, say: 'Faça um gol de cabeça', how: 'Fique na marca, meio passo atrás da bola. Ela cai quando você chegar.', again: 'Embaixo da bola ela sobe. Meio passo atrás ela vai para o gol.', player: 740, ball: 880, serve: 170, mark: 867, goal: true, limit: 600 },
-  { skill: 2, say: 'Chute a bola no símbolo', keys: 'kick', how: 'Chute com a bola em cima da marca.', again: 'Chute sem empurrar a bola para longe da marca.', player: 270, ball: SPOT, spot: true, limit: 600 },
+  { skill: 2, say: 'Chute a bola no símbolo', keys: 'kick', how: 'Bola na ponta do pé sobe. Bola embaixo do corpo sai rasteira.', again: 'Chute sem empurrar a bola para longe da marca.', player: 270, ball: SPOT, spot: true, limit: 600 },
   { skill: 2, say: 'Agora o gol com a bola de fogo', how: 'O próximo chute sai mais forte. No treino o poder espera você.', again: 'Chute de frente para o gol da direita.', player: 610, ball: 720, power: true, goal: true, limit: 600 },
 ];
 export class Training implements Scenario {

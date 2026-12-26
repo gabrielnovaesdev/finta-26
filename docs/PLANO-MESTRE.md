@@ -735,6 +735,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 11. Criar os 12 poderes novos, em três lotes de quatro, cada um com teste próprio.
 12. Laboratório de treino para experimentar tudo isso.
 
+**Situação:** feita. Falta você comparar as duas físicas jogando (Treino, Laboratório, aba Física). Medidas em `DECISOES.md`.
+
 **Aceite:** quem conhece o jogo atual joga sem explicação; resposta ao comando em até dois quadros; você prefere a física nova na comparação direta; a ordem de dificuldade se mantém em 1.000 partidas simuladas por nível; nenhum poder leva a mais de 60% de vitórias em equilíbrio de níveis.
 
 ### Etapa 5. Vestiário

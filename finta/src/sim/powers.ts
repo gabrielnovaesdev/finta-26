@@ -11,8 +11,9 @@ export const segment = (x: number, y: number, b: Ball, i: { x: number; y: number
   const dx = b.x - x, dy = b.y - y, u = clamp(((i.x - x) * dx + (i.y - y) * dy) / (dx * dx + dy * dy || 1));
   return Math.hypot(x + u * dx - i.x, y + u * dy - i.y) <= b.radius + i.r;
 };
-export const SHOTS = ['elastic', 'fire', 'moon', 'drop'];
-const ARENA = ['giant', 'fort', 'wall'], FRAME = ['giant', 'fort'];
+export const SHOTS = ['elastic', 'fire', 'moon', 'drop', 'anchor', 'drill', 'boomerang', 'mirage', 'thunder', 'snake', 'swirl'];
+// These wait half a second, so the rival sees them coming.
+const ARENA = ['giant', 'fort', 'wall', 'wind', 'ice', 'magnet', 'colossus'], FRAME = ['giant', 'fort'];
 
 export class Powers {
   tick = 0; serial = 0; slot = 0; deck: string[] = [];
@@ -44,7 +45,7 @@ export class Powers {
     if (this.flight && this.flight.side !== by) { if (this.flight.type === 'elastic') delete this.buffs[this.flight.side]; this.flight = null; }
   }
   gain(side: Side, type: string) {
-    const target = type === 'giant' ? other(side) : side, foe = this.buffs[other(side)];
+    const target = type === 'giant' || type === 'ice' ? other(side) : side, foe = this.buffs[other(side)];
     delete this.buffs[side];
     if (this.flight?.side === side) this.flight = null;
     // Two powers on the same goal cancel each other.
@@ -55,10 +56,18 @@ export class Powers {
       if (type === 'elastic') this.flight = { side, type, start, end };
     }
     this.stats[side].powers++;
+    if (target !== side) this.m.emit('suffer', target, this.m[target].x + 44, this.m[target].y, 1, type);
     this.m.emit('power', side, this.item?.x ?? this.m.ball.x, this.item?.y ?? this.m.ball.y, 1, type);
     this.item = this.credit = null;
   }
   barBuff(side: Side) { return Object.values(this.buffs).find(v => v.target === side && FRAME.includes(v.type)); }
+  // Pull of the magnet and wind of the moment, from the buffs in force.
+  pull(b: Ball) {
+    b.wind = this.m.gust; for (const s of SIDES) {
+      if (this.has(s, 'wind')) b.wind += s === 'player' ? .052 : -.052;
+      if (this.has(s, 'magnet') && !this.flight) { const c = this.m[s], dx = c.x + c.width / 2 + c.facing * 30 - b.x, dy = c.y + c.height - 16 - b.y, d = Math.hypot(dx, dy); if (d > 24 && d < 230) { const k = .30 * (1 - d / 260); b.vx += dx / d * k; b.vy += dy / d * k * .8; } }
+    }
+  }
   has(side: Side, type: string) { const b = this.buffs[side]; return b?.type === type && b.start <= this.tick; }
 
   step() {
@@ -93,9 +102,13 @@ export class Powers {
     this.last = { id: ++this.serial, side, tick: t }; this.flight = null;
     if (buff && SHOTS.includes(buff.type)) {
       const type = buff.type;
-      this.flight = { side, type, start: t, end: type === 'elastic' ? buff.end : t + 180 };
+      this.flight = { side, type, start: t, end: type === 'elastic' ? buff.end : type === 'anchor' ? t + 480 : t + 180, dir: Math.sign(ball.vx) || 1, stage: 0 };
       if (type !== 'elastic') delete this.buffs[side];
       if (type === 'fire') { ball.vx *= 1.38; ball.vy *= .86; }
+      // Each shot leaves the foot in the way that suits it.
+      const go = (vx: number, vy: number) => { ball.vx = this.flight!.dir! * vx; ball.vy = -vy; ball.spin = 0; };
+      if (type === 'anchor') { ball.vx *= 1.12; ball.vy *= 1.12; } if (type === 'drill') go(11.5, 2.8); if (type === 'boomerang') go(12.5, 5.2); if (type === 'thunder') go(10.6, 8.8); if (type === 'snake') go(9.6, 4.6); if (type === 'swirl') go(10.4, 6.4);
+      if (type === 'mirage') this.flight.x = ball.vy;
       if (type === 'drop') { const sim = { ...ball }; for (let n = 1; n < 100; n++) { freeStep(sim, this.flight, n); if (sim.y + sim.radius >= GROUND) { this.flight.land = sim.x; break; } } }
       this.m.emit('shot', side, ball.x, ball.y, 1, type);
     }

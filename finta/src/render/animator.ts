@@ -98,7 +98,7 @@ export class Animator {
       const kicking = this.w > 0 && !show;
       if (moving && !kicking) {
         // The cycle runs along the pitch, whatever the turn of the body: forward steps plus the sideways share.
-        const c = runFoot(side === near ? this.gait : this.gait + .5), path = c.fwd * s.facing, wide = k * (HIP - .012 + this.back * .02), ref = s.facing * 77 * RAD, plant = c.up < .001 || ((this.gait + (side === near ? 0 : .5)) % 1 + 1) % 1 < DUTY;
+        const c = runFoot(side === near ? this.gait : this.gait + .5), path = c.fwd * s.facing, wide = k * (HIP - .012), ref = s.facing * 77 * RAD, plant = c.up < .001 || ((this.gait + (side === near ? 0 : .5)) % 1 + 1) % 1 < DUTY;
         const v = { ...toModel(X + U * (path + wide * Math.cos(ref)), -U * wide * Math.sin(ref)), up: c.up, toe: c.toe }; const y = yaw + k * SPLAY * RAD, d = { x: Math.sin(y), z: Math.cos(y) }; const shift = L.p0 !== c.p || L.mode !== 'cycle' || L.fresh; if (shift) L.dir = L.was;
         const w = toWorld(v.fwd, v.lat); w.x += U * (c.p * L.dir.x + (c.roll - c.p) * d.x); w.z += U * (c.p * L.dir.z + (c.roll - c.p) * d.z);
         // What the foot carries over stays while it bears weight and fades in the swing. The point on the ground is the same before and after.

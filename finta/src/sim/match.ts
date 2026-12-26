@@ -1,21 +1,22 @@
 // The match. No screen, sound, clock or common random: commands in, state and events out.
 // The same seed and the same commands always give the same match.
 import { BODIES, type Body } from './body.ts';
-import { BAR, BOUNCE, Dice, GOAL, GROUND, MAX_BALL, SIDES, W, clamp, foot, lively, other, travel, type Ball, type Footed, type Platform, type Side } from './field.ts';
+import { SURFACES, type Feel, type Surface } from './feel.ts';
+import { BAR, BOUNCE, Dice, GOAL, GROUND, MAX_BALL, SIDES, W, HIDDEN, clamp, floor, foot, lively, other, travel, type Ball, type Footed, type Platform, type Side } from './field.ts';
 import { Powers } from './powers.ts';
 import { CLASSIC } from '../data/powers.ts';
 
 export const LEFT = 1, RIGHT = 2, JUMP = 4, KICK = 8, HOLD = 16; // JUMP and KICK are presses, HOLD keeps the jump key down
 export interface Char extends Footed {
   vx: number; vy: number; isGrounded: boolean; isKicking: boolean; frame: number; hit: boolean; kickBuffer: number; jumpBuffer: number; grace: number;
-  celebrate: number; impact: { frame: number; ticks: number } | null; platform: Platform | null;
+  celebrate: number; size: number; heavy: number; rising: boolean; held: boolean; impact: { frame: number; ticks: number } | null; platform: Platform | null;
 }
 export interface Event { type: string; side: Side | null; x: number; y: number; force: number; what?: string }
 export type Phase = 'count' | 'play' | 'goal' | 'over';
 export interface Order { vx: number; facing: number; jump: boolean; kick: boolean } // what a rival asks for in one step
 export interface Brain { think(m: Match, side: Side): Order; reset(): void }
-export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number }
-export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240 };
+export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number; feel: Feel | null; surface: string; wind: number; gravity: number }
+export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240, feel: null, surface: 'quadra', wind: 0, gravity: 1 };
 // A scenario (training, challenges) looks at every step and can take a goal for itself.
 export interface Scenario { tick?(m: Match): void; step(m: Match): void; touch(m: Match, side: Side, how: string): void; goal(m: Match, scorer: Side): boolean }
 
@@ -27,16 +28,18 @@ export class Match {
   events: Event[] = [];
   brains: Partial<Record<Side, Brain>> = {};
   aim: Partial<Record<Side, { noise: number; random(): number }>> = {}; // rivals correct their kick to a power, with an error
+  readonly feel: Feel | null; readonly surface: Surface; gust = 0;
   scenario: Scenario | null = null;
   random: () => number;
 
   constructor(rules: Partial<Rules> = {}, seed = 1) {
     this.rules = { ...RULES, ...rules }; this.body = this.rules.body; this.dice = new Dice(seed); this.random = () => this.dice.next();
+    this.feel = this.rules.feel; this.surface = SURFACES[this.rules.surface] ?? SURFACES.quadra; this.gust = this.rules.wind;
     this.timer = this.rules.time; this.wait = this.rules.count; this.bar = this.rules.bar;
     this.platforms = this.rules.platforms.map(p => ({ ...p }));
-    const char = (): Char => ({ x: 0, y: 0, vx: 0, vy: 0, width: 89, height: this.body.height, scale: this.body.scale, facing: 1, isGrounded: true, isKicking: false, frame: 0, hit: false, kickBuffer: 0, jumpBuffer: 0, grace: 0, celebrate: 0, impact: null, platform: null });
+    const char = (): Char => ({ x: 0, y: 0, vx: 0, vy: 0, width: 89, height: this.body.height, scale: this.body.scale, facing: 1, isGrounded: true, isKicking: false, frame: 0, hit: false, kickBuffer: 0, jumpBuffer: 0, grace: 0, celebrate: 0, size: 1, heavy: 0, rising: false, held: false, impact: null, platform: null });
     this.player = char(); this.bot = char();
-    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball, gravity: .165, elasticity: .8, angle: 0, spin: 0 };
+    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball, gravity: .165 * this.rules.gravity, elasticity: .8, angle: 0, spin: 0, ...(this.feel ? { curve: this.feel.curve, wind: this.gust } : {}) };
     this.powers = new Powers(this);
     this.place();
   }
@@ -44,7 +47,7 @@ export class Match {
   get live() { return this.phase === 'play'; }
 
   place() {
-    for (const s of SIDES) Object.assign(this[s], { x: s === 'player' ? 150 : W - 150 - this[s].width, y: GROUND - this[s].height, vx: 0, vy: 0, facing: s === 'player' ? 1 : -1, isKicking: false, frame: 0, kickBuffer: 0, jumpBuffer: 0, grace: 0, hit: false, impact: null, isGrounded: true, celebrate: 0 });
+    for (const s of SIDES) Object.assign(this[s], { x: s === 'player' ? 150 : W - 150 - this[s].width, y: GROUND - this[s].height, vx: 0, vy: 0, facing: s === 'player' ? 1 : -1, isKicking: false, frame: 0, kickBuffer: 0, jumpBuffer: 0, grace: 0, hit: false, impact: null, isGrounded: true, celebrate: 0, heavy: 0, rising: false });
     Object.assign(this.ball, { x: W / 2, y: 100, vx: 0, vy: 0, angle: 0, spin: 0 });
     for (const s of SIDES) this.brains[s]?.reset();
   }
@@ -84,7 +87,30 @@ export class Match {
   get result(): 'win' | 'loss' | 'tie' { const { player: a, bot: b } = this.score; return a > b ? 'win' : a < b ? 'loss' : 'tie'; }
 
   // ---- Characters
+  // New physics: the wish of the player goes through mass. A turn answers on the very first step.
+  private drive(s: Side, wish: number) {
+    const c = this[s], F = this.feel!, P = this.powers, fast = P.has(s, 'turbo') ? 1.25 : 1, ice = this.icy(s) ? .22 : 1, d = Math.sign(wish);
+    const top = Math.abs(wish) * fast * (c.isGrounded ? c.heavy > 0 ? .45 : 1 : F.airRun);
+    if (c.heavy > 0) c.heavy--;
+    if (c.isGrounded) {
+      if (d && Math.sign(c.vx) === -d && Math.abs(c.vx) > .3) { c.vx += d * F.turn * ice; if (Math.abs(c.vx) > 3.4 && ice === 1 && this.now % 3 === 0) this.emit('skid', s, c.x + c.width / 2, c.y + c.height, .5); }
+      else if (d && Math.abs(c.vx) < top) c.vx = d * Math.min(top, Math.abs(c.vx) + F.accel * fast * ice);
+      else { const to = d * Math.min(top, Math.abs(c.vx)), step = F.stop * (ice < 1 ? .10 : 1); c.vx += clamp(to - c.vx, -step, step); }
+      if (ice < 1 && Math.abs(c.vx) > 3.2 && !d && this.now % 40 === 0) this.emit('slip', s, c.x + c.width / 2, c.y + c.height);
+    } else if (d) c.vx += clamp(d * top - c.vx, -F.airAccel * 1.6, F.airAccel); else c.vx -= Math.sign(c.vx) * Math.min(Math.abs(c.vx), F.airDrag);
+    if (d > 0 && !c.isGrounded) c.vx = Math.min(c.vx, F.run * 1.25);
+  }
+  private icy(s: Side) { const o = this.powers.buffs[other(s)]; return this.surface.id === 'gelo' || o?.type === 'ice' && o.start <= this.powers.tick; }
   private steer(s: Side, k: number) {
+    if (this.feel) {
+      const c = this[s], d = !this.live ? 0 : k & LEFT ? -1 : k & RIGHT ? 1 : 0; if (d) c.facing = d; this.drive(s, d * this.feel.run);
+      if (c.isGrounded) c.grace = 6;
+      if (c.jumpBuffer > 0 && c.grace > 0 && this.live) { this.jump(s); c.rising = true; c.held = !!(k & (HOLD | JUMP)); }
+      if (!c.isGrounded && c.grace > 0) c.grace--; if (c.jumpBuffer > 0) c.jumpBuffer--;
+      // Letting go early makes a short hop.
+      if (c.rising && !(k & (HOLD | JUMP)) && c.vy > -this.jumpSpeed(s) * .93) { if (c.vy < -1.5) c.vy *= this.feel.cut; c.rising = false; } if (c.vy >= 0) c.rising = false;
+      return;
+    }
     const c = this[s]; let vx = 0;
     if (this.live && k & LEFT) { vx = -4.6; c.facing = -1; } else if (this.live && k & RIGHT) { vx = 4.6; c.facing = 1; }
     c.vx = vx * (c.isGrounded ? 1 : .85);
@@ -94,25 +120,31 @@ export class Match {
     if (c.jumpBuffer > 0) c.jumpBuffer--;
   }
   private obey(s: Side) {
-    const c = this[s]; c.vx = 0;
+    const c = this[s]; if (this.feel && !this.live) return this.drive(s, 0); if (!this.feel) c.vx = 0;
     if (!this.live) return;
     const o = this.brains[s]!.think(this, s);
     c.facing = o.facing;
     if (o.jump) this.jump(s);
-    c.vx = o.vx * (c.isGrounded ? 1 : .85);
+    if (this.feel) this.drive(s, o.vx); else c.vx = o.vx * (c.isGrounded ? 1 : .85);
     if (o.kick) c.kickBuffer = 6;
   }
   jumpSpeed(s: Side) { return this.body.jump * (this.powers.buffs[s]?.type === 'jump' ? Math.sqrt(1.35) : 1); }
   jump(s: Side) { const c = this[s]; c.vy = -this.jumpSpeed(s); c.grace = c.jumpBuffer = 0; c.isGrounded = false; this.emit('jump', s, c.x + c.width / 2, c.y + c.height); }
 
   private move(c: Char, s: Side) {
-    const air = !c.isGrounded;
+    const air = !c.isGrounded; if (this.feel) this.grow(c, s);
     c.vy += c.isGrounded ? .65 : .22; c.y += c.vy;
     const fall = c.vy;
     this.stand(c);
     if (c.y >= GROUND - c.height) { c.y = GROUND - c.height; c.vy = 0; c.isGrounded = true; }
+    if (air && c.isGrounded && this.feel && fall > this.feel.heavy) c.heavy = this.feel.heavySteps;
     if (air && c.isGrounded) this.emit('land', s, c.x + c.width / 2, c.y + c.height, fall / 7);
     c.x = clamp(c.x + c.vx, 10, W - 10 - c.width);
+  }
+  // Colossus: the whole body grows from the feet, and with it everything that touches the ball.
+  private grow(c: Char, s: Side) {
+    const want = this.powers.has(s, 'colossus') ? 1.25 : 1; if (c.size === want) return; const h = c.height; c.size += clamp(want - c.size, -.02, .02); if (Math.abs(c.size - want) < 1e-6) c.size = want;
+    c.height = this.body.height * c.size; c.scale = this.body.scale * c.size; c.y -= c.height - h;
   }
   private stand(c: Char) {
     let on = false; c.platform = null;
@@ -128,7 +160,17 @@ export class Match {
   private bodies() {
     const p = this.player, b = this.bot, side = this.body.side;
     const ox = Math.min(p.x + p.width - side, b.x + b.width - side) - Math.max(p.x + side, b.x + side), oy = Math.min(p.y + p.height, b.y + b.height) - Math.max(p.y, b.y);
-    if (ox > 0 && oy > 0) {
+    if (ox > 0 && oy > 0 && this.feel) {
+      const k = p.x + p.width / 2 < b.x + b.width / 2 ? 1 : -1;
+      if (ox < oy) {
+        // Shoulder to shoulder: who arrives faster, or bigger, takes the ground.
+        const mine = Math.max(0, p.vx * k) * p.size, his = Math.max(0, -b.vx * k) * b.size, share = clamp(.5 - (mine - his) * this.feel.duel - (p.size - b.size) * .8, .08, .92); p.x -= ox * share * k; b.x += ox * (1 - share) * k;
+        if (mine + his > 1.5 && this.now % 14 === 0) this.emit('push', mine > his ? 'player' : 'bot', (p.x + b.x + p.width) / 2, p.y + 40, .4 + (mine + his) * .06);
+      } else {
+        const top = p.y + p.height / 2 < b.y + b.height / 2 ? p : b, low = top === p ? b : p; top.y -= oy;
+        if (top.vy > 0) { this.emit('stomp', top === p ? 'player' : 'bot', top.x + top.width / 2, top.y + top.height, top.vy / 7); top.vy = -this.feel.stomp; top.isGrounded = false; top.rising = false; low.heavy = Math.max(low.heavy, 2); }
+      }
+    } else if (ox > 0 && oy > 0) {
       if (ox < oy) { const push = ox / 2, k = p.x + p.width / 2 < b.x + b.width / 2 ? 1 : -1; p.x -= push * k; b.x += push * k; }
       else { const top = p.y + p.height / 2 < b.y + b.height / 2 ? p : b; top.y -= oy; top.vy = 0; top.isGrounded = true; }
     }
@@ -150,24 +192,25 @@ export class Match {
   // ---- Ball
   private roll() {
     const b = this.ball, P = this.powers, { player, bot } = this;
-    b.angle = (b.angle + b.vx / b.radius) % (2 * Math.PI);
+    if (this.feel) { b.angle = (b.angle + b.spin) % (2 * Math.PI); P.pull(b); } else b.angle = (b.angle + b.vx / b.radius) % (2 * Math.PI);
     const { x: ox, y: oy } = b, f = P.flight;
     b.elasticity = lively(f, .84);
     travel(b, f, f ? P.tick - f.start : 0, P.bars, this.decks, P.ring);
     if (b.y + b.radius >= GROUND) {
       P.contact();
-      if (b.vy > 2) this.emit('bounce', null, b.x, GROUND, b.vy / 10);
-      b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(P.flight, BOUNCE); b.vx *= .97;
+      if (b.vy > 2) this.emit('bounce', null, b.x, GROUND, b.vy / 10, this.feel ? this.surface.id : undefined);
+      if (this.feel) { if (P.flight?.type === 'snake') P.flight = null; floor(b, this.surface, P.flight); } else {
+      b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(P.flight, BOUNCE); b.vx *= .97; }
     }
     if (b.y <= b.radius) { P.contact(); b.y = b.radius; b.vy = Math.abs(b.vy) * b.elasticity; }
     P.arena(b);
-    const a = this.reaches(player), z = this.reaches(bot);
+    const gone = HIDDEN(P.flight, P.flight ? P.tick - P.flight.start : 0), a = !gone && this.reaches(player), z = !gone && this.reaches(bot);
     if (a || z) {
-      if (a && z) { player.hit = bot.hit = true; P.contact(); P.last = null; P.flight = null; b.vx = 0; b.vy = -7; this.emit('clash', null, b.x, b.y); }
+      if (a && z) { player.hit = bot.hit = true; P.contact(); P.last = null; P.flight = null; b.vx = this.feel ? this.duel() : 0; b.vy = -7; this.emit('clash', null, b.x, b.y); }
       else this.strike(a ? 'player' : 'bot');
-    } else {
+    } else if (!gone) {
       const first = this.touch(player, 'player'), second = !this.rules.solo && this.touch(bot, 'bot');
-      if (first && second) { b.y = Math.max(b.radius, Math.min(player.y, bot.y) - b.radius - 1); b.vy = -4; P.owner = null; this.emit('clash', null, b.x, b.y, .5); }
+      if (first && second) { b.y = Math.max(b.radius, Math.min(player.y, bot.y) - b.radius - 1); b.vy = -4; if (this.feel) b.vx = clamp((player.vx + bot.vx) * .7 + this.duel() * .3, -6, 6); P.owner = null; this.emit('clash', null, b.x, b.y, .5); }
       this.decks(b); // a head cannot push the ball through a platform
       b.y = Math.min(GROUND - b.radius, Math.max(b.radius, b.y)); b.x = clamp(b.x, b.radius, W - b.radius);
       P.collect(ox, oy, b);
@@ -196,8 +239,10 @@ export class Match {
       if (ny <= -.7 && Math.abs(b.vx) < .6) b.vx = b.vx === 0 ? (this.random() < .5 ? .6 : -.6) : b.vx > 0 ? .6 : -.6;
     }
   };
+  // A ball held between two goes with the one who pushes more.
+  private duel() { const { player: p, bot: b } = this; return clamp((Math.max(0, p.vx) * p.size - Math.max(0, -b.vx) * b.size) * .75 + (p.size - b.size) * 8 + (Math.abs(b.frame - 5.5) - Math.abs(p.frame - 5.5)) * .5, -6, 6); }
   private touch(c: Char, s: Side) {
-    const b = this.ball, B = this.body, cx = c.x + c.width / 2, cy = c.y + B.headY, dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy), head = dist < b.radius + B.headR;
+    const b = this.ball, B = c.size === 1 ? this.body : { headY: this.body.headY * c.size, headR: this.body.headR * c.size, torsoHalf: this.body.torsoHalf * c.size, torsoTop: this.body.torsoTop * c.size }, cx = c.x + c.width / 2, cy = c.y + B.headY, dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy), head = dist < b.radius + B.headR;
     const x = clamp(b.x, cx - B.torsoHalf, cx + B.torsoHalf), y = clamp(b.y, c.y + B.torsoTop, c.y + c.height - 1), torso = Math.hypot(b.x - x, b.y - y);
     if (!head && torso >= b.radius) return false;
     this.powers.contact(s); this.scenario?.touch(this, s, head ? 'head' : 'body');
@@ -206,22 +251,47 @@ export class Match {
     b.y = head ? cy + ny * (b.radius + B.headR) : y + ny * b.radius;
     const dot = Math.min(0, b.vx * nx + b.vy * ny), k = head ? .5 : .4;
     if (dot < -1.2) this.emit(head ? 'header' : 'body', s, b.x, b.y, -dot / 11);
-    b.vx -= 1.65 * dot * nx; b.vy -= 1.65 * dot * ny; b.vx += c.vx * k; b.vy += c.vy * k;
+    b.vx -= 1.65 * dot * nx; b.vy -= 1.65 * dot * ny;
+    if (this.feel) {
+      // A header takes the run and the jump of the body with it. The chest only softens the ball.
+      if (head) { const F = this.feel; b.vx += c.vx * F.headDrive + (Math.abs(c.vx) > 2 && dot < -1.2 ? c.facing * 1.1 : 0); b.vy += Math.min(0, c.vy) * F.headJump + Math.max(0, c.vy) * .3; b.spin = b.vx / b.radius * .3; } else { b.vx += c.vx * .5; b.vy += c.vy * .4; b.spin *= .6; }
+      if (dot < -5 && this.powers.freeze < 2 && this.live) this.powers.freeze = 2;
+      return true;
+    }
+    b.vx += c.vx * k; b.vy += c.vy * k;
     return true;
   }
   private reaches(c: Char) {
     if (!c.isKicking || c.hit || c.frame < 4 || c.frame > 7) return false;
-    const f = foot(c, c.frame); return Math.hypot(this.ball.x - f.x, this.ball.y - f.y) <= this.ball.radius + 10;
+    const f = foot(c, c.frame); return Math.hypot(this.ball.x - f.x, this.ball.y - f.y) <= this.ball.radius + 10 * c.size;
   }
   private strike(s: Side) {
     const c = this[s], b = this.ball, f = foot(c, c.frame), was = foot(c, c.frame - 1);
     c.hit = true; this.scenario?.touch(this, s, 'kick');
+    if (this.feel) return this.boot(s, c, b, f);
     const lift = clamp((was.y - f.y) / 12), forward = clamp((f.x - was.x) * c.facing / 25);
     b.vx = c.facing * (9.5 + forward * 1.3); b.vy = -7.5 - lift * 1.4;
     this.powers.shoot(s, b);
     c.impact = { frame: c.frame + clamp((Math.hypot(f.x - b.x, f.y - b.y) - 15) / 11, 0, .75), ticks: 9 };
     this.powers.freeze = 3;
     this.emit('hit', s, f.x, f.y, Math.hypot(b.vx, b.vy) / 14);
+  }
+  // New physics: the same button, and the moment and the point of the contact decide.
+  // Ball under the body goes flat and fast, ball at the toe takes the known arc, ball in the air goes over.
+  private boot(s: Side, c: Char, b: Ball, f: { x: number; y: number }) {
+    const F = this.feel!, S = c.size, height = (c.y + c.height - b.y - b.radius) / (46 * S), ahead = clamp(((b.x - c.x - c.width / 2) * c.facing / S - 14) / 38, 0, 1.24), u = clamp(ahead * .5 + (c.frame - 4) * .05 + clamp(height, 0, 1.4) * .5), A = u < .5 ? F.low : F.mid, B = u < .5 ? F.mid : F.high, t = u < .5 ? u * 2 : u * 2 - 1;
+    let vx = A[0] + (B[0] - A[0]) * t, vy = A[1] + (B[1] - A[1]) * t, how = u < .22 ? 'low' : u > .78 ? 'high' : '';
+    const run = clamp(c.vx * c.facing / F.run, -1, 1.3), force = run > 0 ? 1 + F.runKick * run : 1 + F.backKick * run, inbound = Math.max(0, -b.vx * c.facing);
+    vx *= force; vy *= 1 + (force - 1) * .4;
+    if (inbound > 4) { vx += Math.min(3.2, inbound * F.firstTime); how = 'first'; }
+    if (!c.isGrounded) { vx *= 1 + F.airKick; vy = vy * .66 - Math.min(0, c.vy) * .25 - Math.max(0, c.vy) * .35; how = 'air'; } else if (!how && run > .7) how = 'run';
+    b.vx = c.facing * vx * (1 + (S - 1) * .5); b.vy = -vy;
+    // Under the centre the ball turns back and floats; over it, it turns forward and dips.
+    b.spin = c.facing * (clamp((f.y - b.y) / b.radius, -1, 1) * -F.spinKick + (u < .22 ? .22 : 0));
+    this.powers.shoot(s, b); const speed = Math.hypot(b.vx, b.vy), hot = this.powers.flight?.side === s;
+    c.impact = { frame: c.frame + clamp((Math.hypot(f.x - b.x, f.y - b.y) - 15) / 11, 0, .75), ticks: 9 };
+    // The pause of the impact says how hard it was.
+    this.powers.freeze = hot ? 8 : speed > 14.2 ? 6 : 3; this.emit('hit', s, f.x, f.y, speed / 14, how || undefined);
   }
   goal(scorer: Side) {
     if (this.scenario?.goal(this, scorer)) return;

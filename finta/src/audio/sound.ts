@@ -4,7 +4,7 @@ import { store } from '../meta/save.ts';
 import type { Event } from '../sim/match.ts';
 
 // One impact makes one sound: a ball resting on a bar touches it on every step.
-const GAP: Record<string, number> = { hover: .08, header: .09, body: .14, post: .09, deck: .12, bounce: .06, barrier: .1 };
+const GAP: Record<string, number> = { hover: .08, header: .09, body: .14, post: .09, deck: .12, bounce: .06, skid: .16, push: .3, barrier: .1 };
 class Sound {
   ctx: AudioContext | null = null; master!: GainNode; effects!: GainNode; crowd!: GainNode; musicBus!: GainNode; room!: ReturnType<typeof studio>;
   private hum!: GainNode; private last: Record<string, number> = {}; private mood = 0; private moodAt = 0;
@@ -36,7 +36,8 @@ class Sound {
   hear(e: Event) {
     const mine = e.side === 'player';
     switch (e.type) {
-      case 'swing': return this.play('air'); case 'power': return this.play(mine ? 'power' : 'stolen'); case 'goal': return this.play(mine ? 'goal' : 'conceded');
+      case 'swing': return this.play('air'); case 'power': this.play(mine ? 'power' : 'stolen', .7); return this.play('poder_' + e.what); case 'suffer': return; case 'shot': return this.play('poder_' + e.what);
+      case 'bounce': return this.play(e.what && e.what !== 'quadra' ? 'piso_' + e.what : 'bounce', e.force); case 'goal': return this.play(mine ? 'goal' : 'conceded');
       case 'count': return this.play(e.what === '0' ? 'tick' : 'count'); case 'pass': return this.play('save'); case 'miss': return this.play('back'); case 'clash': return this.play('body', 1);
       case 'hit': return this.play('hit', Math.min(1, .55 + e.force * .45));
       default: this.play(e.type, e.force);

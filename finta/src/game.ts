@@ -11,7 +11,7 @@ import type { Scene3, Snap, Stage } from './render/stage.ts';
 
 export class Game {
   m: Match; tape: Recorder; before!: Snap; paused = false; over = false; training: Training | null = null;
-  private last = 0; private left = 0; private resume = 0; private endAt = 0;
+  slow = 1; private last = 0; private left = 0; private resume = 0; private endAt = 0;
   onEvent: (e: Event) => void = () => {}; onEnd: () => void = () => {}; onStep: () => void = () => {};
   readonly setup: Setup; private stage: Stage;
   constructor(setup: Setup, stage: Stage) {
@@ -27,7 +27,7 @@ export class Game {
     const dt = this.last ? Math.min(100, now - this.last) : 0; this.last = now;
     if (this.resume && now >= this.resume) this.resume = 0;
     if (!this.paused && !this.resume && !this.over) {
-      this.left += dt;
+      this.left += dt * this.slow;
       while (this.left >= STEP_MS - 1e-6 && !this.over) { this.left -= STEP_MS; this.step(); }
       const b = this.m.ball, near = Math.abs(b.x - 560) / 490; sound.excite(this.m.live ? Math.min(1, .2 + .55 * near ** 3 + .35 * near * Math.max(0, b.vx * Math.sign(b.x - 560)) / 14) : this.over ? .1 : .3);
     }
@@ -44,5 +44,6 @@ export class Game {
     const s = store.data.settings, k: Scene3 = { m: this.m, before: this.before, blend: this.m.powers.freeze || this.m.phase === 'count' || this.over ? 1 : Math.min(1, this.left / STEP_MS), names: { player: this.setup.me.name, bot: this.setup.foe.name }, still: s.still, shakeOn: s.shake, mark: this.training?.mark };
     this.stage.match(now, k);
   }
+  // The laboratory changes the rules while the match runs.
   close() { this.over = true; input.playing = false; input.versus = false; input.clear(); }
 }

@@ -4,6 +4,19 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Física nova ligada por padrão, física atual a um botão.** Em Ajustes ou no Laboratório dá para voltar à do jogo publicado, que continua idêntica passo a passo. Os números da nova ficam em `finta/src/sim/feel.ts`.
+
+**A distância da bola também decide o chute.** Com a regra do plano, toda bola parada saía rasteira, porque o pé a encontra sempre no mesmo quadro. Agora a bola embaixo do corpo sai rasteira e a bola na ponta do pé sobe.
+
+**Medidas da Etapa 4:**
+
+| Medida | Resultado | Meta |
+| --- | --- | --- |
+| Fácil, Difícil e Profissional contra Normal, 1.000 partidas cada | 27%, 78% e 84% de vitórias | ordem mantida |
+| Um lado ganha o mesmo poder duas vezes por partida, níveis iguais, 120 a 400 partidas | de 43% a 58% de vitórias | até 60% |
+| Resposta ao andar | no mesmo passo | até dois quadros |
+| Pulo: toque curto, segurando, jogo atual | 41, 91 e 91 px | segurar igual ao atual |
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

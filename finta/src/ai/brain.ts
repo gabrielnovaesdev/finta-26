@@ -1,11 +1,11 @@
 // Tactical rival. It only reads what a person sees on the screen: positions and speeds with a delay and an error per
 // level. It never reads keys and it uses the speed, jump and kick of the player. It thinks as if its goal were on the
 // right; on the left side the world reaches it mirrored.
-import { BOUNCE, Dice, GOAL, GROUND, W, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
+import { BOUNCE, Dice, GOAL, GROUND, W, fakeAt, floor, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
 import type { Brain, Char, Match, Order } from '../sim/match.ts';
 import type { Level } from '../data/levels.ts';
 
-interface Seen { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; px: number; pvx: number; kicking: boolean }
+interface Seen { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; spin: number; px: number; pvx: number; kicking: boolean }
 interface Plan { target: number; kick: boolean; jumpIn: number; mode: string }
 interface Spot { x: number; y: number; vx: number; vy: number }
 interface Hit { k: number; x: number; y: number; jumpIn: number }
@@ -13,18 +13,18 @@ interface Me { x: number; y: number; vx: number; vy: number; width: number; heig
 
 export class Rival implements Brain {
   readonly dice: Dice; level: Level; mode = 'idle';
-  private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private hop = 0; private lured = false;
+  private seen: Seen[] = []; private plan: Plan | null = null; private wait = 0; private cool = 0; private hop = 0; private lured = false; private fooled = 0; private shot = -1;
   private m!: Match; private flip = false; private bars!: Bars;
   constructor(level: Level, seed = 1) { this.level = level; this.dice = new Dice(seed); }
   join(m: Match, side: Side) { m.brains[side] = this; m.aim[side] = { noise: this.level.shot, random: () => this.dice.next() }; return this; }
   reset() { this.seen = []; this.plan = null; this.wait = this.cool = this.hop = 0; this.mode = 'idle'; }
 
   // Ball path with the integrator of the match, ground and wall bounces, no players.
-  path(start: Spot & { radius: number; gravity: number }, n: number): Spot[] {
-    const b = { ...start, elasticity: .8, angle: 0, spin: 0 } as Ball, out: Spot[] = [], P = this.m.powers, f = P.flight;
+  path(start: Spot & { radius: number; gravity: number; spin?: number }, n: number): Spot[] {
+    const F = this.m.feel, g = this.flip ? -1 : 1, b = { ...start, elasticity: .8, angle: 0, spin: start.spin ?? 0, ...(F ? { curve: F.curve, wind: g * (this.m.ball.wind ?? 0) } : {}) } as Ball, out: Spot[] = [], P = this.m.powers, f = P.flight && { ...P.flight, dir: (P.flight.dir ?? 1) * g };
     for (let k = 1; k <= n; k++) {
       travel(b, f, f ? P.tick - f.start + k : 0, this.bars);
-      if (b.y + b.radius >= GROUND) { b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(f, BOUNCE); b.vx *= .97; }
+      if (F && b.y + b.radius >= GROUND) floor(b, this.m.surface, f); else if (b.y + b.radius >= GROUND) { b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(f, BOUNCE); b.vx *= .97; }
       if (b.y <= b.radius) { b.y = b.radius; b.vy = Math.abs(b.vy) * .8; }
       frameBounce(b, this.bars, f);
       out.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy });
@@ -34,15 +34,15 @@ export class Rival implements Brain {
   // What it believes is happening now: an old picture carried forward.
   private perceive(foe: Char): Seen {
     const b = this.m.ball, g = this.flip ? -1 : 1, mx = (x: number) => this.flip ? W - x : x;
-    this.seen.push({ x: mx(b.x), y: b.y, vx: g * b.vx, vy: b.vy, radius: b.radius, gravity: b.gravity, px: mx(foe.x + foe.width / 2), pvx: g * foe.vx, kicking: foe.isKicking && foe.frame < 4 });
+    this.seen.push({ x: mx(b.x), y: b.y, vx: g * b.vx, vy: b.vy, radius: b.radius, gravity: b.gravity, spin: g * b.spin, px: mx(foe.x + foe.width / 2), pvx: g * foe.vx, kicking: foe.isKicking && foe.frame < 4 });
     if (this.seen.length > 20) this.seen.shift();
     const at = Math.max(0, this.seen.length - 1 - this.level.reaction), old = this.seen[at], lag = this.seen.length - 1 - at;
-    return { ...old, ...(lag ? this.path(old, lag)[lag - 1] : old), px: old.px + old.pvx * lag };
+    return { ...old, ...(lag ? { ...this.path(old, lag)[lag - 1], spin: old.spin } : old), px: old.px + old.pvx * lag };
   }
   private reach(me: Me) { return Math.abs(foot({ x: 0, y: 0, width: 0, height: 0, facing: 1, scale: me.scale }, 5).x); }
   // Earliest point of the route it can meet, standing or with a timed jump.
   private intercept(me: Me, route: Spot[], limit: number, side: number, jump: number): Hit | null {
-    const center = me.x + me.width / 2, stand = me.y + this.m.body.headY, run = this.level.speed;
+    const center = me.x + me.width / 2, stand = me.y + this.m.body.headY * me.height / this.m.body.height, run = this.level.speed;
     for (let k = 0; k < Math.min(limit, route.length); k++) {
       const q = route[k], x = q.x + side;
       if (q.y >= stand - 24) { if (Math.abs(x - center) <= run * (k + 1) + 6) return { k, x, jumpIn: -1, y: q.y }; continue; }
@@ -100,7 +100,9 @@ export class Rival implements Brain {
     const L = this.level, c = m[side], foe = m[other(side)], jumpSpeed = m.jumpSpeed(side);
     const me: Me = { x: this.flip ? W - c.x - c.width : c.x, y: c.y, vx: 0, vy: c.vy, width: c.width, height: c.height, scale: c.scale, facing: this.flip ? -c.facing : c.facing, isGrounded: c.isGrounded, isKicking: c.isKicking };
     if (this.cool > 0) this.cool--;
-    const seen = this.perceive(foe);
+    const seen = this.perceive(foe), f = P.flight;
+    // A slower rival follows the wrong ball of a mirage more often.
+    if (f?.type === 'mirage' && f.side !== side) { if (this.shot !== f.start) { this.shot = f.start; this.fooled = this.dice.next() < .12 + L.reaction * .035 ? this.dice.next() < .5 ? 1 : -1 : 0; } if (this.fooled && P.tick - f.start < 46) seen.y = Math.min(GROUND - seen.radius, seen.y + fakeAt(P.tick - f.start, this.fooled)); }
     if (!this.plan || --this.wait <= 0) { this.plan = this.decide(me, seen, jumpSpeed); this.wait = L.replan; this.mode = this.plan.mode; }
     const plan = this.plan, gap = plan.target - (me.x + me.width / 2);
     // A rival that bites rolls once per kick it sees nearby, even one that never touches the ball.
@@ -109,7 +111,7 @@ export class Rival implements Brain {
       this.lured = seen.kicking;
     }
     let vx = 0, jump = false;
-    if (Math.abs(gap) > 6) { me.facing = Math.sign(gap); vx = Math.sign(gap) * Math.min(L.speed * (L.pace?.[plan.mode] ?? 1), Math.abs(gap)); } else me.facing = -1;
+    if (Math.abs(gap) > 6) { me.facing = Math.sign(gap); vx = Math.sign(gap) * Math.min(L.speed * (L.pace?.[plan.mode] ?? 1), m.feel ? Math.sqrt(1.7 * m.feel.stop * Math.abs(gap)) : Math.abs(gap)); } else me.facing = -1;
     if (plan.jumpIn === 0 && me.isGrounded && this.hop <= 0) {
       // Headers need nerve: lower levels sometimes stay on the ground.
       if (plan.mode === 'evade' || plan.mode === 'recover' || (L.bite && seen.kicking) || this.dice.next() < L.header) jump = true; else this.hop = 24;
@@ -117,7 +119,7 @@ export class Rival implements Brain {
     } else if (plan.jumpIn > 0) plan.jumpIn--;
     if (this.hop > 0) this.hop--;
     if (jump) { me.isGrounded = false; me.vy = -jumpSpeed; }
-    me.vx = me.isGrounded ? vx : vx * .85;
+    me.vx = m.feel ? (this.flip ? -1 : 1) * c.vx : me.isGrounded ? vx : vx * .85;
     const kick = plan.kick && this.wantsKick(me, seen), g = this.flip ? -1 : 1;
     return { vx: g * vx, facing: g * me.facing, jump, kick };
   }
