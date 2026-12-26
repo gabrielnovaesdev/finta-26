@@ -15,7 +15,7 @@ export const welcome = (app: App) => (): View => {
   const d = store.data; app.stage.place(arenaOf('terrao')); setTimeout(() => { if (!app.game) void app.stage.warm(app.setup('career', 'pipoca', 'easy').foe.look); }, 500);
   return { shot: { cx: 0, cy: .70, height: 1.56, shift: -.2, acts: [{ side: 'player', look: d.look, x: 0, turn: -.32, mood: 'confianca' }] }, el: h('div.abertura', null, h('h1', null, 'FINTA 26'), h('p', null, 'Futebol de um contra um. Cinco gols vencem.'), h('button.principal', { on: () => first(app) }, 'JOGAR'), h('button.elo', { on: () => { d.seen.push('tutorial'); store.write(); app.go(app.hub); } }, 'Já sei jogar'), langRow(() => app.go(welcome(app)))) };
 };
-export const first = (app: App) => app.play(app.setup('career', 'pipoca', 'easy', { arena: 'terrao', first: true, rules: { count: 120 } }));
+export const first = (app: App) => { const go = () => { if (!app.game && document.querySelector('.abertura')) app.play(app.setup('career', 'pipoca', 'easy', { arena: 'terrao', first: true, rules: { count: 120 } })); }; document.querySelector('.abertura .principal')?.classList.add('espera'); void Promise.race([app.stage.scout(), new Promise(r => setTimeout(r, 15000))]).then(go); };
 // The craque in a minute: name, number, skin, hair and shirt. The rest waits in the dressing room.
 export const createScreen = (app: App, next = () => app.go(app.hub)) => (): View => {
   const d = store.data, host = h('div.pilha'), shot = (): Shot => ({ cx: 0, cy: .76, height: 1.72, shift: -.26, acts: [{ side: 'player', look: { ...d.look, name: d.name, num: d.number }, x: 0 }] }), put = (k: string, v: number) => { d.look = { ...d.look, [k]: v }; store.write(); draw(); app.show(shot()); };

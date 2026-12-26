@@ -12,6 +12,7 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 - **Peça, rival e arena aparecem em imagem.** `node tools/miniaturas.ts` fotografa tudo com o próprio jogo. Mudou uma peça, roda de novo com o nome da categoria.
 - **O cenário tem cor, mas abaixa a voz perto da bola.** Medido nas 11 arenas: o branco da bola fica no mínimo 7 vezes mais claro que o fundo em volta em 95% dos pontos.
 - **Roupa nova é ensaiada fora de cena.** Um terceiro atleta veste a peça e prepara os materiais; a tela não para mais (antes, até 1,9 s na primeira vez; agora, até 0,2 s).
+- **A arena também é preparada atrás do menu**, com câmera própria, porque a lista de luzes pertence ao par cena e câmera. O cartão de confronto espera por ela. Na primeira visita, a maior parada ao entrar na partida caiu de 2,4 s para 0,4 s. No modo reserva (WebGL 2) ainda há uma parada de cerca de 6 s no cartão de confronto, só na primeira vez.
 
 **Física nova ligada por padrão, física atual a um botão.** Em Ajustes ou no Laboratório dá para voltar à do jogo publicado, que continua idêntica passo a passo. Os números da nova ficam em `finta/src/sim/feel.ts`.
 

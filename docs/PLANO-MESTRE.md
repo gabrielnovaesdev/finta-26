@@ -862,7 +862,7 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 ### Etapa 12. Direção de arte
 
-**Situação:** feita na branch `evolucao`. Entraram a pintura nova dos personagens, 18 acabamentos animados, luz de corpo nas peças mais raras, vitrine dos menus com piso espelhado, 400 miniaturas tiradas pelo próprio jogo, menu, carreira, modos, vestiário, ajustes, fim de jogo e placar refeitos, cartão de confronto e tela de carregamento. Medido em 1080p, qualidade alta, neste computador: 4 ms nos menus e 5 a 7 ms na partida (meta 8,3). Primeiro carregamento 7,6 MB (meta 8). Falta olhar em celular de verdade e em computador fraco. As regras estão em `DECISOES.md`.
+**Situação:** feita na branch `evolucao`. Entraram a pintura nova dos personagens, 18 acabamentos animados, luz de corpo nas peças mais raras, vitrine dos menus com piso espelhado, 375 miniaturas tiradas pelo próprio jogo, menu, carreira, modos, vestiário, ajustes, fim de jogo e placar refeitos, cartão de confronto e tela de carregamento. Medido em 1080p, qualidade alta, neste computador: 4 ms nos menus e 5 a 7 ms na partida (meta 8,3). Primeiro carregamento 7,6 MB (meta 8). Falta olhar em celular de verdade e em computador fraco. As regras estão em `DECISOES.md`.
 
 ---
 

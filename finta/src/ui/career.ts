@@ -48,6 +48,7 @@ export const careerScreen = (app: App) => (): View => {
       deal.list, h('div.acoes', null, h('button.principal', { disabled: !can, on: () => app.face(app.setup('career', r.id, d.settings.level)) }, 'JOGAR'), app.levels(d.settings.level, l => { d.settings.level = l; store.write(); draw(); }, LEVEL_IDS as LevelId[]), deal.button));
     if (at) host.querySelector<HTMLElement>(`[data-k="${at}"]`)?.focus({ preventScroll: true });
   };
+  for (const x of chosen.chapter ? inChapter(chosen.chapter) : SECRETS) if (rivalOpen(x.id)) void app.stage.warm(app.dressed(x.id, d.look));
   app.stage.place(arenaOf(rivalOf(chosen.id).arena)); draw(); return app.sheet('Carreira', [host], { shot: shot(), extra: h('div.fileira', null, h('strong.placa', { title: T('{n} de 72 ★', { n: starsOf(d) }) }, starsOf(d) + ' ★'), label('', I.livro, 'Histórias', () => app.go(storiesScreen(app)))) });
 };
 export const storiesScreen = (app: App) => (): View => app.sheet('Histórias', [h('div.grade', null, STORIES.map((s, i) => { const open = i === 0 || !!store.data.stars[bossOf(i).id]; return h('button.opcao', { disabled: !open, on: () => app.go(story(app, i, () => app.go(storiesScreen(app)))) }, h('strong', null, open ? s.title : '???'), open ? null : h('small', null, T('Vença {n}', { n: bossOf(i).name }))); }))], { back: () => app.go(careerScreen(app)) });

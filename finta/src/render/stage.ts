@@ -69,7 +69,7 @@ export class Stage {
     this.film.outputColorTransform = this.quality === 'low'; this.film.outputNode = this.quality === 'low' ? vec4(c, alpha) : vec4((fxaa(renderOutput(vec4(c, 1))) as any).rgb, alpha);
   }
   // Three levels. Each one gives up what costs most and shows least: glow and shadow first, then half the crowd.
-  setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.arena.setQuality(QUALITY[q]); this.grade(); }
+  setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.learned = ''; this.arena.setQuality(QUALITY[q]); this.grade(); }
   size() {
     if (this.forced) { const [w, h] = this.forced; this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.width = w; return w / h; }
     const cap = this.quality === 'low' ? 1.25 : this.quality === 'mid' ? 1.5 : 2, w0 = this.canvas.clientWidth || innerWidth, h0 = this.canvas.clientHeight || innerHeight, k = Math.min(devicePixelRatio, cap, 2560 / w0), w = Math.max(320, Math.round(w0 * k)), h = Math.max(180, Math.round(h0 * k));
@@ -82,6 +82,17 @@ export class Stage {
     const k = JSON.stringify(look); if (this.known.has(k)) return Promise.resolve();
     return this.lesson = this.lesson.then(async () => { if (this.known.has(k)) return; await this.ready([look]); this.understudy.dress(look); const r = this.renderer, old = r.getRenderTarget(); for (const to of [this.sheet?.renderTarget, this.room.glass(this.lens)]) if (to) { r.setRenderTarget(to); const job = r.compileAsync(this.wings, this.lens); r.setRenderTarget(old); await job; } this.known.add(k); }).catch(() => { this.known.add(k); });
   }
+  // The place is learned the same way, behind the menu, with everything a match can show in it. The first whistle does not wait.
+  // A camera of its own: the menu goes on drawing meanwhile, and the list of lights belongs to scene and camera.
+  private learned = ''; private plan = 0; private scoutLens = new Lens();
+  scout(): Promise<void> {
+    return this.lesson = this.lesson.then(async () => {
+      const id = this.arena.id, to = this.sheet?.renderTarget, r = this.renderer; if (!id || !to || this.learned === id || this.arena.group.visible) return;
+      const off: Object3D[] = [], old = r.getRenderTarget(); for (const o of [this.arena.group, this.twin.mesh, this.twin.line, this.ball.mesh, this.ball.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.fx.group]) o.traverse(x => { if (!x.visible) { x.visible = true; off.push(x); } });
+      this.setting(true); this.scoutLens.frame(1, 0, this.size()); r.setRenderTarget(to); let job: Promise<unknown>; try { job = r.compileAsync(this.scene, this.scoutLens); } finally { r.setRenderTarget(old); for (const x of off) x.visible = false; this.setting(false); }
+      await job; this.learned = id;
+    }).catch(() => {});
+  }
   // A look waits for its shapes. Until they arrive the athlete keeps what it wears. In the menus (soft) it also waits for its materials.
   dress(side: Side, look: Look, soft = false) {
     const k = JSON.stringify(look); if (k === this.want[side]) return; this.want[side] = k; if (soft && this.cast[side].look && !this.known.has(k)) { void this.warm(look).then(() => { if (this.want[side] === k) { this.want[side] = ''; this.dress(side, look); } }); return; } this.known.add(k); const miss = this.cast[side].needs(look), on = () => { if (this.want[side] === k) { this.cast[side].dress(look); if (side === 'player') { this.ball.dress(ballOf(Number(look.ball ?? 0))); } } };
@@ -93,7 +104,7 @@ export class Stage {
     this.forced = [w, h]; this.last = performance.now() - 16; (this.renderer as any)._nodes?.nodeFrame?.update(); /* a picture is a frame of its own: without this the passes keep the last one */ this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
   }
   onPlace: (id: string) => void = () => {};
-  place(a: ArenaInfo) { this.arena.place(a.id); this.onPlace(a.id); (light.rimColor.value as Color).set(this.arena.rim); (light.rimColor2.value as Color).set(this.arena.rim); (light.bounce.value as Color).set(this.arena.dust); this.dust.tint(this.arena.dust); }
+  place(a: ArenaInfo) { if (this.arena.id !== a.id) { clearTimeout(this.plan); this.plan = window.setTimeout(() => void this.scout(), 600); } this.arena.place(a.id); this.onPlace(a.id); (light.rimColor.value as Color).set(this.arena.rim); (light.rimColor2.value as Color).set(this.arena.rim); (light.bounce.value as Color).set(this.arena.dust); this.dust.tint(this.arena.dust); }
   // The match and some screens show the place; the other menus show the room.
   private night = new Color('#070c1c');
   private setting(place: boolean, cut = false) { this.arena.group.visible = place && !cut; this.room.group.visible = !place && !cut; this.bare.value = cut ? 1 : 0; this.scene.background = cut ? null : this.night; light.studio.value = place ? 0 : 1; }
