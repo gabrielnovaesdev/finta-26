@@ -45,7 +45,7 @@ export function migrate(box: Box): Save | null {
   const old = parse(box.getItem('finta26-progress')), man = parse(box.getItem('finta26.character')), cup = parse(box.getItem('finta26-copa')), sound = parse(box.getItem('finta26-som'));
   const trained = box.getItem('finta26-treino') === '1', muted = box.getItem('finta26.sound') === 'off';
   if (!old && !man && !cup && !sound && !trained) return null;
-  const s = fresh();
+  const s = fresh(); s.look = { ...BASE }; // who already played keeps the clothes they had
   if (man) { for (const id of Object.keys(COUNTS)) s.look[id] = Math.min(COUNTS[id], whole(parseInt(man[id]))); if (/^#[0-9a-f]{6}$/i.test(man.hairColor)) s.look.hairColor = man.hairColor; if (man.nome) s.name = String(man.nome).slice(0, 14); s.made = true; }
   const xp = whole(old?.xp); let level = 1, rest = xp; while (rest >= 200 + level * 80) rest -= 200 + level++ * 80;
   s.xp = xpAt(level) + Math.floor(rest / (200 + level * 80) * need(level));
@@ -63,7 +63,7 @@ export function migrate(box: Box): Save | null {
 }
 // Any missing or broken field falls back to a new one, field by field.
 function repair(raw: any): Save {
-  const base = fresh() as any;
+  const base = fresh() as any; base.look = { ...BASE };
   for (const k of Object.keys(base)) {
     const a = base[k], b = raw?.[k]; if (b === undefined || k === 'v') continue;
     if (a === null || k === 'league') base[k] = b;

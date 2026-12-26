@@ -10,6 +10,7 @@ import { Recorder, play } from '../src/sim/replay.ts';
 import { COUNTS, Store0, grade, levelOf, migrate, setup } from './util.ts';
 import * as cup from '../src/meta/cup.ts';
 import { Training } from '../src/meta/training.ts';
+import { store } from '../src/meta/save.ts';
 
 
 test('replay: a fita reproduz a mesma partida, passo a passo no fim', () => {
@@ -45,3 +46,8 @@ test('treino: as seis tarefas são cumpridas só com comandos', () => {
   assert(t.done); assert(log.reduce((a, b) => a + b) / 60 < 80); console.log('  ' + log.map(n => (n / 60).toFixed(1) + ' s').join(', '));
 });
 void Match;
+test('quem começa usa o uniforme do clube, quem já jogava fica com a própria roupa', () => {
+  const mine = (data: Record<string, string>) => ({ ...store.open(Store0(data)).data.look }); assert.equal(mine({}).clothes, 42); assert.equal(mine({}).socks, 15);
+  const kept = mine({ 'finta26-save': JSON.stringify({ v: 2, look: { skin: 0, clothes: 1, shorts: 0, shoes: 1, hair: 1, hairColor: '#ffd700' } }) }); assert.equal(kept.clothes, 1); assert.equal(kept.shorts, 0); assert.equal(kept.socks ?? 0, 0); assert.equal(kept.hairColor, '#ffd700');
+  const older = mine({ 'finta26-progress': JSON.stringify({ xp: 500 }) }); assert.equal(older.socks ?? 0, 0); assert.notEqual(older.clothes, 42);
+});

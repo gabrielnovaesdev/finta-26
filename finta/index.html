@@ -28,7 +28,7 @@
       <style>
         @font-face{font-family:Letreiro;font-display:block;src:url(fontes/fominha-letreiro.woff2) format('woff2')}
         /* A wall being painted: the name fills with red as things arrive, and the ball rolls along the skirting. */
-        #carga{--p:0;--chao:66%;position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(#e6e8dd 0 calc(var(--chao) - 26px),transparent 0),linear-gradient(#cf1a2e 0 0) 0 var(--chao)/100% 10px no-repeat,linear-gradient(#e6e8dd 0 var(--chao),#1f4fb4 calc(var(--chao) + 22px) 100%);transition:translate .62s cubic-bezier(.7,0,.2,1)}
+        #carga{--p:0;--chao:66%;position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(#cf1a2e 0 0) 0 var(--chao)/100% 10px no-repeat,linear-gradient(#e6e8dd 0 calc(var(--chao) + 20px),#1f4fb4 0);transition:translate .62s cubic-bezier(.7,0,.2,1)}
         #carga.pronta{translate:-104% 0}
         #carga::after{content:'';position:absolute;top:0;bottom:0;right:-3vw;width:6vw;background:#ffc61a;clip-path:polygon(0 0,70% 0,100% 9%,62% 19%,94% 33%,68% 47%,100% 61%,60% 74%,92% 88%,74% 100%,0 100%);opacity:0}#carga.pronta::after{opacity:1}
         #carga .cnome{position:absolute;left:0;right:0;bottom:calc(100% - var(--chao) + 5vh);display:grid;justify-items:center}
