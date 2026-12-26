@@ -4,7 +4,7 @@ import { grade, COUNTS } from '../data/wardrobe.ts';
 import type { LevelId } from '../data/levels.ts';
 
 export interface Outfit { name: string; look: Look }
-export interface CupState { seed: number; level: LevelId; rivals: string[]; games: [number, number][]; paid: string[] }
+export interface CupState { seed: number; level: LevelId; rivals: string[]; games: [number, number][]; paid: string[]; week?: number; mod?: string }
 export interface Settings {
   volume: number; crowd: number; music: number; voice: boolean; muted: boolean; quality: 'auto' | 'low' | 'mid' | 'high'; shake: boolean; still: boolean; zoom: boolean; vision: 'normal' | 'contrast'; text: number; lang: 'pt' | 'en' | 'es'; rumble: boolean; classic: boolean; replay: boolean; auto: '' | 'low' | 'mid';
   keys: Record<string, string[]>; level: LevelId;

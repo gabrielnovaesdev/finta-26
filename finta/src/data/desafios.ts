@@ -1,0 +1,48 @@
+// Thirty short skills in six series. Each is a line of data: what to do, where, and how fast for two and three stars.
+import type { LevelId } from './levels.ts';
+import type { Platform } from '../sim/field.ts';
+export interface Target { x: number; y: number; r: number; dy?: number; dx?: number; w?: number } // dy, dx: how far it swings; w: how fast
+export type Stage =
+  | { do: 'alvos'; targets: Target[]; via?: 'cabeca' | 'quique'; flight?: string; buff?: string }
+  | { do: 'altinha'; n: number }
+  | { do: 'gol'; n: number; via?: 'cabeca' | 'alto' | 'metal'; flight?: string; wall?: boolean }
+  | { do: 'defesa'; shots: Shot[]; gap: number }
+  | { do: 'travessia'; to: number }
+  | { do: 'poder'; items: [string, number, number][]; oneKick?: boolean };
+export interface Shot { vx: number; y: number; type?: string } // speed, height at the goal line, power
+export interface Skill { id: string; series: string; name: string; say: string; how: string; stages: Stage[]; time: number; pace: [number, number]; me?: number; ball?: [number, number]; arena?: string; platforms?: Platform[]; foe?: { rival: string; level: LevelId; score: [number, number] } }
+const low = (n: number, vx: number): Shot[] => Array.from({ length: n }, (_, i) => ({ vx, y: [500, 470, 505, 440, 485][i % 5] })), high = (n: number, vx: number): Shot[] => Array.from({ length: n }, (_, i) => ({ vx, y: [402, 425, 395, 440, 410][i % 5] }));
+export const SERIES = ['Pontaria', 'Cabeça', 'Muralha', 'Plataforma', 'Poderes', 'Contra o tempo'];
+export const SKILLS: Skill[] = [
+  { id: 'p1', series: 'Pontaria', name: 'Na mosca', say: 'Acerte o alvo', how: 'Bola na ponta do pé sobe. Bola embaixo do corpo sai rasteira.', stages: [{ do: 'alvos', targets: [{ x: 640, y: 380, r: 46 }] }], time: 40, pace: [6, 14] },
+  { id: 'p2', series: 'Pontaria', name: 'Em ordem', say: 'Acerte os três alvos em ordem', how: 'O alvo aceso é o da vez.', stages: [{ do: 'alvos', targets: [{ x: 520, y: 420, r: 46 }, { x: 640, y: 330, r: 46 }, { x: 800, y: 420, r: 46 }] }], time: 75, pace: [20, 40] },
+  { id: 'p3', series: 'Pontaria', name: 'Alvo solto', say: 'Acerte o alvo que se move', how: 'Chute para onde ele vai estar.', stages: [{ do: 'alvos', targets: [{ x: 660, y: 340, r: 44, dy: 90, w: .035 }, { x: 760, y: 380, r: 44, dx: 110, w: .03 }] }], time: 60, pace: [14, 30] },
+  { id: 'p4', series: 'Pontaria', name: 'No ângulo', say: 'Acerte o canto alto do gol', how: 'De longe a bola chega caindo. De perto ela chega subindo.', stages: [{ do: 'alvos', targets: [{ x: 1036, y: 398, r: 34 }] }], time: 60, pace: [10, 26] },
+  { id: 'p5', series: 'Pontaria', name: 'Tabela no chão', say: 'Acerte o alvo depois de um quique', how: 'A bola precisa tocar o chão antes do alvo.', stages: [{ do: 'alvos', via: 'quique', targets: [{ x: 760, y: 470, r: 48 }, { x: 920, y: 480, r: 48 }] }], time: 60, pace: [14, 30] },
+  { id: 'c1', series: 'Cabeça', name: 'Três no alto', say: 'Cabeceie 3 vezes sem a bola cair', how: 'Fique embaixo dela e pule um pouco antes do toque.', stages: [{ do: 'altinha', n: 3 }], time: 45, pace: [6, 16] },
+  { id: 'c2', series: 'Cabeça', name: 'Oito no alto', say: 'Cabeceie 8 vezes sem a bola cair', how: 'Toques no meio da cabeça sobem retos.', stages: [{ do: 'altinha', n: 8 }], time: 90, pace: [18, 45] },
+  { id: 'c3', series: 'Cabeça', name: 'Testada', say: 'Faça um gol de cabeça', how: 'Meio passo atrás da bola: ela sai para a frente.', stages: [{ do: 'gol', n: 1, via: 'cabeca' }], me: 760, ball: [880, 160], time: 60, pace: [6, 18] },
+  { id: 'c4', series: 'Cabeça', name: 'Mira de cabeça', say: 'Acerte os alvos de cabeça', how: 'Quem corre na direção da bola manda mais longe.', stages: [{ do: 'alvos', via: 'cabeca', targets: [{ x: 720, y: 360, r: 60 }, { x: 800, y: 420, r: 56 }] }], me: 480, ball: [560, 150], time: 75, pace: [16, 36] },
+  { id: 'c5', series: 'Cabeça', name: 'Travessia', say: 'Leve a bola ao outro lado sem ela cair', how: 'Pé, peito e cabeça valem. O chão não.', stages: [{ do: 'travessia', to: 860 }], me: 220, ball: [300, 160], time: 90, pace: [12, 36] },
+  { id: 'm1', series: 'Muralha', name: 'Goleiro', say: 'Defenda 5 chutes', how: 'Qualquer parte do corpo serve.', stages: [{ do: 'defesa', shots: low(5, -11), gap: 70 }], me: 170, time: 60, pace: [0, 1] },
+  { id: 'm2', series: 'Muralha', name: 'À queima-roupa', say: 'Defenda 5 chutes rápidos', how: 'Fique perto do gol: o ângulo fecha.', stages: [{ do: 'defesa', shots: low(5, -16), gap: 60 }], me: 150, time: 60, pace: [0, 1] },
+  { id: 'm3', series: 'Muralha', name: 'Mão no travessão', say: 'Defenda 5 bolas altas', how: 'Pule quando a bola passar do meio.', stages: [{ do: 'defesa', shots: high(5, -11), gap: 70 }], me: 170, time: 60, pace: [0, 1] },
+  { id: 'm4', series: 'Muralha', name: 'Contra o poder', say: 'Defenda 3 chutes com poder', how: 'Fogo vem reto, Folha Seca cai de repente, Serpente ondula.', stages: [{ do: 'defesa', shots: [{ vx: -12, y: 470, type: 'fire' }, { vx: -17, y: 380, type: 'drop' }, { vx: -10, y: 480, type: 'snake' }], gap: 90 }], me: 170, time: 60, pace: [0, 1] },
+  { id: 'm5', series: 'Muralha', name: 'Paredão', say: 'Defenda 10 chutes de todo tipo', how: 'Leia o começo do chute, não o fim.', stages: [{ do: 'defesa', shots: [...low(3, -12), ...high(3, -11), { vx: -12, y: 470, type: 'fire' }, ...low(1, -16), { vx: -17, y: 380, type: 'drop' }, ...high(1, -13)], gap: 60 }], me: 170, time: 90, pace: [1, 3] },
+  { id: 'l1', series: 'Plataforma', name: 'Primeiro andar', say: 'Ponha a bola em cima da plataforma da direita', how: 'Ela precisa chegar por cima, não por baixo.', stages: [{ do: 'alvos', targets: [{ x: 890, y: 306, r: 40 }] }], arena: 'porto', me: 480, ball: [580, 500], time: 60, pace: [8, 22] },
+  { id: 'l2', series: 'Plataforma', name: 'Entre as duas', say: 'Passe a bola entre as plataformas que andam', how: 'Espere a abertura.', stages: [{ do: 'alvos', targets: [{ x: 560, y: 350, r: 48 }, { x: 560, y: 290, r: 46 }] }], arena: 'costa', time: 60, pace: [12, 28] },
+  { id: 'l3', series: 'Plataforma', name: 'Do alto', say: 'Marque chutando de cima da plataforma', how: 'Suba, espere a bola e chute para a direita.', stages: [{ do: 'gol', n: 1, via: 'alto' }], arena: 'porto', platforms: [{ x: 540, y: 460, width: 210, height: 14 }], me: 400, ball: [660, 380], time: 75, pace: [10, 30] },
+  { id: 'l4', series: 'Plataforma', name: 'Som de metal', say: 'Marque depois de tabelar na plataforma', how: 'A parte de baixo devolve a bola para o chão.', stages: [{ do: 'gol', n: 1, via: 'metal' }], arena: 'porto', platforms: [{ x: 800, y: 368, width: 170, height: 14 }], me: 500, ball: [600, 500], time: 75, pace: [12, 32] },
+  { id: 'l5', series: 'Plataforma', name: 'Percurso', say: 'Passe pelos quatro alvos', how: 'Rasteiro, alto, alto e por baixo da plataforma.', stages: [{ do: 'alvos', targets: [{ x: 450, y: 440, r: 50 }, { x: 560, y: 350, r: 50 }, { x: 700, y: 330, r: 50 }, { x: 890, y: 450, r: 50 }] }], arena: 'porto', time: 120, pace: [35, 70] },
+  { id: 'w1', series: 'Poderes', name: 'De um toque só', say: 'Pegue o poder com um chute', how: 'Um chute por vez. Se errar, a bola volta.', stages: [{ do: 'poder', items: [['fire', 560, 400]], oneKick: true }], time: 45, pace: [5, 14] },
+  { id: 'w2', series: 'Poderes', name: 'Por cima do muro', say: 'Marque com a Barreira no caminho', how: 'Ela cobre a parte de baixo. A bola precisa cair atrás.', stages: [{ do: 'gol', n: 1, wall: true }], me: 560, ball: [660, 500], time: 75, pace: [10, 28] },
+  { id: 'w3', series: 'Poderes', name: 'Folha que cai', say: 'Marque com a Folha seca', how: 'A linha verde mostra onde ela cai.', stages: [{ do: 'gol', n: 1, flight: 'drop' }], me: 520, ball: [620, 500], time: 75, pace: [10, 28] },
+  { id: 'w4', series: 'Poderes', name: 'Bola maluca', say: 'Acerte 3 alvos com a Bola elástica', how: 'Ela quase não perde força. Use os quiques.', stages: [{ do: 'alvos', buff: 'elastic', targets: [{ x: 620, y: 400, r: 52 }, { x: 760, y: 300, r: 52 }, { x: 880, y: 420, r: 52 }] }], time: 75, pace: [16, 36] },
+  { id: 'w5', series: 'Poderes', name: 'Dois de uma vez', say: 'Pegue dois poderes seguidos', how: 'O segundo aparece assim que o primeiro é seu.', stages: [{ do: 'poder', items: [['jump', 560, 400], ['moon', 700, 380]] }], time: 60, pace: [12, 28] },
+  { id: 't1', series: 'Contra o tempo', name: 'Hat-trick', say: 'Faça 3 gols em 30 segundos', how: 'A bola volta ao meio depois de cada gol.', stages: [{ do: 'gol', n: 3 }], me: 440, ball: [560, 100], time: 30, pace: [14, 21] },
+  { id: 't2', series: 'Contra o tempo', name: 'Ainda dá', say: 'Vire o jogo em 20 segundos', how: 'Está 0 a 1. São dois gols.', stages: [{ do: 'gol', n: 2 }], foe: { rival: 'pipoca', level: 'easy', score: [0, 1] }, time: 20, pace: [11, 16] },
+  { id: 't3', series: 'Contra o tempo', name: 'Cinco segundos', say: 'Marque em 5 segundos', how: 'Saia correndo antes de a bola cair.', stages: [{ do: 'gol', n: 1 }], me: 440, ball: [620, 200], time: 5, pace: [2.6, 3.8] },
+  { id: 't4', series: 'Contra o tempo', name: 'Metralhadora', say: 'Acerte 5 alvos em 40 segundos', how: 'Em qualquer ordem: todos valem.', stages: [{ do: 'alvos', targets: [{ x: 480, y: 450, r: 50 }, { x: 600, y: 390, r: 50 }, { x: 720, y: 350, r: 50 }, { x: 840, y: 390, r: 50 }, { x: 950, y: 450, r: 50 }] }], time: 40, pace: [18, 29] },
+  { id: 't5', series: 'Contra o tempo', name: 'Circuito', say: 'Alvo, três cabeceios e gol', how: 'Uma tarefa abre a outra.', stages: [{ do: 'alvos', targets: [{ x: 600, y: 390, r: 48 }] }, { do: 'altinha', n: 3 }, { do: 'gol', n: 1 }], time: 60, pace: [20, 38] },
+];
+export const skillOf = (id: string) => SKILLS.find(s => s.id === id)!;

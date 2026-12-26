@@ -18,10 +18,17 @@ export function overlay(c: CanvasRenderingContext2D, v: { left: number; right: n
     const below = k.m.platforms.some(p => i.x + 76 > p.x && i.x - 76 < p.x + p.width) ? 48 : -42; label(c, POWERS[i.type].name, 0, below, 13, col); c.restore();
   }
   const f = P.flight; if (f?.land && t - f.start < 40) { c.fillStyle = '#5effb4'; c.fillRect(f.land - 17, 536, 34, 4); }
-  if (k.mark) marks(c, k, o);
+  if (k.mark) marks(c, k, o); if (k.skill) skill(c, k);
   for (const s of k.m.rules.solo ? ['player'] as Side[] : SIDES) { const a = k.m[s], x = clamp(a.x + a.width / 2, 40, W - 40), y = Math.max(20, a.y - 15 - a.height * o.lift(s)); label(c, k.names[s].toUpperCase(), x, y - 8, 12, '#f3f6fa'); c.beginPath(); c.moveTo(x - 5.5, y - 3); c.lineTo(x + 5.5, y - 3); c.lineTo(x, y + 3.5); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = '#070c18'; c.stroke(); c.fillStyle = SIDE_COLOR[s]; c.fill(); }
 }
 function label(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, col: string) { c.font = `800 ${size}px Outfit, "Segoe UI", sans-serif`; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = '#070c18e6'; c.fillStyle = col; c.strokeText(text, x, y); c.fillText(text, x, y); }
+// Targets of the skills: the one that counts is lit, the ones done are filled.
+function skill(c: CanvasRenderingContext2D, k: Scene3) {
+  const q = k.skill!, beat = k.still ? 0 : Math.sin(performance.now() * .006) * 2.5;
+  for (const [i, t] of q.marks.entries()) { c.save(); c.translate(t.x, t.y); c.globalAlpha = t.hit ? .5 : t.on ? 1 : .42; c.lineWidth = t.on && !t.hit ? 5 : 3; c.strokeStyle = t.hit ? '#69f5da' : t.on ? '#ffda69' : '#dbe8fa'; c.fillStyle = t.hit ? '#69f5da55' : t.on ? '#ffda6922' : '#0a121e55'; c.beginPath(); c.arc(0, 0, t.r + (t.on && !t.hit ? beat : 0), 0, 7); c.fill(); c.stroke(); c.lineWidth = 2; c.beginPath(); c.arc(0, 0, t.r * .55, 0, 7); c.stroke(); if (t.hit) { c.lineWidth = 6; c.beginPath(); c.moveTo(-12, 1); c.lineTo(-3, 10); c.lineTo(14, -10); c.stroke(); } else if (q.marks.length > 1) label(c, String(i + 1), 0, 8, 24, '#f3f6fa'); c.restore(); }
+  if (q.finish) { c.strokeStyle = '#ffda69'; c.lineWidth = 4; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(q.finish, 90); c.lineTo(q.finish, GROUND); c.stroke(); c.setLineDash([]); }
+  if (q.warn) { const col = q.warn.type ? '#ff7534' : '#ffda69'; c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.arc(960, 420, 30 + beat * 2, 0, 7); c.stroke(); if (q.warn.type) label(c, POWERS[q.warn.type].name, 960, 372, 15, col); }
+}
 let arc: { x: number; y: number }[] | null = null;
 function marks(c: CanvasRenderingContext2D, k: Scene3, o: { now: number; bx: number }) {
   const m = k.mark; if (m.busy) return; const bob = k.still ? 0 : Math.sin(o.now * .005) * 3, teal = '#69f5da';

@@ -16,8 +16,8 @@ export interface Event { type: string; side: Side | null; x: number; y: number; 
 export type Phase = 'count' | 'play' | 'goal' | 'over';
 export interface Order { vx: number; facing: number; jump: boolean; kick: boolean } // what a rival asks for in one step
 export interface Brain { think(m: Match, side: Side): Order; reset(): void }
-export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number; feel: Feel | null; surface: string; wind: number; gravity: number; fence: number; wave: Wave | null; line: Line | null }
-export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240, feel: null, surface: 'quadra', wind: 0, gravity: 1, fence: 0, wave: null, line: null };
+export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number; feel: Feel | null; surface: string; wind: number; gravity: number; fence: number; wave: Wave | null; line: Line | null; headOnly: boolean; twin: boolean; ballSize: number; loose: boolean }
+export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240, feel: null, surface: 'quadra', wind: 0, gravity: 1, fence: 0, wave: null, line: null, headOnly: false, twin: false, ballSize: 1, loose: false };
 // A scenario (training, challenges) looks at every step and can take a goal for itself.
 export interface Scenario { tick?(m: Match): void; step(m: Match): void; touch(m: Match, side: Side, how: string): void; goal(m: Match, scorer: Side): boolean }
 
@@ -31,7 +31,7 @@ export class Match {
   aim: Partial<Record<Side, { noise: number; random(): number }>> = {}; // rivals correct their kick to a power, with an error
   readonly feel: Feel | null; readonly surface: Surface; gust = 0;
   wave: { phase: 'calma' | 'aviso' | 'onda'; dir: number; t: number } = { phase: 'calma', dir: 0, t: 0 }; private gravity: number;
-  scenario: Scenario | null = null;
+  scenario: Scenario | null = null; extra: Ball | null = null; private second = false; touched: { side: Side; how: 'head' | 'body' | 'kick' } | null = null;
   random: () => number;
 
   constructor(rules: Partial<Rules> = {}, seed = 1) {
@@ -41,8 +41,8 @@ export class Match {
     this.platforms = this.rules.platforms.map(p => ({ ...p }));
     const char = (): Char => ({ x: 0, y: 0, vx: 0, vy: 0, width: 89, height: this.body.height, scale: this.body.scale, facing: 1, isGrounded: true, isKicking: false, frame: 0, hit: false, kickBuffer: 0, jumpBuffer: 0, grace: 0, celebrate: 0, size: 1, heavy: 0, rising: false, held: false, impact: null, platform: null });
     this.player = char(); this.bot = char();
-    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball, gravity: .165 * this.rules.gravity, elasticity: .8, angle: 0, spin: 0, ...(this.feel ? { curve: this.feel.curve, wind: this.gust, ...(this.rules.fence ? { fence: this.rules.fence } : {}) } : {}) }; this.gravity = this.ball.gravity;
-    this.powers = new Powers(this);
+    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball * this.rules.ballSize, gravity: .165 * this.rules.gravity, elasticity: .8, angle: 0, spin: 0, ...(this.feel ? { curve: this.feel.curve, wind: this.gust, ...(this.rules.fence ? { fence: this.rules.fence } : {}) } : {}) }; this.gravity = this.ball.gravity;
+    if (this.rules.twin) this.extra = { ...this.ball }; this.powers = new Powers(this);
     this.place();
   }
   emit(type: string, side: Side | null, x: number, y: number, force = 1, what?: string) { this.events.push({ type, side, x, y, force: Math.min(1.5, force), what }); }
@@ -50,7 +50,7 @@ export class Match {
 
   place() {
     for (const s of SIDES) Object.assign(this[s], { x: s === 'player' ? 150 : W - 150 - this[s].width, y: GROUND - this[s].height, vx: 0, vy: 0, facing: s === 'player' ? 1 : -1, isKicking: false, frame: 0, kickBuffer: 0, jumpBuffer: 0, grace: 0, hit: false, impact: null, isGrounded: true, celebrate: 0, heavy: 0, rising: false });
-    Object.assign(this.ball, { x: W / 2, y: 100, vx: 0, vy: 0, angle: 0, spin: 0 });
+    Object.assign(this.ball, { x: this.extra ? W / 2 - 70 : W / 2, y: 100, vx: 0, vy: 0, angle: 0, spin: 0 }); if (this.extra) Object.assign(this.extra, { x: W / 2 + 70, y: 100, vx: 0, vy: 0, angle: 0, spin: 0 }); this.touched = null;
     for (const s of SIDES) this.brains[s]?.reset();
   }
 
@@ -71,8 +71,16 @@ export class Match {
     for (const s of SIDES) { const c = this[s]; if (c.impact && --c.impact.ticks <= 0) c.impact = null; }
     for (const s of SIDES) this.party(s);
     if (this.phase === 'goal') return this.events;
-    this.roll();
+    this.roll(); if (this.extra && this.live) this.rollExtra();
     return this.events;
+  }
+  // The second ball follows the same laws, but powers belong to the first one.
+  private rollExtra() {
+    const main = this.ball, e = this.extra!, P = this.powers, { flight, last, owner } = P; this.ball = e; P.flight = null; this.second = true; e.wind = main.wind; this.roll(); this.second = false; this.ball = main;
+    if (!this.live) return; Object.assign(P, { flight, last, owner });
+    const dx = e.x - main.x, dy = e.y - main.y, d = Math.hypot(dx, dy) || 1, over = main.radius + e.radius - d; if (over <= 0) return;
+    const nx = dx / d, ny = dy / d, hit = (main.vx - e.vx) * nx + (main.vy - e.vy) * ny; main.x -= nx * over / 2; main.y -= ny * over / 2; e.x += nx * over / 2; e.y += ny * over / 2;
+    if (hit > 0) { main.vx -= nx * hit * .95; main.vy -= ny * hit * .95; e.vx += nx * hit * .95; e.vy += ny * hit * .95; P.contact(); if (hit > 1.5) this.emit('post', null, (main.x + e.x) / 2, (main.y + e.y) / 2, hit / 14); }
   }
   // The rule of the place, in turns: warning first, always.
   private blow(w: Wave) {
@@ -221,13 +229,13 @@ export class Match {
       if (first && second) { b.y = Math.max(b.radius, Math.min(player.y, bot.y) - b.radius - 1); b.vy = -4; if (this.feel) b.vx = clamp((player.vx + bot.vx) * .7 + this.duel() * .3, -6, 6); P.owner = null; this.emit('clash', null, b.x, b.y, .5); }
       this.decks(b); // a head cannot push the ball through a platform
       b.y = Math.min(GROUND - b.radius, Math.max(b.radius, b.y)); b.x = clamp(b.x, b.radius, W - b.radius);
-      P.collect(ox, oy, b);
+      if (!this.second) P.collect(ox, oy, b);
     }
     const speed = Math.hypot(b.vx, b.vy);
     if (speed > MAX_BALL) { b.vx *= MAX_BALL / speed; b.vy *= MAX_BALL / speed; }
     if (b.x < GOAL && b.y > GROUND - P.bars.player + b.radius + 2) this.goal('bot');
     else if (b.x > W - GOAL && b.y > GROUND - P.bars.bot + b.radius + 2) this.goal('player');
-    this.scenario?.step(this);
+    if (!this.second) this.scenario?.step(this);
   }
   private readonly decks = (b: Ball) => {
     for (const p of this.platforms) {
@@ -253,7 +261,7 @@ export class Match {
     const b = this.ball, B = c.size === 1 ? this.body : { headY: this.body.headY * c.size, headR: this.body.headR * c.size, torsoHalf: this.body.torsoHalf * c.size, torsoTop: this.body.torsoTop * c.size }, cx = c.x + c.width / 2, cy = c.y + B.headY, dx = b.x - cx, dy = b.y - cy, dist = Math.hypot(dx, dy), head = dist < b.radius + B.headR;
     const x = clamp(b.x, cx - B.torsoHalf, cx + B.torsoHalf), y = clamp(b.y, c.y + B.torsoTop, c.y + c.height - 1), torso = Math.hypot(b.x - x, b.y - y);
     if (!head && torso >= b.radius) return false;
-    this.powers.contact(s); this.scenario?.touch(this, s, head ? 'head' : 'body');
+    this.powers.contact(s); this.touched = { side: s, how: head ? 'head' : 'body' }; this.scenario?.touch(this, s, head ? 'head' : 'body');
     const nx = head ? (dist ? dx / dist : 0) : (torso ? (b.x - x) / torso : Math.sign(b.x - cx) || c.facing), ny = head ? (dist ? dy / dist : -1) : (torso ? (b.y - y) / torso : 0);
     b.x = head ? cx + nx * (b.radius + B.headR) : (torso ? x : cx + B.torsoHalf * nx) + nx * b.radius;
     b.y = head ? cy + ny * (b.radius + B.headR) : y + ny * b.radius;
@@ -275,7 +283,7 @@ export class Match {
   }
   private strike(s: Side) {
     const c = this[s], b = this.ball, f = foot(c, c.frame), was = foot(c, c.frame - 1);
-    c.hit = true; this.scenario?.touch(this, s, 'kick');
+    c.hit = true; this.touched = { side: s, how: 'kick' }; this.scenario?.touch(this, s, 'kick');
     if (this.feel) return this.boot(s, c, b, f);
     const lift = clamp((was.y - f.y) / 12), forward = clamp((f.x - was.x) * c.facing / 25);
     b.vx = c.facing * (9.5 + forward * 1.3); b.vy = -7.5 - lift * 1.4;
@@ -296,13 +304,15 @@ export class Match {
     b.vx = c.facing * vx * (1 + (S - 1) * .5); b.vy = -vy;
     // Under the centre the ball turns back and floats; over it, it turns forward and dips.
     b.spin = c.facing * (clamp((f.y - b.y) / b.radius, -1, 1) * -F.spinKick + (u < .22 ? .22 : 0));
-    this.powers.shoot(s, b); const speed = Math.hypot(b.vx, b.vy), hot = this.powers.flight?.side === s;
+    if (!this.second) this.powers.shoot(s, b); const speed = Math.hypot(b.vx, b.vy), hot = this.powers.flight?.side === s;
     c.impact = { frame: c.frame + clamp((Math.hypot(f.x - b.x, f.y - b.y) - 15) / 11, 0, .75), ticks: 9 };
     // The pause of the impact says how hard it was.
     this.powers.freeze = hot ? 8 : speed > 14.2 ? 6 : 3; this.emit('hit', s, f.x, f.y, speed / 14, how || undefined);
   }
   goal(scorer: Side) {
     if (this.scenario?.goal(this, scorer)) return;
+    // With heads only, a goal of the foot restarts the play. An own goal still counts.
+    if (this.rules.headOnly && this.touched?.side === scorer && this.touched.how === 'kick') { this.powers.reset(); this.emit('anulado', scorer, this.ball.x, this.ball.y); this.place(); this.phase = 'count'; this.wait = 60; this.emit('kickoff', null, W / 2, 100); return; }
     this.powers.reset(); this.score[scorer]++; this.phase = 'goal'; this.wait = 72;
     this[scorer].celebrate = 90; this[other(scorer)].celebrate = -90;
     this.emit('goal', scorer, this.ball.x, this.ball.y, Math.hypot(this.ball.vx, this.ball.vy) / 14);

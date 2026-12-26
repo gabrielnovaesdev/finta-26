@@ -15,6 +15,7 @@ import { clamp, lerp, smooth } from './clips';
 import { Cine, follow, type View } from './camera';
 import { overlay } from './overlay';
 import * as armario from './armario';
+import type { SkillRun } from '../meta/skills.ts';
 import { ballOf, goalOf, trailOf } from '../data/wardrobe.ts';
 import { DEUS, type Look } from '../data/kit.ts';
 import { teamColours } from '../data/wardrobe.ts';
@@ -26,7 +27,7 @@ import type { ArenaInfo } from '../data/arenas.ts';
 export type Quality = 'low' | 'mid' | 'high';
 const QUALITY = { low: { crowd: .5, shadow: 0 }, mid: { crowd: 1, shadow: 1024 }, high: { crowd: 1, shadow: 2048 } };
 export interface Snap { player: { x: number; y: number; frame: number }; bot: { x: number; y: number; frame: number }; ball: { x: number; y: number } }
-export interface Scene3 { m: Match; before: Snap; blend: number; names: Record<Side, string>; still: boolean; shakeOn: boolean; zoomOn: boolean; replay?: boolean; mark?: any }
+export interface Scene3 { m: Match; before: Snap; blend: number; names: Record<Side, string>; still: boolean; shakeOn: boolean; zoomOn: boolean; replay?: boolean; mark?: any; skill?: SkillRun | null }
 // A menu scene: who stands where, doing what, and the rectangle of the pitch on the screen.
 export interface Act { side: Side; look: Look; x: number; yaw?: number; act?: 'corrida' | 'pulo' | 'chute' | string; turn?: number; mood?: Mood; at?: number }
 export interface Shot { cx: number; cy: number; height: number; acts: Act[]; shift?: number }
@@ -35,7 +36,7 @@ const full = (l: Look) => Object.entries(DEUS).every(([k, v]) => l[k] === v);
 export class Stage {
   readonly canvas = document.createElement('canvas'); readonly over = document.createElement('canvas'); private pen = this.over.getContext('2d')!;
   readonly renderer: WebGPURenderer; readonly scene = new Scene(); readonly lens = new Lens(); film!: RenderPipeline; arena!: Arena; cast!: Record<Side, Athlete>;
-  private ball = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
+  private ball = new BallView(); private twin = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
   private trailOf: Side | '' = ''; private cine = new Cine(); private hype = 0; slowFrames = 0;
   view: View = { zoom: 1, left: 0 }; quality: Quality; private want = { player: '', bot: '' }; private forced: [number, number] | null = null; private shake = 0; private last = 0; private scored = 0; private stepAt = { player: 0, bot: 0 }; private act0: Record<string, number> = {}; private travel = 0; private width = 0;
   api = '';
@@ -46,7 +47,7 @@ export class Stage {
     this.arena = new Arena(QUALITY[this.quality]); this.scene.add(this.arena.group);
     void armario.load('cabelos'); const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
     this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) };
-    this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group);
+    this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.twin.mesh, this.twin.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group);
     this.grade();
   }
   private grade() {
@@ -104,6 +105,7 @@ export class Stage {
     // Everything that moves is drawn between two steps, for 120 and 144 Hz screens.
     const far = Math.hypot(before.ball.x - b.x, before.ball.y - b.y) > 60, bx = far ? b.x : lerp(before.ball.x, b.x, t), by = far ? b.y : lerp(before.ball.y, b.y, t), r = b.radius / PX, speed = Math.hypot(b.vx, b.vy);
     const last = m.powers.last, comet = last && this.cast[last.side].look.hat === DEUS.hat ? clamp((45 - (m.powers.tick - last.tick)) / 20) : 0;
+    const e = m.extra; this.twin.mesh.visible = this.twin.line.visible = !!e; if (e) { const q = m.powers.freeze || m.phase !== 'play' ? 0 : t - 1; this.twin.update(wx(e.x + e.vx * q), wy(e.y + e.vy * q), e.radius / PX, e.angle, e.vy, 0, still ? 0 : 1); }
     this.arena.sign.value = 1; this.ball.mesh.visible = this.ball.line.visible = true; this.ball.update(wx(bx), wy(by), r, b.angle, b.vy, comet, still ? 0 : m.powers.freeze ? 1 : this.squash); this.trail.update(wx(bx), wy(by), r, speed, comet * 45, now);
     if (m.phase === 'play') this.firstCount = false; const counting = m.phase === 'count', since = m.phase === 'goal' ? (72 - m.wait) / 60 : counting ? (m.rules.count - m.wait) / 60 : 0; let eclipse = 0;
     for (const s of SIDES) {
@@ -136,7 +138,7 @@ export class Stage {
   menu(now: number, shot: Shot, still = false) {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), H = BODIES.B.height;
     this.lens.look(shot.cx + (shot.shift ?? 0) * shot.height * aspect, shot.cy, shot.height * aspect, aspect, 1.3); light.line.value = .0026 + 1.1 / (this.canvas.height / shot.height * H / PX);
-    this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.paper.update(-1, 0, 1); this.arena.platforms([]); this.shade(0); this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
+    this.twin.mesh.visible = this.twin.line.visible = false; this.arena.sign.value = .12; this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = this.shade3.ball.mesh.visible = false; this.arena.party.value *= Math.exp(-dt * 2); this.paper.update(-1, 0, 1); this.arena.platforms([]); this.shade(0); this.pen.setTransform(1, 0, 0, 1, 0, 0); this.pen.clearRect(0, 0, this.over.width, this.over.height); this.travel += dt * 4.6 * 60;
     for (const s of SIDES) {
       const a = shot.acts.find(x => x.side === s); this.cast[s].root.visible = !!a; this.god[s].group.visible = false; if (!a) { this.ribbons[s].hide(); this.shade3[s].mesh.visible = false; continue; } this.dress(s, a.look);
       const act = a.act ?? 'parado', id = s + act; if (!(id in this.act0)) { for (const k of Object.keys(this.act0)) if (k.startsWith(s)) delete this.act0[k]; this.act0[id] = now; } const t = (now - this.act0[id]) / 1000, face = a.x > shot.cx ? -1 : 1;

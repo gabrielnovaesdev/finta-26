@@ -49,9 +49,11 @@ export class Rival implements Brain {
     }
     return out;
   }
+  // With two balls on the pitch it follows the one that threatens its goal most, and does not change its mind at every step.
+  private eye = 0; private focus(): Ball { const { ball: a, extra: b } = this.m; if (!b) return a; const g = this.flip ? -1 : 1, risk = (q: Ball) => g * (q.x + q.vx * 22), now = risk(this.eye ? b : a), then = risk(this.eye ? a : b); if (then > now + 60) { this.eye ^= 1; this.seen = []; } return this.eye ? b : a; }
   // What it believes is happening now: an old picture carried forward.
   private perceive(foe: Char): Seen {
-    const b = this.m.ball, g = this.flip ? -1 : 1, mx = (x: number) => this.flip ? W - x : x;
+    const b = this.focus(), g = this.flip ? -1 : 1, mx = (x: number) => this.flip ? W - x : x;
     this.seen.push({ x: mx(b.x), y: b.y, vx: g * b.vx, vy: b.vy, radius: b.radius, gravity: b.gravity, spin: g * b.spin, px: mx(foe.x + foe.width / 2), pvx: g * foe.vx, kicking: foe.isKicking && foe.frame < 4 });
     if (this.seen.length > 20) this.seen.shift();
     const at = Math.max(0, this.seen.length - 1 - this.level.reaction), old = this.seen[at], lag = this.seen.length - 1 - at;

@@ -11,19 +11,21 @@ import { store } from '../meta/save.ts';
 import { SIDES, type Side } from '../sim/field.ts';
 import type { Event } from '../sim/match.ts';
 import type { Game } from '../game.ts';
+import { energy } from './modes.ts';
 
 export class Hud {
   readonly el: HTMLElement; private score: Record<Side, HTMLElement>; private clock: HTMLElement; private count = h('div.contagem'); private banner: HTMLElement | null = null; private power: Record<Side, HTMLElement>; private shown = { player: '', bot: '' }; private card: HTMLElement | null = null; private tip: HTMLElement | null = null; private tipText = ''; private game: Game; private reel: HTMLElement | null = null;
   constructor(game: Game, onPause: () => void) {
-    this.game = game; const s = game.setup, colours = { player: teamColours(s.me.look)[0], bot: teamColours(s.foe.look)[0] }, solo = s.mode === 'training';
+    this.game = game; const s = game.setup, colours = { player: teamColours(s.me.look)[0], bot: teamColours(s.foe.look)[0] }, solo = s.mode === 'training' || s.mode === 'skill' && !s.rival, skill = s.mode === 'skill';
     this.score = { player: h('span.gols', null, '0'), bot: h('span.gols', null, '0') }; this.clock = h('div.relogio', { role: 'timer' }, String(s.time)); this.power = { player: h('div.poder.meu', { hidden: true }), bot: h('div.poder.dele', { hidden: true }) };
     const side = (k: Side, name: string) => h('div.lado' + (k === 'bot' ? '.dela' : ''), { style: { '--cor': colours[k] } }, h('b', null, name.toUpperCase()), this.score[k]);
     this.el = h('div.jogo', null, solo ? null : h('div.placar', null, side('player', s.me.name), this.clock, side('bot', s.foe.name)), this.power.player, this.power.bot, h('button.botao.pausar', { on: onPause }, 'Pausar'), this.count, this.touch());
-    if (s.rival) { const r = rivalOf(s.rival); this.card = h('div.ficha', null, h('small', null, arenaOf(s.arena).name), h('strong', null, r.name), h('span.fala', null, '“', T(r.says[0]), '”'), h('span', null, h('b', null, r.strong), r.weak ? ' · ' : '', r.weak ? h('span.teal', null, r.weak) : null)); this.el.append(this.card); }
-    if (solo) { this.tip = h('div.dica', { role: 'status' }); this.el.append(this.tip); }
+    if (s.mode === 'versus') this.el.classList.add('dupla'); if (s.rival && !skill) { const r = rivalOf(s.rival); this.card = h('div.ficha', null, h('small', null, arenaOf(s.arena).name), h('strong', null, r.name), h('span.fala', null, '“', T(r.says[0]), '”'), h('span', null, h('b', null, r.strong), r.weak ? ' · ' : '', r.weak ? h('span.teal', null, r.weak) : null)); this.el.append(this.card); }
+    if (solo || skill) { this.tip = h('div.dica', { role: 'status' }); this.el.append(this.tip); }
   }
   private touch() {
     const key = (a: Action, text: string, cls = '') => { const b = h('button' + cls, { label: a === 'left' ? 'Andar para a esquerda' : a === 'right' ? 'Andar para a direita' : text }, text); const set = (on: boolean) => (e: PointerEvent) => { e.preventDefault(); if (on) try { b.setPointerCapture(e.pointerId); } catch {} b.classList.toggle('on', on); input.hold(a, on); }; b.onpointerdown = set(true); b.onpointerup = b.onpointercancel = b.onlostpointercapture = set(false); return b; };
+    if (this.game.setup.mode === 'versus') return [0, 1].map(who => { const two = (a: Action, text: string, cls = '') => { const b = h('button' + cls, { label: text }, text), set = (on: boolean) => (e: PointerEvent) => { e.preventDefault(); if (on) try { b.setPointerCapture(e.pointerId); } catch {} b.classList.toggle('on', on); input.hold(a, on, who); }; b.onpointerdown = set(true); b.onpointerup = b.onpointercancel = b.onlostpointercapture = set(false); return b; }; return h('div.toque.quatro' + (who ? '.dir' : '.esq'), null, two('kick', 'Chutar', '.chuta'), two('jump', 'Pular'), two('left', '◀'), two('right', '▶')); });
     // The two walking buttons are one surface: the thumb slides from one to the other.
     const left = key('left', '◀'), right = key('right', '▶'), pad = h('div.toque.esq', null, left, right), move = (e: PointerEvent) => { const r = right.getBoundingClientRect(), on = e.clientX >= r.left - 5; for (const [b, a, v] of [[left, 'left', !on], [right, 'right', on]] as const) { b.classList.toggle('on', v); input.hold(a, v); } };
     pad.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) move(e); });
@@ -34,10 +36,13 @@ export class Hud {
     if (e.type === 'count') clear(this.count, h('span', null, e.what === '0' ? 'Já!' : e.what!));
     if (e.type === 'shift' && s.rival) this.say(rivalOf(s.rival).turn?.say ?? '');
     if (e.type === 'aviso' && !store.data.seen.includes('onda' + s.arena)) { store.data.seen.push('onda' + s.arena); this.say(arenaOf(s.arena).rule); }
+    if (e.type === 'anulado') this.say('Com o pé não vale. Só de cabeça!');
     if (e.type === 'start') { clear(this.count); this.card?.remove(); this.card = null; }
     if (e.type === 'goal' && e.side) { this.banner?.remove(); const name = e.side === 'player' ? s.me.name : s.foe.name; this.banner = h('div.faixa-gol', { role: 'status', style: { '--cor': teamColours(e.side === 'player' ? s.me.look : s.foe.look)[0] } }, 'GOL', h('span', null, name.toUpperCase())); this.el.append(this.banner); }
     if (e.type === 'kickoff' || e.type === 'end') { this.banner?.remove(); this.banner = null; }
   }
+  private bars: HTMLElement | null = null;
+  energy(n: number, beaten: number) { this.bars?.remove(); this.bars = h('div.folego', null, energy(n), h('b', null, T(beaten === 1 ? '1 vencido' : '{n} vencidos', { n: beaten }))); this.el.append(this.bars); }
   // One short line over the match: a boss that changed, a place that speaks for the first time.
   private line: HTMLElement | null = null;
   say(text: string, gold = false) { if (!text) return; this.line?.remove(); const l = this.line = h('div.recado' + (gold ? '.ouro' : ''), { role: 'status' }, text); this.el.append(l); setTimeout(() => l.remove(), 3200); }
@@ -51,6 +56,7 @@ export class Hud {
       if (b) (box.lastElementChild as HTMLElement).style.setProperty('--fill', Math.round(100 * Math.max(0, b.end - P.tick) / POWERS[b.type].time) + '%');
     }
     const tr = this.game.training; if (tr && this.tip) { const k = tr.note.text + tr.note.tone; if (k !== this.tipText) { this.tipText = k; this.tip.className = 'dica ' + tr.note.tone; const keys = store.data.settings.keys, hint = tr.task.keys === 'move' ? T('{a} e {b} andam.', { a: keyName(keys.left[0]), b: keyName(keys.right[0]) }) : tr.task.keys === 'jump' ? T('{a} pula.', { a: keyName(keys.jump[0]) }) : tr.task.keys === 'kick' ? T('{a} chuta.', { a: keyName(keys.kick[0]) }) : ''; clear(this.tip, h('strong', null, tr.note.text), tr.note.tone ? null : h('span', null, hint && input.lastDevice === 'keys' ? h('b', null, hint + ' ') : null, tr.task.how)); } }
+    const q = this.game.skill; if (q && this.tip) { const [a, b] = q.progress, k = q.note.text + q.note.tone + a + '/' + b + Math.ceil(q.left); if (k !== this.tipText) { this.tipText = k; this.tip.className = 'dica ' + q.note.tone; clear(this.tip, h('strong', null, q.note.text), q.note.tone ? null : h('span', null, q.skill.how), h('div.conta', null, b > 1 ? h('b', null, a + ' / ' + b) : null, h('span', null, Math.ceil(q.left) + ' s'))); } }
     if (this.game.resuming && !this.count.firstChild) clear(this.count, h('span', null, 'Já!')); else if (!this.game.resuming && m.phase === 'play' && this.count.firstChild) clear(this.count);
   }
 }

@@ -46,6 +46,12 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 **Tempo de quadro medido.** 1920×1080, placa da família da GTX 1650, WebGPU, partida com o visual mais pesado: 5,3 ms na alta (pior 6,3), 5,3 na média, 2,9 na baixa. A meta era 8,3.
 
+**Desafios provados por um jogador automático.** Cada um dos 30 desafios é uma linha de dados, e o teste só aceita um desafio que alguém consiga cumprir apertando botões. Na primeira versão cinco eram impossíveis ou quase: alvo coberto pela plataforma, chute do rival que nem entrava no gol. Foram redesenhados até serem cumpridos, e todo chute da Muralha entra se ninguém defender.
+
+**Festa de poderes com poder solto.** Aumentar só a frequência não mudava o jogo: em quatro partidas o jogador automático pegava um ou dois poderes, porque pegar um poder exige mirar nele. Na festa os poderes ficam maiores, mais baixos e basta a bola encostar. O mesmo teste passou de 1 para 14.
+
+**Dia e semana pela data, sem servidor.** A data vira semente, então todos recebem a mesma situação. O dia fica gravado na partida quando ela começa: terminar depois da meia-noite conta para o dia em que começou. Não há sequência de dias nem perda por faltar.
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

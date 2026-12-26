@@ -25,6 +25,8 @@ class Sound {
     }
     this.sync(); if (this.ctx.state === 'suspended') void this.ctx.resume();
   };
+  // What is being heard, for the goal clip.
+  private ear: MediaStreamAudioDestinationNode | null = null; stream(): MediaStream | null { if (!this.ctx || !this.audible) return null; if (!this.ear) { this.ear = this.ctx.createMediaStreamDestination(); this.master.connect(this.ear); } return this.ear.stream; }
   start() { for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, this.init, true); document.addEventListener('visibilitychange', this.sync); }
   play(id: string, level = 1) {
     if (!this.ctx || !this.audible || !this.room.BANK[id]) return; const t = this.ctx.currentTime;

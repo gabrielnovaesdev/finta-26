@@ -809,6 +809,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 8. Avenida do Carnaval e Coroa Solar.
 9. Estatísticas da carreira.
 
+**Situação:** feita. São 48 conquistas em oito famílias (23 delas dão peça), com aviso na hora e progresso no álbum; 60 figurinhas em dez páginas, com fotos tiradas pelo próprio jogo; estatísticas; 1 contra 1 no mesmo aparelho por teclado, toque ou controle; Sobrevivência com cinco barras de energia; oito variações que se combinam, entre elas duas bolas e bola gigante; os 30 desafios com três estrelas cada; desafio do dia e Copa da semana sorteados pela data; e o clipe do último gol salvo em vídeo. Um jogador automático cumpriu os 30 desafios só com comandos, e as 48 conquistas fecharam em 36 partidas simuladas mais o estado da carreira. Dois controles foram testados por simulação, não com aparelhos de verdade.
+
 **Aceite:** as 48 conquistas e os 30 desafios podem ser cumpridos em teste; nenhuma depende de sorte pura; dois controles funcionam ao mesmo tempo; virar o dia não quebra o desafio em andamento.
 
 ### Etapa 9. Interface, som e primeira hora

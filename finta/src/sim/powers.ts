@@ -34,9 +34,9 @@ export class Powers {
     }
     if (!this.deck.length) return;
     const x = [560, 420, 700, 495, 625][this.slot++ % 5];
-    this.item = { type: this.deck.pop()!, x, y: 393, r: 24, ready: this.tick + 60, end: this.tick + 540 };
+    const { loose } = this.m.rules, y = loose ? [470, 400, 440][this.slot % 3] : 393; this.item = { type: this.deck.pop()!, x, y, r: loose ? 34 : 24, ready: this.tick + (loose ? 24 : 60), end: this.tick + (loose ? 420 : 540) };
     this.next = this.tick + this.m.rules.powerEvery + Math.floor(this.m.random() * 180);
-    this.m.emit('spawn', null, x, 393, 1, this.item.type);
+    this.m.emit('spawn', null, x, y, 1, this.item.type);
   }
   contact(by?: Side) {
     this.credit = null;
@@ -119,6 +119,8 @@ export class Powers {
     if (this.predicts(ball, i, this.flight)) this.credit = { ...this.last, until: t + 60, item: i };
   }
   collect(x: number, y: number, b: Ball) {
+    // In the party any touch of the ball takes the power, for whoever played it last.
+    if (this.m.rules.loose && this.item && this.owner && this.tick >= this.item.ready && segment(x, y, b, this.item)) return this.gain(this.owner, this.item.type);
     const q = this.credit, i = this.item;
     if (!q || q.id !== this.last?.id || i !== q.item || q.until < this.tick) return;
     if (segment(x, y, b, i)) q.crossed = true;

@@ -7,7 +7,7 @@ export interface View { zoom: number; left: number }
 // Box that holds the ball and both athletes.
 const subject = (m: Match) => {
   const mid = (c: { x: number; width: number }) => c.x + c.width / 2, b = m.ball;
-  return { left: Math.min(b.x - b.radius, mid(m.player) - SIDE, mid(m.bot) - SIDE), right: Math.max(b.x + b.radius, mid(m.player) + SIDE, mid(m.bot) + SIDE), top: Math.min(b.y - b.radius, m.player.y - HEAD, m.bot.y - HEAD) };
+  return { left: Math.min(b.x - b.radius, m.extra ? m.extra.x - m.extra.radius : b.x, mid(m.player) - SIDE, mid(m.bot) - SIDE), right: Math.max(b.x + b.radius, m.extra ? m.extra.x + m.extra.radius : b.x, mid(m.player) + SIDE, mid(m.bot) + SIDE), top: Math.min(b.y - b.radius, m.player.y - HEAD, m.bot.y - HEAD) };
 };
 type Box = ReturnType<typeof subject>;
 // Widest zoom that still shows the box with a margin. The ground line never moves on the screen.

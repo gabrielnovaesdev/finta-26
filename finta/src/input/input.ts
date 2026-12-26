@@ -5,7 +5,7 @@ import { store } from '../meta/save.ts';
 export type Action = 'left' | 'right' | 'jump' | 'kick';
 const ACTIONS: Action[] = ['left', 'right', 'jump', 'kick'];
 class Input {
-  private down = new Set<string>(); private pressed = [0, 0]; private touch = { left: false, right: false, jump: false, kick: false }; private pads: { held: number; nav: Record<string, number> }[] = [];
+  private down = new Set<string>(); private pressed = [0, 0]; private touches = [0, 1].map(() => ({ left: false, right: false, jump: false, kick: false })); private pads: { held: number; nav: Record<string, number> }[] = [];
   onPause: () => void = () => {}; onNav: (d: 'up' | 'down' | 'left' | 'right' | 'ok' | 'back') => boolean = () => false; capture: ((code: string) => void) | null = null; playing = false; versus = false; lastDevice: 'keys' | 'touch' | 'pad' = 'keys';
   start() {
     addEventListener('keydown', e => {
@@ -31,15 +31,17 @@ class Input {
     for (const a of ACTIONS) if (keys[a].includes(code)) return [a, 0];
     return null;
   }
-  clear() { this.down.clear(); this.pressed = [0, 0]; Object.assign(this.touch, { left: false, right: false, jump: false, kick: false }); }
-  hold(a: Action, on: boolean) { if (on && !this.touch[a]) { if (a === 'jump') this.pressed[0] |= JUMP; if (a === 'kick') this.pressed[0] |= KICK; } this.touch[a] = on; this.lastDevice = 'touch'; }
+  clear() { this.down.clear(); this.pressed = [0, 0]; for (const t of this.touches) Object.assign(t, { left: false, right: false, jump: false, kick: false }); }
+  hold(a: Action, on: boolean, who = 0) { const t = this.touches[who]; if (on && !t[a]) { if (a === 'jump') this.pressed[who] |= JUMP; if (a === 'kick') this.pressed[who] |= KICK; } t[a] = on; this.lastDevice = 'touch'; }
   // Bits of one person for this step. Presses are delivered once.
   take(who = 0): number {
     let bits = this.pressed[who]; this.pressed[who] = 0; const keys = [...this.down].map(c => this.find(c)).filter(k => k && k[1] === who).map(k => k![0]);
-    if (who === 0) for (const a of ACTIONS) if (this.touch[a]) keys.push(a);
+    for (const a of ACTIONS) if (this.touches[who][a]) keys.push(a);
     if (keys.includes('left')) bits |= LEFT; if (keys.includes('right')) bits |= RIGHT; if (keys.includes('jump')) bits |= HOLD;
-    const pad = this.pads[this.versus ? who : 0]?.held ?? 0; return bits | pad;
+    const pad = this.pads[this.versus ? this.seat(who) : 0]?.held ?? 0; return bits | pad;
   }
+  // With one pad and two people, the pad is of the guest and the keyboard of the owner.
+  private seat(who: number) { return this.pads.length === 1 ? who ? 0 : 9 : who; }
   // Reads the pads once per frame. In menus the stick and the cross move the focus.
   poll(now: number) {
     const list = navigator.getGamepads?.() ?? []; let n = 0;
@@ -48,7 +50,7 @@ class Input {
       const left = b(14) || x < -.4, right = b(15) || x > .4, jump = b(0) || b(12) && this.playing, kick = b(2) || b(1) && this.playing || b(7), up = b(12) || y < -.55, down = b(13) || y > .55;
       if (left || right || jump || kick || up || down || b(9)) this.lastDevice = 'pad';
       const tap = (id: string, on: boolean, every = 0) => { const t = was.nav[id]; if (!on) { delete was.nav[id]; return false; } if (t === undefined) { was.nav[id] = now + (every ? 380 : 1e12); return true; } if (every && now >= t) { was.nav[id] = now + every; return true; } return false; };
-      if (tap('jump', jump) && this.playing) this.pressed[this.versus ? n : 0] |= JUMP; if (tap('kick', kick) && this.playing) this.pressed[this.versus ? n : 0] |= KICK;
+      const who = this.versus ? list.filter(p => p?.connected).length === 1 ? 1 : Math.min(n, 1) : 0; if (tap('jump', jump) && this.playing) this.pressed[who] |= JUMP; if (tap('kick', kick) && this.playing) this.pressed[who] |= KICK;
       if (tap('start', b(9))) this.onPause();
       if (!this.playing) { for (const [id, on] of [['up', up], ['down', down], ['left', left], ['right', right]] as const) if (tap('n' + id, on, 130)) this.onNav(id); if (tap('ok', b(0))) this.onNav('ok'); if (tap('back', b(1))) this.onNav('back'); }
       was.held = (left ? LEFT : 0) | (right ? RIGHT : 0) | (jump ? HOLD : 0); this.pads[n++] = was;

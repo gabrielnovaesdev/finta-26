@@ -13,7 +13,7 @@ export const titles = () => Object.values(store.data.titles).reduce((a, b) => a 
 const LINE: Record<string, Item[]> = {}; for (const it of ALL_ITEMS) if (it.set) (LINE[it.set] ??= []).push(it); for (const l of Object.values(LINE)) l.sort((a, b) => a.grade - b.grade);
 export const setItems = (id: string) => LINE[id] ?? [];
 export interface Way { open: boolean; text: string; have?: number; need?: number; price?: number }
-export const FEATS: Record<string, { name: string; goal: string }> = {}; // filled by feats.ts: piece → achievement
+export const FEATS: Record<string, { name: string; goal: string; have(): number; need: number }> = {}; // filled by feats.ts: piece → achievement
 export const album = { have: () => 0, all: 60 }, feats = { have: () => 0 };
 export function way(it: Item): Way {
   const d = store.data, line = it.set ? setItems(it.set) : [], at = line.indexOf(it) + 1, share = (all: number) => Math.max(1, Math.ceil(at * all / line.length)), of = (have: number, need: number, text: string): Way => ({ open: have >= need, have: Math.min(have, need), need, text });
@@ -26,7 +26,7 @@ export function way(it: Item): Way {
   if (kind === 'copa') return of(titles(), at, at === 1 ? T('Vença uma copa') : T('Vença {n} copas', { n: at }));
   if (kind === 'deus') return { open: d.proWins > 0, text: T('Vença ECLIPSE no Profissional') };
   if (kind === 'lua') return { open: !!d.stars.luanova, text: T('Vença LUA NOVA') };
-  const f = FEATS[key(it)]; return { open: false, text: f ? T('Conquista {n}: {g}', { n: T(f.name), g: T(f.goal) }) : T('Conquista especial') };
+  const f = FEATS[key(it)]; return { open: false, text: f ? T('Conquista {n}: {g}', { n: T(f.name), g: T(f.goal) }) : T('Conquista especial'), ...(f && f.need > 1 ? { have: f.have(), need: f.need } : {}) };
 }
 // Places open with the chapters; the three of the published game never close. Two are prizes: the parade for the full album, the crown for DEUS.
 export const placeOpen = (a: { id: string; chapter: number; prize?: string }) => !a.prize ? ['luzes', 'porto', 'costa'].includes(a.id) || chapterOpen(a.chapter) : (a.prize === 'deus' ? store.data.proWins > 0 : album.have() >= album.all);
