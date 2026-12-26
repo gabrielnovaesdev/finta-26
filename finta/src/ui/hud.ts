@@ -13,7 +13,7 @@ import type { Event } from '../sim/match.ts';
 import type { Game } from '../game.ts';
 
 export class Hud {
-  readonly el: HTMLElement; private score: Record<Side, HTMLElement>; private clock: HTMLElement; private count = h('div.contagem'); private banner: HTMLElement | null = null; private power: Record<Side, HTMLElement>; private shown = { player: '', bot: '' }; private card: HTMLElement | null = null; private tip: HTMLElement | null = null; private tipText = ''; private game: Game;
+  readonly el: HTMLElement; private score: Record<Side, HTMLElement>; private clock: HTMLElement; private count = h('div.contagem'); private banner: HTMLElement | null = null; private power: Record<Side, HTMLElement>; private shown = { player: '', bot: '' }; private card: HTMLElement | null = null; private tip: HTMLElement | null = null; private tipText = ''; private game: Game; private reel: HTMLElement | null = null;
   constructor(game: Game, onPause: () => void) {
     this.game = game; const s = game.setup, colours = { player: teamColours(s.me.look)[0], bot: teamColours(s.foe.look)[0] }, solo = s.mode === 'training';
     this.score = { player: h('span.gols', null, '0'), bot: h('span.gols', null, '0') }; this.clock = h('div.relogio', { role: 'timer' }, String(s.time)); this.power = { player: h('div.poder.meu', { hidden: true }), bot: h('div.poder.dele', { hidden: true }) };
@@ -36,6 +36,7 @@ export class Hud {
     if (e.type === 'goal' && e.side) { this.banner?.remove(); const name = e.side === 'player' ? s.me.name : s.foe.name; this.banner = h('div.faixa-gol', { role: 'status', style: { '--cor': teamColours(e.side === 'player' ? s.me.look : s.foe.look)[0] } }, 'GOL', h('span', null, name.toUpperCase())); this.el.append(this.banner); }
     if (e.type === 'kickoff' || e.type === 'end') { this.banner?.remove(); this.banner = null; }
   }
+  replay(on: boolean) { this.el.classList.toggle('reprise', on); this.reel?.remove(); this.reel = null; if (on) { this.banner?.remove(); this.banner = null; this.reel = h('button.tarja', { on: () => this.game.stopReplay() }, h('b', null, 'REPLAY'), h('span', null, input.lastDevice === 'touch' ? 'Toque para pular' : 'Chute para pular')); this.el.append(this.reel); } }
   frame() {
     const { m } = this.game, P = m.powers;
     for (const s of SIDES) { const v = String(m.score[s]); if (this.score[s].textContent !== v) this.score[s].textContent = v; }

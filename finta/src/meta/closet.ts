@@ -28,6 +28,8 @@ export function way(it: Item): Way {
   if (kind === 'lua') return { open: !!d.stars.luanova, text: T('Vença LUA NOVA') };
   const f = FEATS[key(it)]; return { open: false, text: f ? T('Conquista {n}: {g}', { n: T(f.name), g: T(f.goal) }) : T('Conquista especial') };
 }
+// Two places are prizes: the parade for the full album, the crown for the whole DEUS set.
+export const placeOpen = (a: { prize?: string }) => !a.prize || (a.prize === 'deus' ? store.data.proWins > 0 : album.have() >= album.all);
 export const owns = (cat: string, n: number) => { const it = itemOf(cat, n); return !it || way(it).open; };
 export function buy(it: Item) { const w = way(it), d = store.data; if (w.open || w.price === undefined || d.coins < w.price) return false; d.coins -= w.price; d.owned.push(key(it)); store.write(); return true; }
 export const openCount = () => ALL_ITEMS.filter(i => way(i).open).length;

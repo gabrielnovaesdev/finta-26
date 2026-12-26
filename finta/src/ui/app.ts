@@ -13,12 +13,14 @@ import { LEVEL_IDS, LEVEL_NAMES, type LevelId } from '../data/levels.ts';
 import { DEUS, palette, type Look } from '../data/kit.ts';
 import { input, keyName } from '../input/input.ts';
 import { sound } from '../audio/sound.ts';
-import type { Shot, Stage } from '../render/stage.ts';
+import type { Quality, Shot, Stage } from '../render/stage.ts';
 import { closetScreen } from './closet.ts';
-import { openCount } from '../meta/closet.ts';
+import { openCount, placeOpen } from '../meta/closet.ts';
 import { ALL_ITEMS } from '../data/wardrobe.ts';
 
 const root = document.getElementById('ui')!;
+// Automatic quality starts high on a computer and low on a phone, and only goes down when the picture is late.
+export const qualityNow = (): Quality => { const s = store.data.settings; return s.quality !== 'auto' ? s.quality : s.auto || (matchMedia('(pointer:coarse)').matches ? 'low' : 'high'); };
 type Screen = () => { el: HTMLElement; shot: Shot; back?: () => void };
 export class App {
   game: Game | null = null; hud: Hud | null = null; private shot!: Shot; private layer: HTMLElement | null = null; private back: (() => void) | null = null; private last: Setup | null = null;
@@ -28,7 +30,12 @@ export class App {
     input.onPause = () => { if (this.game && !this.game.over) { if (this.game.paused) this.resume(); else this.pause(); } };
     input.onNav = d => { const top = this.layer ?? root; if (d === 'ok') { const e = document.activeElement as HTMLElement; if (e && top.contains(e)) e.click(); else moveFocus(top, 'down'); return true; } if (d === 'back') { if (this.back) { sound.play('back'); this.back(); return true; } return false; } return moveFocus(top, d); };
   }
-  frame(now: number) { input.poll(now); if (this.game) { this.game.frame(now); this.hud?.frame(); } else this.stage.menu(now, this.shot, store.data.settings.still); }
+  private pace: number[] = []; private before = 0;
+  private watch(now: number) {
+    const d = now - this.before, g = this.game, s = store.data.settings; this.before = now; if (!g || g.paused || s.quality !== 'auto' || this.stage.quality === 'low' || document.hidden || d > 250 || d <= 0) { this.pace = []; return; }
+    this.pace.push(d); if (this.pace.length < 150) return; const late = [...this.pace].sort((a, b) => a - b)[105]; this.pace = []; if (late > 21) { s.auto = this.stage.quality === 'high' ? 'mid' : 'low'; store.write(); this.stage.setQuality(s.auto); }
+  }
+  frame(now: number) { input.poll(now); this.watch(now); if (this.game) { this.game.frame(now); this.hud?.frame(); } else this.stage.menu(now, this.shot, store.data.settings.still); }
   go(screen: Screen) {
     this.game?.close(); this.game = null; this.hud = null; const s = screen(); this.shot = s.shot; this.back = s.back ?? null; this.layer = null; root.replaceChildren(s.el);
     if (input.lastDevice !== 'touch') (s.el.querySelector<HTMLElement>('[autofocus], .principal') ?? s.el.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
@@ -49,7 +56,7 @@ export class App {
   setup(mode: Mode, rival: string, level: LevelId, o: Partial<Setup> = {}): Setup { const d = store.data; return { mode, rival, level, seed: crypto.getRandomValues(new Uint32Array(1))[0], arena: rivalOf(rival).arena, time: 60, goals: 5, classic: d.settings.classic, me: { name: d.name, look: { ...d.look, name: d.name, num: d.number } }, foe: { name: rivalOf(rival).name, look: { ...this.dressed(rival, d.look), name: rivalOf(rival).name } }, ...o }; }
   play(s: Setup) {
     this.game?.close(); this.last = s; this.stage.place(arenaOf(s.arena)); const g = this.game = new Game(s, this.stage); this.hud = new Hud(g, () => this.pause()); this.layer = null; root.replaceChildren(this.hud.el); (document.activeElement as HTMLElement)?.blur();
-    g.onEvent = e => this.hud?.hear(e); g.onEnd = () => { if (s.mode === 'training') { store.data.trained = true; store.write(); this.go(this.trained); } else this.result(s, settle(s, g.m)); };
+    g.onEvent = e => this.hud?.hear(e); g.onReplay = on => this.hud?.replay(on); g.onEnd = () => { if (s.mode === 'training') { store.data.trained = true; store.write(); this.go(this.trained); } else this.result(s, settle(s, g.m)); };
   }
   playNext = () => { const n = this.next(); this.play(this.setup(n.mode, n.rival, n.level)); };
   train = () => this.play(this.setup('training', 'farol', 'normal', { rival: null, arena: 'luzes' }));
@@ -92,9 +99,9 @@ export class App {
     const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(picked, d.look), x: .01, yaw: 0 }] }); draw(); return this.sheet('Escada do Eclipse', [host], { shot: shot() });
   };
   free: Screen = () => {
-    const pick = { rival: 'farol', arena: 'luzes', level: store.data.settings.level, time: 60, goals: 5 }, host = h('div.pilha');
-    const row = (label: string, list: [string, string][], key: 'rival' | 'arena' | 'time' | 'goals') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(String(pick[key]) === v), on: () => { (pick as any)[key] = key === 'time' || key === 'goals' ? Number(v) : v; draw(); } }, t))));
-    const draw = () => { this.stage.place(arenaOf(pick.arena)); clear(host, row('Rival', RIVALS.map(r => [r.id, r.name]), 'rival'), row('Arena', ARENAS.map(a => [a.id, a.name]), 'arena'), h('b', null, 'Nível'), this.levels(pick.level, l => { pick.level = l; draw(); }), row('Tempo', [['60', '1 min'], ['90', '1 min 30'], ['180', '3 min']], 'time'), row('Gols para vencer', [['3', '3'], ['5', '5'], ['99', 'Só o tempo']], 'goals'), h('div', null, h('button.principal', { on: () => this.play(this.setup('free', pick.rival, pick.level, { arena: pick.arena, time: pick.time, goals: pick.goals })) }, 'Jogar'))); this.shot = shot(); };
+    const pick = { rival: 'farol', arena: 'luzes', level: store.data.settings.level, time: 60, goals: 5, plain: '' }, host = h('div.pilha');
+    const row = (label: string, list: [string, string][], key: 'rival' | 'arena' | 'time' | 'goals' | 'plain') => h('div.pilha', null, h('b', null, label), h('div.fileira', { role: 'group' }, list.map(([v, t]) => h('button.botao', { 'aria-pressed': String(String(pick[key]) === v), on: () => { (pick as any)[key] = key === 'time' || key === 'goals' ? Number(v) : v; draw(); } }, t))));
+    const draw = () => { this.stage.place(arenaOf(pick.arena)); clear(host, row('Rival', RIVALS.map(r => [r.id, r.name]), 'rival'), row('Arena', ARENAS.filter(a => placeOpen(a)).map(a => [a.id, a.name]), 'arena'), arenaOf(pick.arena).rule ? row('Regra da arena', [['', arenaOf(pick.arena).rule], ['1', 'Sem regra']], 'plain') : null, h('b', null, 'Nível'), this.levels(pick.level, l => { pick.level = l; draw(); }), row('Tempo', [['60', '1 min'], ['90', '1 min 30'], ['180', '3 min']], 'time'), row('Gols para vencer', [['3', '3'], ['5', '5'], ['99', 'Só o tempo']], 'goals'), h('div', null, h('button.principal', { on: () => this.play(this.setup('free', pick.rival, pick.level, { arena: pick.arena, time: pick.time, goals: pick.goals, plain: !!pick.plain })) }, 'Jogar'))); this.shot = shot(); };
     const shot = (): Shot => ({ cx: 0, cy: .72, height: 2.1, shift: -.27, acts: [{ side: 'bot', look: this.dressed(pick.rival, store.data.look), x: .01, yaw: 0 }] }); draw(); return this.sheet('Partida livre', [host], { shot: shot() });
   };
   cupScreen: Screen = () => {
@@ -131,7 +138,8 @@ export class App {
   }
   settings: Screen = () => {
     const s = store.data.settings, host = h('div.colunas'), names: [string, string][] = [['left', 'Esquerda'], ['right', 'Direita'], ['jump', 'Pular'], ['kick', 'Chutar'], ['pause', 'Pausar']];
-    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel()), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Física'), h('div.fileira', null, [[false, 'Nova'], [true, 'Do jogo atual']].map(([v, t]) => h('button.botao', { 'aria-pressed': String(!!s.classic === v), on: () => { s.classic = v as boolean; store.write(); draw(); } }, t as string))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta.')));
+    const draw = () => clear(host, h('section.pilha', null, h('h3', null, 'Som'), this.soundPanel()), h('section.pilha', null, h('h3', null, 'Teclas'), names.map(([id, text]) => h('div.fileira', null, h('span', { style: { 'min-width': '90px' } }, text), s.keys[id].map((code, i) => h('button.botao', { label: T('Trocar tecla de {n}', { n: text }), on: (e: MouseEvent) => { const b = e.currentTarget as HTMLElement; b.textContent = T('Aperte uma tecla'); input.capture = c => { if (c !== 'Escape' || id === 'pause') { for (const k of Object.keys(s.keys)) if (!k.endsWith('2')) s.keys[k] = s.keys[k].map(x => x === c ? s.keys[id][i] : x); s.keys[id][i] = c; store.write(); } draw(); }; } }, keyName(code))))), h('h3', null, 'Imagem'), h('div.fileira', { role: 'group', label: 'Qualidade' }, ([['auto', 'Automática'], ['low', 'Baixa'], ['mid', 'Média'], ['high', 'Alta']] as const).map(([v, t]) => h('button.botao', { 'aria-pressed': String(s.quality === v), on: () => { s.quality = v; s.auto = ''; store.write(); this.stage.setQuality(qualityNow()); draw(); } }, t))),
+        ([['shake', 'Tremor'], ['zoom', 'Câmera de cinema'], ['replay', 'Replay do gol'], ['still', 'Menos movimento']] as const).map(([k, t]) => h('label.linha', null, h('span', null, t), h('input', { type: 'checkbox', checked: s[k], onchange: (e: Event) => { s[k] = (e.target as HTMLInputElement).checked; store.write(); } }))), h('h3', null, 'Física'), h('div.fileira', null, [[false, 'Nova'], [true, 'Do jogo atual']].map(([v, t]) => h('button.botao', { 'aria-pressed': String(!!s.classic === v), on: () => { s.classic = v as boolean; store.write(); draw(); } }, t as string))), h('p.soft', null, 'Controle de videogame: direcional ou alavanca anda, A pula, X chuta.')));
     draw(); return this.sheet('Ajustes', [host], { wide: true });
   };
 }

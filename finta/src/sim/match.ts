@@ -2,9 +2,10 @@
 // The same seed and the same commands always give the same match.
 import { BODIES, type Body } from './body.ts';
 import { SURFACES, type Feel, type Surface } from './feel.ts';
-import { BAR, BOUNCE, Dice, GOAL, GROUND, MAX_BALL, SIDES, W, HIDDEN, clamp, floor, foot, lively, other, travel, type Ball, type Footed, type Platform, type Side } from './field.ts';
+import { BAR, BOUNCE, Dice, GOAL, GROUND, MAX_BALL, SIDES, W, HIDDEN, clamp, cross, floor, foot, lively, other, travel, type Ball, type Footed, type Platform, type Side } from './field.ts';
 import { Powers } from './powers.ts';
 import { CLASSIC } from '../data/powers.ts';
+import type { Line, Wave } from '../data/arenas.ts';
 
 export const LEFT = 1, RIGHT = 2, JUMP = 4, KICK = 8, HOLD = 16; // JUMP and KICK are presses, HOLD keeps the jump key down
 export interface Char extends Footed {
@@ -15,8 +16,8 @@ export interface Event { type: string; side: Side | null; x: number; y: number; 
 export type Phase = 'count' | 'play' | 'goal' | 'over';
 export interface Order { vx: number; facing: number; jump: boolean; kick: boolean } // what a rival asks for in one step
 export interface Brain { think(m: Match, side: Side): Order; reset(): void }
-export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number; feel: Feel | null; surface: string; wind: number; gravity: number }
-export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240, feel: null, surface: 'quadra', wind: 0, gravity: 1 };
+export interface Rules { time: number; goals: number; body: Body; platforms: Platform[]; bar: number; deckOf: string[]; powerFirst: number; powerEvery: number; solo: boolean; count: number; feel: Feel | null; surface: string; wind: number; gravity: number; fence: number; wave: Wave | null; line: Line | null }
+export const RULES: Rules = { time: 60, goals: 5, body: BODIES.B, platforms: [], bar: BAR, deckOf: CLASSIC, powerFirst: 480, powerEvery: 540, solo: false, count: 240, feel: null, surface: 'quadra', wind: 0, gravity: 1, fence: 0, wave: null, line: null };
 // A scenario (training, challenges) looks at every step and can take a goal for itself.
 export interface Scenario { tick?(m: Match): void; step(m: Match): void; touch(m: Match, side: Side, how: string): void; goal(m: Match, scorer: Side): boolean }
 
@@ -29,6 +30,7 @@ export class Match {
   brains: Partial<Record<Side, Brain>> = {};
   aim: Partial<Record<Side, { noise: number; random(): number }>> = {}; // rivals correct their kick to a power, with an error
   readonly feel: Feel | null; readonly surface: Surface; gust = 0;
+  wave: { phase: 'calma' | 'aviso' | 'onda'; dir: number; t: number } = { phase: 'calma', dir: 0, t: 0 }; private gravity: number;
   scenario: Scenario | null = null;
   random: () => number;
 
@@ -39,7 +41,7 @@ export class Match {
     this.platforms = this.rules.platforms.map(p => ({ ...p }));
     const char = (): Char => ({ x: 0, y: 0, vx: 0, vy: 0, width: 89, height: this.body.height, scale: this.body.scale, facing: 1, isGrounded: true, isKicking: false, frame: 0, hit: false, kickBuffer: 0, jumpBuffer: 0, grace: 0, celebrate: 0, size: 1, heavy: 0, rising: false, held: false, impact: null, platform: null });
     this.player = char(); this.bot = char();
-    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball, gravity: .165 * this.rules.gravity, elasticity: .8, angle: 0, spin: 0, ...(this.feel ? { curve: this.feel.curve, wind: this.gust } : {}) };
+    this.ball = { x: 0, y: 0, vx: 0, vy: 0, radius: this.body.ball, gravity: .165 * this.rules.gravity, elasticity: .8, angle: 0, spin: 0, ...(this.feel ? { curve: this.feel.curve, wind: this.gust, ...(this.rules.fence ? { fence: this.rules.fence } : {}) } : {}) }; this.gravity = this.ball.gravity;
     this.powers = new Powers(this);
     this.place();
   }
@@ -60,7 +62,7 @@ export class Match {
     const P = this.powers;
     if (this.live) for (const s of SIDES) { const k = input[s] ?? 0; if (k & JUMP) this[s].jumpBuffer = 6; if (k & KICK) this[s].kickBuffer = 6; }
     if (P.freeze > 0) { P.freeze--; return this.events; }
-    if (this.live) P.step();
+    if (this.live) P.step(); if (this.rules.wave) this.blow(this.rules.wave);
     for (const p of this.platforms) if (p.vx) { p.x += p.vx; if (p.x < p.minX! || p.x > p.maxX! - p.width) p.vx *= -1; }
     for (const s of SIDES) if (this.brains[s]) this.obey(s); else this.steer(s, input[s] ?? 0);
     for (const s of SIDES) this.move(this[s], s);
@@ -71,6 +73,12 @@ export class Match {
     if (this.phase === 'goal') return this.events;
     this.roll();
     return this.events;
+  }
+  // The rule of the place, in turns: warning first, always.
+  private blow(w: Wave) {
+    const k = this.wave, t = this.clock - w.first, at = t < 0 || !this.live ? -1 : t % w.every, was = k.phase; k.phase = at < 0 || at >= w.warn + w.last ? 'calma' : at < w.warn ? 'aviso' : 'onda'; k.t = k.phase === 'aviso' ? at / w.warn : k.phase === 'onda' ? (at - w.warn) / w.last : 0;
+    if (k.phase !== was) { if (k.phase === 'aviso') k.dir = k.dir ? -k.dir : this.random() < .5 ? -1 : 1; this.emit(k.phase, null, W / 2, 200, 1, w.kind); }
+    const on = k.phase === 'onda' ? Math.min(1, k.t * 6, (1 - k.t) * 6) : 0; if (w.kind === 'vento') this.gust = this.rules.wind + k.dir * w.power * on; else this.ball.gravity = this.gravity * (1 - (1 - w.power) * on);
   }
   private tickClock() {
     if (this.phase === 'count') {
@@ -195,7 +203,7 @@ export class Match {
     if (this.feel) { b.angle = (b.angle + b.spin) % (2 * Math.PI); P.pull(b); } else b.angle = (b.angle + b.vx / b.radius) % (2 * Math.PI);
     const { x: ox, y: oy } = b, f = P.flight;
     b.elasticity = lively(f, .84);
-    travel(b, f, f ? P.tick - f.start : 0, P.bars, this.decks, P.ring);
+    travel(b, f, f ? P.tick - f.start : 0, P.bars, this.decks, P.ring); if (this.rules.line && cross(b, oy, this.rules.line)) this.emit('varal', null, b.x, this.rules.line.y, Math.hypot(b.vx, b.vy) / 8);
     if (b.y + b.radius >= GROUND) {
       P.contact();
       if (b.vy > 2) this.emit('bounce', null, b.x, GROUND, b.vy / 10, this.feel ? this.surface.id : undefined);

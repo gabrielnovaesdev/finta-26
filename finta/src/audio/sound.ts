@@ -28,14 +28,17 @@ class Sound {
   start() { for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, this.init, true); document.addEventListener('visibilitychange', this.sync); }
   play(id: string, level = 1) {
     if (!this.ctx || !this.audible || !this.room.BANK[id]) return; const t = this.ctx.currentTime;
-    if (GAP[id] && t - (this.last[id] ?? -1) < GAP[id]) return; this.last[id] = t; this.room.BANK[id](Math.max(.15, Math.min(1, level)));
+    if (GAP[id] && t - (this.last[id] ?? -1) < GAP[id]) return; this.last[id] = t; this.room.BANK[id](Math.max(.15, Math.min(1, level)) * this.hush);
   }
   // 0 is an empty night, 1 is a ball on the goal line.
   excite(v: number) { if (!this.ctx) return; const t = this.ctx.currentTime; if (Math.abs(v - this.mood) < .04 || t - this.moodAt < .15) return; this.mood = v; this.moodAt = t; this.hum.gain.setTargetAtTime(.05 + .17 * v, t, v > .5 ? .18 : .6); }
   // Events of the match, heard from the side of the player.
-  hear(e: Event) {
+  private hush = 1;
+  hear(e: Event, hush = 1) { this.hush = hush; this.tell(e); this.hush = 1; }
+  private tell(e: Event) {
     const mine = e.side === 'player';
     switch (e.type) {
+      case 'aviso': return this.play(e.what === 'vento' ? 'sino' : 'presagio'); case 'onda': return this.play(e.what === 'vento' ? 'trem' : 'pulso'); case 'calma': return;
       case 'swing': return this.play('air'); case 'power': this.play(mine ? 'power' : 'stolen', .7); return this.play('poder_' + e.what); case 'suffer': return; case 'shot': return this.play('poder_' + e.what);
       case 'bounce': return this.play(e.what && e.what !== 'quadra' ? 'piso_' + e.what : 'bounce', e.force); case 'goal': return this.play(mine ? 'goal' : 'conceded');
       case 'count': return this.play(e.what === '0' ? 'tick' : 'count'); case 'pass': return this.play('save'); case 'miss': return this.play('back'); case 'clash': return this.play('body', 1);

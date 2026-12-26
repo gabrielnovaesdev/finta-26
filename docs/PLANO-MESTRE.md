@@ -771,6 +771,8 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 7. Três níveis de qualidade, escolhidos sozinhos e ajustáveis.
 8. Carregar cada arena só quando for usada.
 
+**Situação:** feita. São dez lugares: os oito do plano, mais Avenida do Carnaval (álbum completo) e Coroa Solar (coleção DEUS). Cada um tem céu, cenário, público, piso, poeira, som e regra próprios, montados por código, sem arquivo para baixar. A regra pode ser desligada na partida livre. Câmera de entrada, de gol e de poder, replay do gol que se pula com qualquer botão, torcida que se levanta na chance e no gol, e qualidade que baixa sozinha quando a imagem atrasa. Falta ver num celular real se a escolha automática acerta, e ver alguém entender a regra de cada arena sem ler nada.
+
 **Aceite:** bola legível em todas, com contraste mínimo de 7 para 1; metas da seção 10; regra da arena entendida sem texto por quem joga pela primeira vez.
 
 ### Etapa 7. Carreira

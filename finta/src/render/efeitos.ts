@@ -99,10 +99,11 @@ export class GodKick {
 
 // Ink puffs for steps, jumps and hits. Flat shapes with the same contour as the athletes.
 export class Dust {
-  readonly mesh: InstancedMesh; private list: { x: number; y: number; vx: number; vy: number; r: number; t: number; life: number }[] = []; private n = 40;
+  readonly mesh: InstancedMesh; private list: { x: number; y: number; vx: number; vy: number; r: number; t: number; life: number }[] = []; private n = 40; private pale = uniform(new Color('#e3f1ec')); private dark = uniform(new Color('#8fb7b4'));
+  tint(c: string) { (this.pale.value as Color).set(c); (this.dark.value as Color).set(c).multiplyScalar(.62); }
   constructor() {
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), p: any = uv().sub(.5).mul(2), age: any = attribute('age', 'float'), a: any = atan(p.y, p.x), r: any = length(p).add(sin(a.mul(3).add(age.mul(5))).mul(.07)), eat: any = length(p.sub(vec2(-.1, -.75))).sub(age.mul(1.75).sub(.35));
-    const body: any = smoothstep(.86, .80, r).mul(smoothstep(-.02, .05, eat)); m.colorNode = vec4(mix(color('#8fb7b4'), color('#e3f1ec'), smoothstep(-.1, .1, p.y.add(p.x.mul(.3)))).mul(light.dim), body.mul(.50).mul(smoothstep(1, .6, age)));
+    const body: any = smoothstep(.86, .80, r).mul(smoothstep(-.02, .05, eat)); m.colorNode = vec4(mix(this.dark, this.pale, smoothstep(-.1, .1, p.y.add(p.x.mul(.3)))).mul(light.dim), body.mul(.50).mul(smoothstep(1, .6, age)));
     const g = new PlaneGeometry(1, 1); g.setAttribute('age', new InstancedBufferAttribute(new Float32Array(this.n).fill(1), 1).setUsage(DynamicDrawUsage)); this.mesh = new InstancedMesh(g, m, this.n); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3;
   }
   puff(x: number, y: number, count: number, power: number, dir = 0) { for (let i = 0; i < count; i++) { const s = count === 1 ? -dir : (i / (count - 1) - .5) * 2; this.list.push({ x: x + s * .06, y: y + .03, vx: s * power + Math.random() * .1, vy: (.22 + Math.random() * .3) * power, r: .032 + Math.random() * .030 * (1 + power * .3), t: 0, life: .26 + Math.random() * .16 }); } this.list = this.list.slice(-this.n); }

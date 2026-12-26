@@ -1,7 +1,7 @@
 // Tactical rival. It only reads what a person sees on the screen: positions and speeds with a delay and an error per
 // level. It never reads keys and it uses the speed, jump and kick of the player. It thinks as if its goal were on the
 // right; on the left side the world reaches it mirrored.
-import { BOUNCE, Dice, GOAL, GROUND, W, fakeAt, floor, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
+import { cross, BOUNCE, Dice, GOAL, GROUND, W, fakeAt, floor, foot, frameBounce, lively, other, travel, type Ball, type Bars, type Side } from '../sim/field.ts';
 import type { Brain, Char, Match, Order } from '../sim/match.ts';
 import type { Level } from '../data/levels.ts';
 
@@ -21,9 +21,9 @@ export class Rival implements Brain {
 
   // Ball path with the integrator of the match, ground and wall bounces, no players.
   path(start: Spot & { radius: number; gravity: number; spin?: number }, n: number): Spot[] {
-    const F = this.m.feel, g = this.flip ? -1 : 1, b = { ...start, elasticity: .8, angle: 0, spin: start.spin ?? 0, ...(F ? { curve: F.curve, wind: g * (this.m.ball.wind ?? 0) } : {}) } as Ball, out: Spot[] = [], P = this.m.powers, f = P.flight && { ...P.flight, dir: (P.flight.dir ?? 1) * g };
+    const F = this.m.feel, g = this.flip ? -1 : 1, b = { ...start, elasticity: .8, angle: 0, spin: start.spin ?? 0, ...(F ? { curve: F.curve, wind: g * (this.m.ball.wind ?? 0), fence: this.m.ball.fence } : {}) } as Ball, out: Spot[] = [], P = this.m.powers, line = this.m.rules.line, f = P.flight && { ...P.flight, dir: (P.flight.dir ?? 1) * g };
     for (let k = 1; k <= n; k++) {
-      travel(b, f, f ? P.tick - f.start + k : 0, this.bars);
+      const y0 = b.y; travel(b, f, f ? P.tick - f.start + k : 0, this.bars); if (line) cross(b, y0, line);
       if (F && b.y + b.radius >= GROUND) floor(b, this.m.surface, f); else if (b.y + b.radius >= GROUND) { b.y = GROUND - b.radius; b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * lively(f, BOUNCE); b.vx *= .97; }
       if (b.y <= b.radius) { b.y = b.radius; b.vy = Math.abs(b.vy) * .8; }
       frameBounce(b, this.bars, f);

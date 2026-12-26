@@ -32,6 +32,14 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 | Visuais sorteados conferidos por imagem | 208, sem peça atravessada | 200 |
 | Todos os moldes juntos | 4,4 MB | |
 
+**Teto de luz no fundo.** Tudo que fica atrás da bola passa por uma curva que segura a luminância em 0,092, sem mudar a cor. É o que garante 7 para 1 contra a bola branca em qualquer cenário novo, sem ajustar um por um. Só lâmpadas de verdade escapam, porque são pontos. Medido em janelas do tamanho da bola, na área de jogo das dez arenas: mediana de 9,6 a 16,4. De 1,5% a 6,9% das janelas ficam abaixo de 7: são as que pegam trave, atleta, plataforma ou refletor.
+
+**Cenário por código.** As dez arenas são desenhadas na hora em que o lugar abre (4 a 9 ms de montagem) e descartadas na troca. Nenhum arquivo por arena, contra a meta de até 5 MB cada.
+
+**Replay por fotos da partida.** Cada passo guarda uma cópia leve do estado, e o replay só redesenha. Nada é simulado de novo, então o replay não pode divergir do gol.
+
+**Tempo de quadro medido.** 1920×1080, placa da família da GTX 1650, WebGPU, partida com o visual mais pesado: 5,3 ms na alta (pior 6,3), 5,3 na média, 2,9 na baixa. A meta era 8,3.
+
 **Animação em código, não em arquivos do Blender.** As 40 animações e as 16 comemorações são poses com tempo em `finta/src/render/clips.ts`. Assim o pé acha o chão e a bola sozinho, e nenhum comando espera uma animação. O corpo, as roupas e os cabelos continuam vindo do Blender.
 
 **Medidas da Etapa 3**, em 6 partidas simuladas:

@@ -12,7 +12,7 @@ import { CLIPS, type Mood } from './clips';
 import { GROUND, Lens, PX, WIDTH, wx, wy } from './mundo';
 import { light } from './tinta';
 import { clamp, lerp, smooth } from './clips';
-import { follow, type View } from './camera';
+import { Cine, follow, type View } from './camera';
 import { overlay } from './overlay';
 import * as armario from './armario';
 import { ballOf, goalOf, trailOf } from '../data/wardrobe.ts';
@@ -24,8 +24,9 @@ import type { Event, Match } from '../sim/match.ts';
 import type { ArenaInfo } from '../data/arenas.ts';
 
 export type Quality = 'low' | 'mid' | 'high';
+const QUALITY = { low: { crowd: .5, shadow: 0 }, mid: { crowd: 1, shadow: 1024 }, high: { crowd: 1, shadow: 2048 } };
 export interface Snap { player: { x: number; y: number; frame: number }; bot: { x: number; y: number; frame: number }; ball: { x: number; y: number } }
-export interface Scene3 { m: Match; before: Snap; blend: number; names: Record<Side, string>; still: boolean; shakeOn: boolean; mark?: any }
+export interface Scene3 { m: Match; before: Snap; blend: number; names: Record<Side, string>; still: boolean; shakeOn: boolean; zoomOn: boolean; replay?: boolean; mark?: any }
 // A menu scene: who stands where, doing what, and the rectangle of the pitch on the screen.
 export interface Act { side: Side; look: Look; x: number; yaw?: number; act?: 'corrida' | 'pulo' | 'chute' | string; turn?: number; mood?: Mood; at?: number }
 export interface Shot { cx: number; cy: number; height: number; acts: Act[]; shift?: number }
@@ -35,20 +36,25 @@ export class Stage {
   readonly canvas = document.createElement('canvas'); readonly over = document.createElement('canvas'); private pen = this.over.getContext('2d')!;
   readonly renderer: WebGPURenderer; readonly scene = new Scene(); readonly lens = new Lens(); film!: RenderPipeline; arena!: Arena; cast!: Record<Side, Athlete>;
   private ball = new BallView(); private trail = new Trail(); private dust = new Dust(); private paper = new Confetti(); private dark = new Eclipse(); private god = { player: new GodKick(), bot: new GodKick() }; private ribbons = { player: new Ribbons(), bot: new Ribbons() }; private shade3 = { player: new Contact(1.1), bot: new Contact(1.1), ball: new Contact(.55) }; private director = new Director(); readonly fx = new PowerFx(); private squash = 0; private firstCount = true;
-  private trailOf: Side | '' = '';
+  private trailOf: Side | '' = ''; private cine = new Cine(); private hype = 0; slowFrames = 0;
   view: View = { zoom: 1, left: 0 }; quality: Quality; private want = { player: '', bot: '' }; private forced: [number, number] | null = null; private shake = 0; private last = 0; private scored = 0; private stepAt = { player: 0, bot: 0 }; private act0: Record<string, number> = {}; private travel = 0; private width = 0;
   api = '';
   constructor(quality: Quality, webgl = false) { this.quality = quality; this.renderer = new WebGPURenderer({ canvas: this.canvas, antialias: true, forceWebGL: webgl }); this.canvas.className = 'cena'; this.over.className = 'cena traco'; }
   async open(host: HTMLElement) {
-    host.append(this.canvas, this.over); const r = this.renderer; r.toneMapping = NoToneMapping; r.shadowMap.enabled = this.quality !== 'low'; await r.init(); this.api = (r.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
-    this.scene.background = new Color('#070c1c'); const low = this.quality === 'low';
-    this.arena = new Arena({ crowd: low ? .5 : 1, shadow: low ? 0 : this.quality === 'mid' ? 1024 : 2048 }); this.scene.add(this.arena.group);
+    host.append(this.canvas, this.over); const r = this.renderer; r.toneMapping = NoToneMapping; r.shadowMap.enabled = true; await r.init(); this.api = (r.backend as any).isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
+    this.scene.background = new Color('#070c1c'); 
+    this.arena = new Arena(QUALITY[this.quality]); this.scene.add(this.arena.group);
     void armario.load('cabelos'); const model: Object3D = (await new GLTFLoader().loadAsync('assets/atleta.glb')).scene;
     this.cast = { player: new Athlete(model, 0), bot: new Athlete(model, 1.7) };
     this.scene.add(this.cast.player.root, this.cast.bot.root, this.ball.mesh, this.ball.line, this.trail.mesh, this.dust.mesh, this.paper.mesh, this.dark.mesh, this.god.player.group, this.god.bot.group, this.ribbons.player.mesh, this.ribbons.bot.mesh, this.shade3.player.mesh, this.shade3.bot.mesh, this.shade3.ball.mesh, this.fx.group);
-    this.film = new RenderPipeline(r); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.34, .86, d.length()).mul(.52));
-    this.film.outputNode = vec4((low ? image : image.add(bloom(image, .42, .35, 1.0))).rgb.mul(vignette), 1);
+    this.grade();
   }
+  private grade() {
+    this.film?.dispose?.(); this.film = new RenderPipeline(this.renderer); const image: any = pass(this.scene, this.lens).getTextureNode('output'), d: any = screenUV.sub(.5), vignette: any = float(1).sub(smoothstep(.34, .86, d.length()).mul(.52));
+    this.film.outputNode = vec4((this.quality === 'low' ? image : image.add(bloom(image, .42, .35, 1.0))).rgb.mul(vignette), 1);
+  }
+  // Three levels. Each one gives up what costs most and shows least: glow and shadow first, then half the crowd.
+  setQuality(q: Quality) { if (q === this.quality) return; this.quality = q; this.arena.setQuality(QUALITY[q]); this.grade(); }
   size() {
     if (this.forced) { const [w, h] = this.forced; this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.width = w; return w / h; }
     const cap = this.quality === 'low' ? 1.25 : this.quality === 'mid' ? 1.5 : 2, w0 = this.canvas.clientWidth || innerWidth, h0 = this.canvas.clientHeight || innerHeight, k = Math.min(devicePixelRatio, cap, 2560 / w0), w = Math.max(320, Math.round(w0 * k)), h = Math.max(180, Math.round(h0 * k));
@@ -65,8 +71,10 @@ export class Stage {
   async photo(shot: Shot, w: number, h: number): Promise<HTMLCanvasElement> {
     this.forced = [w, h]; this.last = performance.now() - 16; this.menu(performance.now(), shot, true); const out = Object.assign(document.createElement('canvas'), { width: w, height: h }); out.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h); this.forced = null; return out;
   }
-  place(_a: ArenaInfo) { /* Stage 6 gives each arena its own scenery. */ }
-  reset() { this.trailOf = ''; this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
+  place(a: ArenaInfo) { this.arena.place(a.id); (light.rimColor.value as Color).set(this.arena.rim); this.dust.tint(this.arena.dust); }
+  // A jump in time: the camera and the trail start again.
+  cut() { this.cine.cut(); this.trail.clear(); this.fx.sparks.clear(); this.trailOf = ''; this.scored = 0; }
+  reset() { this.trailOf = ''; this.cine.cut(); this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
 
   // Events of one physics step become dust, light and shake.
   hear(list: Event[], m: Match) {
@@ -78,6 +86,7 @@ export class Stage {
       if (e.type === 'land') this.dust.puff(x, y, 6, 1 + e.force * .5);
       if (e.type === 'bounce') this.squash = Math.max(this.squash, Math.min(1, e.force)); if (e.type === 'skid') this.dust.puff(x, y, 2, .8, s ? -m[s].facing : 0); if (e.type === 'push') this.dust.puff(x, wy(GROUND), 2, .6);
       if (e.type === 'bounce' && e.force > .2) this.dust.puff(x, 0, 3, .5 + e.force * .5);
+      if (e.type === 'varal') this.arena.knock.value = 1; if (e.type === 'aviso' && e.what === 'vento') this.shake = Math.max(this.shake, .25);
       if (e.type === 'post' || e.type === 'barrier') this.shake = Math.max(this.shake, e.force * .4);
       if (e.type === 'goal' && s) {
         this.scored = performance.now(); this.shake = 1; const [a, b] = teamColours(this.cast[s].look), fx = goalOf(Number(this.cast[s].look.goalfx ?? 0)); this.paper.colours(fx?.c ?? [a, b, a, '#f3f6fa'], fx?.shape); (this.arena.partyColor.value as Color).set(a);
@@ -88,8 +97,9 @@ export class Stage {
   match(now: number, k: Scene3) {
     const { m, before, still } = k, dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), t = k.blend, b = m.ball;
     this.squash *= Math.exp(-dt * 16); const kicker = m.powers.last?.side ?? 'player'; if (kicker !== this.trailOf) { this.trailOf = kicker; this.trail.dress(trailOf(Number(this.cast[kicker].look.trail ?? 0))); }
-    if (!still) this.view = follow(this.view, m, dt); else this.view = { zoom: 1, left: 0 };
-    this.shake *= Math.exp(-dt * 7); const sh = still || !k.shakeOn ? 0 : this.shake; this.lens.frame(this.view.zoom, this.view.left, aspect, Math.sin(now * .071) * .045 * sh, Math.sin(now * .093) * .035 * sh);
+    if (!still && k.zoomOn) this.view = follow(this.view, m, dt); else this.view = { zoom: 1, left: 0 };
+    const wait = m.phase === 'goal' ? (72 - m.wait) / 60 : m.phase === 'count' ? (m.rules.count - m.wait) / 60 : 0, eye = this.cine.mix(this.view, m, { dt, since: wait, first: this.firstCount, replay: !!k.replay, on: !still && k.zoomOn });
+    this.shake *= Math.exp(-dt * 7); const sh = still || !k.shakeOn ? 0 : this.shake; this.lens.frame(eye.zoom, eye.left, aspect, Math.sin(now * .071) * .045 * sh, Math.sin(now * .093) * .035 * sh);
     light.line.value = .0030 + 1.15 / (m.body.height * this.width / ((this.lens.view2.right - this.lens.view2.left) * PX));
     // Everything that moves is drawn between two steps, for 120 and 144 Hz screens.
     const far = Math.hypot(before.ball.x - b.x, before.ball.y - b.y) > 60, bx = far ? b.x : lerp(before.ball.x, b.x, t), by = far ? b.y : lerp(before.ball.y, b.y, t), r = b.radius / PX, speed = Math.hypot(b.vx, b.vy);
@@ -112,14 +122,15 @@ export class Stage {
     this.shade(eclipse);
     const party = this.scored ? (now - this.scored) / 1000 : 99; this.arena.party.value = party < 4 ? smooth(0, .25, party) * smooth(4, 2.6, party) : 0; this.paper.update(still ? -1 : party, this.lens.view2.left, this.lens.view2.right);
     for (const s of SIDES) { const bar = m.powers.bars[s]; this.arena.goals[s].set(bar, teamColours(this.cast[s].look)[0], Math.abs(bar - m.bar) > 1 ? '#ffd257' : null); this.arena.goals[s].step(dt); }
-    this.arena.platforms(m.platforms); this.dust.update(dt); this.film.render();
+    const chance = m.phase === 'play' ? clamp((Math.abs(b.x - 560) - 250) / 200) * clamp((speed - 3) / 6) : 0; this.hype += (chance - this.hype) * (1 - Math.exp(-dt * (chance > this.hype ? 9 : 1.6))); this.arena.hype.value = this.hype;
+    this.arena.platforms(m.platforms); this.arena.live(m.wave.phase, m.wave.t, m.wave.dir || 1, dt, now); this.dust.update(dt); this.film.render();
     overlay(this.pen, this.lens.view2, k, { bx, by, now, lift: (s: Side) => this.cast[s].look.hat ? .34 : .13 });
   }
   private trim(s: Side, x: number, y: number, ground: number, high: number, dt: number, now: number, still: boolean) {
     const a = this.cast[s]; this.shade3[s].set(x, ground, y - ground, .55); if (!a.root.visible) this.shade3[s].mesh.visible = false;
     const f = a.anim.yaw * Math.PI / 180; this.ribbons[s].update(a.root.visible && a.look.clothes === DEUS.clothes && !still, a.waist, a.waist.clone().set(-Math.sin(f), 0, -Math.cos(f)), dt, high, now / 1000);
   }
-  private shade(e: number) { this.dark.power.value = e; this.dark.mesh.visible = e > .01; this.arena.eclipse.value = e; light.dim.value = 1 - .68 * e; (light.rimColor.value as Color).set('#bcd9ff').lerp(new Color('#ffd27a').multiplyScalar(2.2), e); }
+  private shade(e: number) { this.dark.power.value = e; this.dark.mesh.visible = e > .01; this.arena.eclipse.value = e; light.dim.value = 1 - .68 * e; (light.rimColor.value as Color).set(this.arena.rim).lerp(new Color('#ffd27a').multiplyScalar(2.2), e); }
 
   // Menus: the same athletes in the same arena, seen by a still camera.
   menu(now: number, shot: Shot, still = false) {
@@ -137,6 +148,6 @@ export class Stage {
       this.cast[s].root.position.x = a.x; this.cast[s].root.rotation.y += (a.turn ?? 0) + (force || act === 'parado' ? (a.yaw ?? -.1) * face : 0); this.cast[s].root.updateMatrixWorld(true); this.trim(s, a.x, wy(base.y + H), 0, H / PX, dt, now, still);
       if (full(a.look) || a.look.hat === DEUS.hat) this.god[s].update(dt, act === 'chute', base.frame, a.x, 0, H / PX, base.facing, now);
     }
-    this.fx.menu(dt); this.dust.update(dt); for (const s of SIDES) this.arena.goals[s].step(dt); this.film.render();
+    this.fx.menu(dt); this.arena.live('calma', 0, 1, dt, now); this.dust.update(dt); for (const s of SIDES) this.arena.goals[s].step(dt); this.film.render();
   }
 }

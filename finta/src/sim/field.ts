@@ -5,7 +5,7 @@ export const SIDES: readonly Side[] = ['player', 'bot'];
 export const other = (s: Side): Side => s === 'player' ? 'bot' : 'player';
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-export interface Ball { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; elasticity: number; angle: number; spin: number; curve?: number; wind?: number }
+export interface Ball { x: number; y: number; vx: number; vy: number; radius: number; gravity: number; elasticity: number; angle: number; spin: number; curve?: number; wind?: number; fence?: number }
 export interface Flight { side: Side; type: string; start: number; end: number; land?: number; dir?: number; stage?: number; x?: number; y?: number }
 export type Bars = Record<Side, number>;
 export type Point = { x: number; y: number };
@@ -95,12 +95,14 @@ export function frameBounce(b: Ball, bars: Bars, f: Flight | null, onHit?: () =>
 }
 // New physics: the bar is round, so the point of contact decides where the ball goes.
 function roundBar(b: Ball, f: Flight | null, left: boolean, sign: number, d: number, top: number, onHit?: () => void) {
-  const r = b.radius; if (d < r && b.y < top) { onHit?.(); b.x = left ? r : W - r; b.vx = sign * Math.abs(b.vx) * lively(f, .8); return; }
+  const r = b.radius; if (d < r && b.y < top) { onHit?.(); b.x = left ? r : W - r; b.vx = sign * Math.abs(b.vx) * lively(f, b.fence ?? .8); return; }
   const c = clamp(d, 0, GOAL), nx = d - c, ny = b.y - top, dist = Math.hypot(nx, ny), R = r + 4; if (dist >= R) return;
   onHit?.(); const ux = dist ? nx / dist : 0, uy = dist ? ny / dist : -1; b.x = left ? c + ux * R : W - c - ux * R; b.y = top + uy * R;
   const v = sign * b.vx, dot = v * ux + b.vy * uy; if (dot < 0) { const k = 1 + lively(f, .76); b.vx = sign * (v - k * dot * ux); b.vy -= k * dot * uy; }
   if (uy < -.5 && sign * b.vx < .6) b.vx = sign * .6; // it never rests on the bar
 }
+// A clothesline takes part of the speed of a ball that goes through it.
+export function cross(b: Ball, y0: number, l: { x0: number; x1: number; y: number; drag: number }) { if (b.x < l.x0 || b.x > l.x1 || (y0 - l.y) * (b.y - l.y) >= 0) return false; b.vx *= l.drag; b.vy *= l.drag; b.spin *= .5; return true; }
 // A fast ball crosses the bar in one step, so it walks the step in short stretches and meets what is on the way.
 export function travel(b: Ball, f: Flight | null, age: number, bars: Bars, meet?: (b: Ball) => void, ring?: () => void) {
   if (held(f, age)) return;
