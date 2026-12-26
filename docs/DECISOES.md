@@ -4,6 +4,17 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 15, polimento (26/12/2026).** A pedido: fundos, luz, personagens, roupas, personalização, efeitos sonoros e o placar com defeito.
+
+- **O defeito do placar era a abertura.** Em início lento o filme de abertura começava duas vezes e deixava faixas pretas por cima do menu e do jogo. Agora só começa uma vez.
+- **Placar novo.** Cada lado tem um bloco com a cor do time, cabem dois dígitos, jogo longo mostra minutos e o gol acende o lado de quem fez. Se as camisas são parecidas, o rival usa outra cor. A mesma cor aparece sobre a cabeça do atleta e nos poderes.
+- **Sons fabricados, não sintetizados na hora.** `src/audio/oficina.ts` modela o que produz cada som (couro, trave de aço, grama, terra, gelo, tambor, corda, garganta) e `forja.ts` faz tudo numa tarefa separada enquanto o jogo abre. São 83 sons em 161 versões, 19 instrumentos para a música e o eco de cada lugar. Nada é baixado. O som sai do lado certo da tela e toque leve soa abafado, não só baixo.
+- **A torcida tem voz.** Murmúrio, "uuuh" na trave, lamento, canto, palmas e explosão são dezenas de vozes somadas.
+- **Gente de verdade no cenário.** As pessoas foram postas nas cenas do Blender em dois gestos e cada lugar foi fotografado duas vezes, calmo e em festa. O jogo troca uma foto pela outra, pessoa por pessoa. A torcida recortada saiu, e o quadro ficou mais leve: de 3,9 a 4,8 ms em 1080p (antes, até 7,3).
+- **O fundo sai de foco.** Cenário mais escuro, levemente desfocado e com névoa, para o atleta saltar à frente. Contraste do branco da bola: de 7,7 a 12,9 no típico; nos 5% piores, de 3,2 (Serra) a 7,4.
+- **Foto que falha é pedida de novo**, até três vezes. Antes o lugar ficava com o céu preto.
+- **Vestiário.** Camisas, shorts e meias fotografados num manequim reto; a peça escolhida chega com giro, som e brilho da raridade.
+
 **Etapa 14, versão realista (26/12/2026).** A pedido: qualidade visual inspirada no Mortal Kombat, feita no Blender, com abertura e carregamento profissionais. A pintura chapada e o muro de campinho saem; o nome, a letra e a ideia do jogo ficam.
 
 - **O que veio de lá.** Atleta de corpo inteiro com músculo, poros e cabelo em fios; muita luz recortando o corpo e pouco brilho no resto; cenário fotografado em camadas atrás de uma câmera lateral fixa; interface de ferro escuro, osso, âmbar e vermelho. Nenhum personagem, símbolo ou letra do Mortal Kombat foi usado.

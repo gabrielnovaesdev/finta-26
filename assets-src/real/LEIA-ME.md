@@ -7,8 +7,9 @@ Tudo roda no Blender 5.2 sem abrir janela (`blender -b --factory-startup -P prog
 | Atleta e roupas | `corpo.py` (sem `--factory-startup`, usa o MPFB), `base.py`, `roupa.py` (short primeiro, depois as camisas), `montar.py atleta` e `montar.py roupas` | `public/assets/atleta.glb`, `roupas.glb` |
 | Cabelos, cabeça, costas | `cabelo.py cabelos`, `cabeca.py cabeca`, `cabeca.py costas` | `public/assets/` |
 | Pele, fios e malha | `pele.py`, `fios.py`, `malha.py` | `public/texturas/` |
-| Arenas e túnel | `kit.py` (peças e luz), `arenas.py <saída> <lugar> [largura] [amostras]`, `gravar.py`, `folha2.py` para conferir | `public/texturas/<lugar>_0.webp` e `_1.webp`, `public/lugares/` |
-| Pisos e torcida | `chao.py`, `torcida.py` | `public/texturas/chao_*.webp`, `torcida.webp` |
+| Gente das arenas | `plateia.py` (18 pessoas em dois gestos, salva `trabalho/plateia.blend`) | usada por `kit.py` |
+| Arenas e túnel | `kit.py` (peças, gente e luz), `arenas.py <saída> <lugar> [largura] [amostras] [camadas, ex.: 012]`, `gravar.py`, `folha2.py` para conferir | `public/texturas/<lugar>_0.webp` (longe), `_1.webp` (perto, calmo), `_2.webp` (perto, festa do gol); `public/lugares/` são fotos tiradas no jogo |
+| Pisos | `chao.py` | `public/texturas/chao_*.webp` |
 | Nome, medalha e arte do carregamento | `letreiro.py`, `vestir.py`, `capa.py` | `public/img/` |
 | Só para olhar | `luz.py`, `olhar.py`, `folha.py` | nada |
 

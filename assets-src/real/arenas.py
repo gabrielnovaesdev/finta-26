@@ -1,7 +1,7 @@
 # The places of the match, each one a set: arenas.py -- <out> <place> [width] [samples] [layers]
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-A = sys.argv[sys.argv.index('--') + 1:]; OUT_, PLACE = A[:2]; WIDTH = int(A[2]) if len(A) > 2 else 700; SAMPLES = int(A[3]) if len(A) > 3 else 24; LAYERS = tuple(int(c) for c in A[4]) if len(A) > 4 else (0, 1); S = {}
+A = sys.argv[sys.argv.index('--') + 1:]; OUT_, PLACE = A[:2]; WIDTH = int(A[2]) if len(A) > 2 else 700; SAMPLES = int(A[3]) if len(A) > 3 else 24; LAYERS = tuple(int(c) for c in A[4]) if len(A) > 4 else (0, 1, 2); S = {}
 def place(f): S[f.__name__] = f; return f
 def ground(tex, scale, z0=-6.4, z1=-60, col='#ffffff', wide=70, **k): m = surf(tex, scale, **k); quad(m, [(-wide, 0, z0), (wide, 0, z0), (wide, 0, z1), (-wide, 0, z1)], col)
 
@@ -16,17 +16,21 @@ def terrao():
     for _ in range(26): x, z = rnd(-40, 40), rnd(-24, -75); y = hill(x, z) + 4.5; ball(lamp(30, 'rua'), x, y, z + 2, .13, '#ffb060', 8); halo(x, y, z + 2.2, 1.6, '#ff9a4a', .5); bulb((x, y, z + 2.6), '#ffa050', 420, .3)
     for _ in range(9): x, z = rnd(-40, 40), rnd(-30, -70); tree(x, z, rnd(4, 6), y=hill(x, z) - .5, n=700)
     fog(-30, -1, 13, '#c8724e', .20); fog(-62, 2, 30, '#a05a5c', .34)
-    near(); ground('brown_mud_dry', 4, -6.4, -21, dirt=.5)
+    near(); BALCONY.clear(); ground('brown_mud_dry', 4, -6.4, -21, dirt=.5)
     for x, w, fl in ((-17.5, 4.6, 2), (-12.2, 4.2, 1), (-7.6, 3.6, 2), (-3.4, 3.4, 1), (.6, 3.4, 1), (4.9, 4.0, 2), (9.4, 3.8, 1), (13.6, 4.2, 2), (18.4, 4.6, 1)): house(x, 0, -15 + rnd(-.8, .8), w, 2.6 * fl, 3.4, .7, fl)
     b = surf('broken_brick_wall', 2.2, dirt=.4); box(b, 0, 0, -10.2, 46, 1.25, .2); box(surf('concrete_wall_008', 2), 0, 1.25, -10.2, 46, .09, .28, '#a09488')
     tree(-9.6, -11.5, 6.6, n=5200); tree(10.4, -11.8, 7.2, n=5200); tree(16.5, -12.6, 6, n=2600); tree(-16.2, -12.4, 6.2, n=2600)
     m = surf(None, rough=.8, name='fio'); [pole(x, -9.3, 6.9, watts=900) for x in (-6.2, 6.6)]
     for s in (-.7, -.25, .25, .7): wire(m, (-6.2 + s, 6.4, -9.3), (6.6 + s, 6.4, -9.3), .55); wire(m, (-22, 7.2, -9.8), (-6.2 + s, 6.4, -9.3), .5); wire(m, (6.6 + s, 6.4, -9.3), (22, 7.0, -9.8), .5)
-    for x0, x1, y in ((-3.6, 1.6, 3.0), (1.8, 6.0, 2.8)):
-        p = wire(m, (x0, y, -12.6), (x1, y, -12.6), .16, .01)
-        for i in range(1, 12): w, h = rnd(.24, .4), rnd(.4, .75); q = p[i]; quad(surf('cotton_jersey', .7, name=None), [(q[0] - w / 2, q[1] - h, q[2] + .05), (q[0] + w / 2, q[1] - h, q[2] + rnd(-.05, .1)), (q[0] + w / 2, q[1], q[2]), (q[0] - w / 2, q[1], q[2])], pick(['#d8d0c0', '#b8402c', '#3a6a9a', '#d8a83a', '#4a8a5a', '#e8e0d8']))
-    [thing('old_tyre', x, 0, -9.4, .62, rnd(0, 180)) for x in (-2.6, -2.0, 8.6)]; thing('plastic_monobloc_chair_01', 3.0, 0, -9.3, .95, 20); thing('plastic_monobloc_chair_01', 4.1, 0, -9.4, .95, -30); thing('plastic_crate_02', 3.6, 0, -9.1, .34, 10)
-    area((-8, 7, 4), (0, 1, -14), '#ffc890', 420, 5); area((9, 6, 2), (3, 2, -14), '#ff9a60', 260, 4)
+    for x0, x1, y in ((-3.6, 1.6, 3.1), (1.8, 6.0, 2.9), (-11.4, -7.4, 3.5)):
+        p = wire(m, (x0, y, -12.6), (x1, y, -12.6), .16, .01, n=11); [garment(q, rnd(.42, .55), rnd(.46, .60), pick(['#d8d0c0', '#b8402c', '#3a6a9a', '#d8a83a', '#4a8a5a', '#e8e0d8', '#7a4a8a'])) for q in p[1:-1]]
+    for x, y, z, w in BALCONY:
+        for _ in range(R.randrange(1, 3)): person(x + rnd(-.4, .4) * w, y, z, 0)
+    line(-19, 19, 0, -7.7, .74, .16, .12); line(-19, 19, 0, -8.7, .66, .12, .15); [person(x, 1.34, -10.1, 0, 1, None) for x in (-5.2, -4.4, .4, 7.4, 8.3, 11.6)]
+    for x, c in ((2.55, '#e8482a'),): box(surf(None, rough=.5, name='placa'), x, 2.02, -13.0, 1.9, .42, .08, '#1a1412'); box(lamp(3.2, 'letreiro'), x, 2.08, -12.94, 1.7, .30, .03, c)
+    wash = '#8fa8e8'; area((-14, 9, -6), (-4, 2, -14), wash, 620, 6, 3); area((14, 9, -6), (4, 2, -14), wash, 560, 6, 3)
+    [thing('old_tyre', x, 0, -9.4, .62, rnd(0, 180)) for x in (-2.6, -2.0, 8.6)]; thing('plastic_monobloc_chair_01', 3.0, 0, -9.3, .95, 20); thing('plastic_monobloc_chair_01', 4.1, 0, -9.4, .95, -30)
+    area((-8, 7, 4), (0, 1, -14), '#ffeedd', 460, 5); area((9, 6, 2), (3, 2, -14), '#ffb080', 120, 4)
 
 @place
 def luzes():
@@ -40,16 +44,21 @@ def luzes():
     # The roof of the stand: a curved beam with trusses, and four banks of lamps that burn the haze.
     arc = lambda a, r: (math.sin(a) * r * 1.12, -math.cos(a) * r + 7.5); A_ = np.linspace(-1.05, 1.05, 27)
     for a, b in zip(A_, A_[1:]):
-        (x0, z0), (x1, z1) = arc(a, 21.6), arc(b, 21.6); (u0, v0), (u1, v1) = arc(a, 15.8), arc(b, 15.8); Y0, Y1 = 5.7, 6.5
-        quad(steel, [(x0, Y0, z0), (x1, Y0, z1), (u1, Y1, v1), (u0, Y1, v0)], '#39435e'); quad(steel, [(u0, Y1, v0), (u1, Y1, v1), (u1, Y1 + .5, v1), (u0, Y1 + .5, v0)], '#8c98b8'); tube(dark, (x0, Y0 - .1, z0), (u0, Y1 - .25, v0), .07, n=6, col='#59637e'); tube(dark, (x0, 0, z0 - .3), (x0, Y0, z0), .16, n=8, col='#4c5670'); tube(dark, (u0, Y1 - .25, v0), (u1, Y1 - .25, v1), .06, n=6, col='#59637e'); quad(lamp(3.2, 'fita'), [(u0, Y1 + .02, v0 + .03), (u1, Y1 + .02, v1 + .03), (u1, Y1 + .10, v1 + .03), (u0, Y1 + .10, v0 + .03)], '#9fc8ff')
-        box(surf('concrete_wall_008', 3, dirt=.3), (x0 + x1) / 2, 0, (z0 + z1) / 2 - .6, abs(x1 - x0) + .5, 4.4, .4, '#39425c', math.degrees(-(a + b) / 2))
+        (x0, z0), (x1, z1) = arc(a, 27), arc(b, 27); (u0, v0), (u1, v1) = arc(a, 19.4), arc(b, 19.4); Y0, Y1 = 9.4, 7.7
+        quad(steel, [(x0, Y0, z0), (x1, Y0, z1), (u1, Y1, v1), (u0, Y1, v0)], '#39435e'); quad(steel, [(u0, Y1, v0), (u1, Y1, v1), (u1, Y1 + .42, v1), (u0, Y1 + .42, v0)], '#8c98b8'); tube(dark, (x0, Y0 - .1, z0), (u0, Y1 - .2, v0), .07, n=6, col='#59637e'); tube(dark, (x0, 5.6, z0 + .4), (x0, Y0, z0), .13, n=8, col='#4c5670'); tube(dark, (u0, Y1 - .2, v0), (u1, Y1 - .2, v1), .06, n=6, col='#59637e'); quad(lamp(3.2, 'fita'), [(u0, Y1 + .02, v0 + .03), (u1, Y1 + .02, v1 + .03), (u1, Y1 + .08, v1 + .03), (u0, Y1 + .08, v0 + .03)], '#9fc8ff')
+    conc = surf('concrete_wall_008', 3, dirt=.3); gate = lambda a: abs(abs(a) - .24) < .035
+    stand(arc, 17.4, .55, 8, -1.02, 1.02, .33, .62, .95, '#1a2c54'); stand(arc, 23.0, 4.35, 5, -1.02, 1.02, .42, .66, .90, '#1a2c54')
+    # Between the two tiers: glass boxes, the ribbon of light and banners over the rail.
+    for a, b in zip(np.linspace(-1.02, 1.02, 47), np.linspace(-1.02, 1.02, 47)[1:]):
+        c = (a + b) / 2; x, z = arc(c, 22.2); yaw = -math.degrees(c); wd = 22.2 * (b - a) * 1.08; box(conc, x, 3.0, z - .2, wd, .32, .5, '#4a5268', yaw); box(conc, x, 3.95, z - .1, wd, .30, .6, '#4a5268', yaw); lit = rnd() < .8; X, Z = arc(c, 22.5); box(lamp(.42, 'camarote') if lit else surf(None, rough=.06, name='vidro'), X, 3.32, Z, wd * .94, .62, .05, (lambda k, w: tuple(v * k for v in lin(w)))(rnd(.35, 1), pick(['#ffd49a', '#ffe0b4', '#ffc684'])) if lit else '#0c121c', yaw); [box(dark, X + (j - 1) * wd * .31 * math.cos(c), 3.32, Z + .04 + (j - 1) * wd * .31 * math.sin(c), .06, .62, .06, '#1c2232', yaw) for j in range(3)]; lit and box(lamp(3, 'forro'), X, 3.87, Z + .06, wd * .8, .035, .05, '#ffe2b8', yaw); lit and rnd() < .7 and person(*(lambda q: (q[0], 2.95, q[1]))(arc(c, 22.0)), yaw, .82); X, Z = arc(c, 21.86); box(lamp(5, 'faixa led'), X, 4.02, Z, wd, .14, .05, '#3ad0e0', yaw)
+    for a, c, w in ((-.62, '#c8202c', 2.6), (-.38, '#e8e4d8', 1.8), (-.10, '#c8202c', 3.2), (.17, '#f0b030', 2.0), (.44, '#c8202c', 2.4), (.70, '#e8e4d8', 2.2)): [box(surf('cotton_jersey', .8, name=None), *(lambda q: (q[0], .46 - .05 * math.sin((j + .5) / 8 * math.pi), q[1]))(arc(a + (j - 3.5) * w / 8 / 16.86, 16.86 - .02 * (j % 2))), w / 8 * 1.03, .56, .03, c if j % 2 else '#1b2a52', -math.degrees(a)) for j in range(8)]
     for a in (-.80, -.32, .32, .80):
-        x, z = arc(a, 15.3); y = 6.1
+        x, z = arc(a, 19.0); y = 7.15
         for i in range(8):
             for k in range(3): X, Y = x + (i - 3.5) * .36, y + k * .34; ball(lamp(60, 'refletor'), X, Y, z + .1, .13, '#f0f6ff', 10); tube(dark, (X, Y, z - .2), (X, Y, z + .08), .17, n=10, col='#20242e')
-        halo(x, y + .3, z + .6, 4.6, '#a8c4ff', 1.1); halo(x, y + .3, z + .7, 1.9, '#f0f6ff', 1.6); beam(x, y, z + .8, x * .55, 1.0, .9, 3.6, '#a8c4ff', .16); spot((x, y, z + 1), (x * .6, 0, -4), '#dfeaff', 5200, .8, 110)
-    for s in (-1, 1): x, z = arc(s * .56, 19.2); box(dark, x, 4.9, z, 5.4, 1.9, .3, '#10141e', -s * 32); box(lamp(1.5, 'telao'), x, 5.02, z + .2, 5.1, 1.66, .06, '#27509a', -s * 32); [box(lamp(4, 'telao2'), x + (i - 1.5) * .9, 5.35, z + .28, .5, 1.0 * rnd(.4, 1), .05, pick(['#ffb040', '#e8f0ff', '#ff4a5a']), -s * 32, (x, 0, z)) for i in range(4)]
-    area((0, 9, 6), (0, 1, -12), '#c8d8ff', 900, 14, 4)
+        halo(x, y + .3, z + .6, 4.6, '#a8c4ff', 1.1); halo(x, y + .3, z + .7, 1.9, '#f0f6ff', 1.6); beam(x, y, z + .8, x * .55, 1.0, .9, 3.6, '#a8c4ff', .16); spot((x, y, z + 1), (x * .6, 0, -4), '#dfeaff', 5200, .8, 110); spot((x * .7, 9, -2), (x * .9, 2, -14), '#dfe8ff', 2600, .8, 90)
+    fog(-16.2, 0, 7, '#6a86d0', .16, 30); fog(-21, 2, 9, '#7a94d8', .22, 40)
+    area((0, 9, 6), (0, 1, -12), '#c8d8ff', 520, 14, 4)
 
 @place
 def porto():
@@ -70,7 +79,7 @@ def porto():
     for _ in range(40): x, z = rnd(-120, 120), rnd(-150, -190); ball(lamp(24, 'cidade'), x, rnd(.5, 5), z, .4, pick(WARM), 6)
     fog(-60, -3, 26, '#a84a40', .26, 120); fog(-130, -3, 40, '#c8583c', .42, 220)
     near(); ground('damaged_concrete_floor', 5, -6.4, -23.4, wet=1)
-    rib = surf(None, rough=.42, dirt=.62, name='lata'); edge = surf(None, rough=.55, metal=.2, name='quina')
+    rib = surf('container_side', 2.6, rough=.5, metal=0, bump=.5, grey=4.6); edge = surf(None, rough=.55, metal=.2, name='quina')
     def container(x, y, z, c, w=5.4, h=2.35, d=2.3, yaw=0):
         box(rib, x, y, z, w, h, d, c, yaw)
         for s in (-1, 1): box(edge, x + s * (w / 2 - .05), y, z + d / 2, .14, h, .10, c, yaw, (x, 0, z)); 
@@ -82,7 +91,9 @@ def porto():
     container(0, 0, -16.5, '#a83a34'); container(-.4, 2.37, -16.5, '#3a6a94')
     [thing('Barrel_01', x, 0, z, .92, rnd(0, 180)) for x, z in ((-3.4, -11), (-2.7, -11.3), (3.3, -11.1), (8.6, -10.8))]; thing('plastic_crate_02', 2.4, 0, -10.9, .4, 12)
     for x in (-9.0, 9.2): pole(x, -10.4, 7.6, light='#ffa040', watts=2600, wires=False)
-    area((0, 8, 2), (0, 1, -14), '#ffc090', 420, 9, 3); area((-12, 5, -3), (-12, 2, -14), '#ff8a50', 120, 3)
+    line(-18, 18, 0, -7.7, .8, .24, .12); line(-18, 18, 0, -8.8, .72, .2, .16); [person(x, 4.76, -13.4, 0) for x in (-6.8, -5.9, 5.8, 6.7)]; [person(x, 0 + y, -15.4, 0) for x, y in ((-.9, 4.74), (.1, 4.74))]
+    for x, y, w, c in ((-6.1, 1.5, 1.6, '#e8e4dc'), (6.6, 3.8, 1.8, '#e8e4dc')): [box(surf(None, rough=.6, name='pintura'), x - w / 2 + k * w / 7, y, -12.76, w / 7 * .56, .30, .02, c) for k in range(7)]
+    area((-10, 9, -4), (0, 2, -14), '#7a90e0', 260, 6, 3); area((0, 8, 2), (0, 1, -14), '#ffd0a8', 260, 9, 3); area((-12, 5, -3), (-12, 2, -14), '#ff8a50', 120, 3)
 
 @place
 def costa():
@@ -105,7 +116,8 @@ def costa():
         bulb((x, 2.4, z + .2), '#ffc070', 240, .2); [(ball(lamp(22, 'lampadinha'), x - 2.6 + i * .58, 2.52 - .1 * (i % 2), z + 1.85, .055, '#ffd08a', 8)) for i in range(10)]; halo(x, 2.1, z + 2, 3.2, '#ffb060', .4)
     for x, z, h, l in ((-8.3, -11, 6.8, -.9), (-15.8, -12, 7.6, .8), (8.0, -11.4, 7.4, .9), (15.6, -11.6, 6.6, -.7), (-4.8, -15.5, 6.2, .5), (4.6, -16, 6.4, -.6)): palm(x, z, h, l)
     for x, c in ((-2.6, '#e8d8c0'), (1.6, '#d8604a')): tube(wood, (x, 0, -13), (x + .1, 2.4, -13), .035, n=6); n = 10; pile(surf('cotton_jersey', 1, name=None)).add([(x + .1, 2.7, -13)] + [(x + .1 + 1.45 * math.cos(i / n * TAU), 2.1, -13 + 1.45 * math.sin(i / n * TAU)) for i in range(n)], [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)], c); thing('plastic_monobloc_chair_01', x - .8, 0, -12.4, .9, 160); thing('plastic_monobloc_chair_01', x + .9, 0, -12.6, .9, 200)
-    area((-6, 6, 3), (0, 1, -13), '#ffc8a0', 380, 6, 3); area((8, 5, 0), (6, 2, -13), '#ff9a80', 240, 4)
+    line(-7.6, 7.8, -.02, -7.8, .8, .22, .14); line(-19, 19, -.02, -8.8, .78, .2, .18); [person(x, 0, z, 0) for x, z in ((-10.2, -10.5), (-12.0, -10.6), (10.6, -10.5), (12.6, -10.6), (-1.6, -11.8), (2.6, -11.9))]
+    area((-10, 8, -4), (0, 1, -13), '#8a94e8', 200, 6, 3); area((-6, 6, 3), (0, 1, -13), '#ffd4b4', 300, 6, 3); area((8, 5, 0), (6, 2, -13), '#ff9a80', 240, 4)
 
 @place
 def laje():
@@ -128,7 +140,10 @@ def laje():
     for x in (-3, 3.4): tube(metal, (x, 0, -13.9), (x, 3.0, -13.9), .04, n=8, col='#7a7c84')
     thing('plastic_monobloc_chair_01', -5.4, 0, -12, .95, 30); thing('plastic_monobloc_chair_01', 5.4, 0, -12.3, .95, -20); thing('plastic_crate_02', -4.6, 0, -12.4, .36, 0); thing('trashbag', 6.6, 0, -13, .7, 0); thing('caged_hanging_light', -10.4, 2.0, -10.4, .5, 0)
     for z, c, y in ((-14.6, '#ff4a7a', 2.0),): [box(lamp(9, 'neon'), x, y, z, .06, .9, .05, c) for x in ()]
-    area((-7, 6, 3), (0, 1, -13), '#c8c8ff', 420, 6, 3); area((10, 5, -2), (9, 2, -13), '#ffb070', 220, 3)
+    line(-18, 18, 0, -7.8, .84, .26, .12); line(-18, 18, 0, -8.9, .8, .24, .16); [person(x, 3.16, -11.4, 0) for x in (-14.8, -13.6, -12.6)]
+    for x0, x1, y in ((-9.6, -4.2, 3.3), (3.8, 8.0, 3.5)): p = wire(surf(None, rough=.8, name='fio'), (x0, y, -13.6), (x1, y, -13.6), .2, .01, n=11); [garment(q, rnd(.44, .56), rnd(.48, .62), pick(['#d8d0c0', '#b8402c', '#3a6a9a', '#d8a83a', '#4a8a5a', '#e8e0d8'])) for q in p[1:-1]]
+    p = wire(surf(None, rough=.8, name='fio'), (-11, 4.6, -11), (11, 4.9, -11), .7, .012, n=27); [(ball(lamp(26, 'lampadinha'), *q, .06, '#ffc878', 8), halo(q[0], q[1], q[2] + .1, .42, '#ffb060', .5)) for q in p[1:-1]]; [bulb((x, 4.0, -10.6), '#ffb868', 120, .2) for x in (-7, -2.4, 2.4, 7)]
+    area((-7, 6, 3), (0, 1, -13), '#c8c8ff', 300, 6, 3); area((10, 5, -2), (9, 2, -13), '#ffb070', 220, 3)
 
 @place
 def estacao():
@@ -151,7 +166,8 @@ def estacao():
     for x in (-7.2, 0, 7.2): tube(iron, (x, 6.2, -9.6), (x, 4.9, -9.6), .02, n=5); tube(surf(None, rough=.4, name='abajur'), (x, 4.65, -9.6), (x, 4.95, -9.6), .42, .08, 18, '#1f3a36'); ball(lamp(34, 'globo2'), x, 4.62, -9.6, .13, '#ffe0b0', 10); halo(x, 4.6, -9.4, 2.2, '#ffcf90', .6); spot((x, 4.55, -9.6), (x, 0, -9.4), '#ffd8a0', 900, .2, 125)
     for x in (-3.2, 3.2, 12.4, -12.4): thing('painted_wooden_bench', x, .55, -9.9, .82, 0)
     for x, t in ((-12.6, 1), (12.6, 1)): box(surf(None, rough=.5, name='placa'), x, 3.2, -10.1, 2.8, .7, .08, '#0f3a3c'); box(surf(None, rough=.5, name='placa'), x, 3.45, -10.05, 2.3, .16, .04, '#d8e8dc')
-    area((0, 6, 4), (0, 1, -10), '#a8e0d8', 420, 10, 3)
+    line(-19, 19, .55, -8.9, .8, .2, .12); line(-19, 19, .55, -9.7, .9, .3, .12)
+    area((0, 6, 4), (0, 1, -10), '#c0e8e0', 330, 10, 3)
 
 @place
 def serra():
@@ -162,14 +178,25 @@ def serra():
     near(); pine = ('#2a4a3c', '#234034', '#38584a')
     def fir(x, z, h, y=0):
         tube(surf('brown_leather', 1, rough=.9, tint='#5a4a40'), (x, y, z), (x, y + h * .9, z), h * .022, .02, 7); m = MATS.get('agulha') or surf(None, rough=.7, name='agulha'); P = pile(m)
-        for i in range(int(h * 9)):
-            t = i / (h * 9); yy, r = y + h * (.10 + .9 * t), h * .23 * (1 - t) ** .85 + .05
-            for k in range(9): a = k / 9 * TAU + i * .7 + rnd(-.2, .2); q = r * rnd(.75, 1.15); e = np.array([x + math.cos(a) * q, yy - q * .42, z + math.sin(a) * q]); c = np.array([x, yy, z]); s = np.array([-math.sin(a), 0, math.cos(a)]) * q * .20; col = pick(pine); P.add([c, (c + e) / 2 + s, e, (c + e) / 2 - s], [[0, 1, 2, 3]], '#dfe8f4' if rnd() < .30 and t > .12 else col)
+        for i in range(int(h * 14)):
+            t = i / (h * 14); yy, r = y + h * (.08 + .92 * t), h * .23 * (1 - t) ** .85 + .05
+            for k in range(17): a = k / 17 * TAU + i * .7 + rnd(-.2, .2); q = r * rnd(.75, 1.15); e = np.array([x + math.cos(a) * q, yy - q * .42, z + math.sin(a) * q]); c = np.array([x, yy, z]); s = np.array([-math.sin(a), 0, math.cos(a)]) * q * .10; col = pick(pine); P.add([c, (c + e) / 2 + s, e, (c + e) / 2 - s], [[0, 1, 2, 3]], '#dfe8f4' if rnd() < .30 and t > .12 else col)
     for _ in range(46): s = pick((-1, 1)); x = s * rnd(6.5, 24); fir(x, -rnd(11, 21), rnd(3.4, 7.4), -.4)
     for x, h in ((-9.8, 7.4), (-13, 6.4), (10.2, 7.8), (13.8, 6.2), (-7.0, 4.4), (7.4, 4.8)): fir(x, -10.6, h)
     X, Z = np.meshgrid(np.linspace(-32, 32, 120), np.linspace(-6.4, -24, 40)); H = noise2(40, 120, 5, 5, 3) * .7 - np.clip(-Z - 13, 0, 99) * .25; c = np.where((noise2(40, 120, 5, 7, 8) > -.05)[..., None], np.array(lin('#dfe6f2')), np.array(lin('#4a5a4a'))); grid(surf('aerial_grass_rock', 5, rough=.9), X, H * np.clip((-Z - 7) / 3, 0, 1), Z, c)
     wood = surf('brown_leather', 1.4, rough=.85, tint='#8a6448'); snow = surf(None, rough=.7, name='neve'); x, z = -3.6, -17
-    box(wood, x, -.6, z, 5, 2.7, 3.6); pile(wood).add([(x - 2.5, 2.1, z + 1.8), (x + 2.5, 2.1, z + 1.8), (x, 4.0, z + 1.8)], [[0, 1, 2]], '#ffffff'); [quad(snow, [(x, 4.2, z + 2.2), (x + s * 3.1, 1.85, z + 2.2), (x + s * 3.1, 1.85, z - 2.2), (x, 4.2, z - 2.2)], '#e4ecf6') for s in (-1, 1)]; window(x - 1.3, .5, z + 1.84, 1.0, .9, True, glow=9); window(x + 1.3, .5, z + 1.84, 1.0, .9, True, glow=9); box(surf('concrete_block_wall', 1), x + 1.4, 2.2, z - .5, .6, 2.1, .6); halo(x, 1, z + 2.3, 3.6, '#ffb060', .35); bulb((x, 1.3, z + 3), '#ffb870', 260)
+    logw = surf('brown_leather', 1.1, rough=.8, bump=.7, tint='#a8764e'); stone = surf('concrete_block_wall', 1, dirt=.4, tint='#a8a4a0')
+    box(logw, x, -.6, z, 4.8, 2.7, 3.5, '#8a5a3a'); [tube(logw, (x - 2.75, -.45 + i * .235, z + 1.8), (x + 2.75, -.45 + i * .235, z + 1.8), .125, n=10, col=pick(['#b8805a', '#a87048', '#c08a60'])) for i in range(11)]; [tube(logw, (x + s * 2.5, -.33 + i * .235, z - 1.8), (x + s * 2.5, -.33 + i * .235, z + 2.05), .125, n=10, col='#a87048') for s in (-1, 1) for i in range(11)]
+    [tube(logw, (x - 2.5 + 2.5 * k / 8, 2.15 + 1.85 * k / 8, z + 1.8), (x + 2.5 - 2.5 * k / 8, 2.15 + 1.85 * k / 8, z + 1.8), .125, n=10, col=pick(['#b8805a', '#a87048'])) for k in range(8)]
+    for s in (-1, 1):
+        a_, b_ = (x, 4.22, 0), (x + s * 3.2, 1.86, 0); quad(logw, [(x, 4.12, z + 2.5), (x + s * 3.2, 1.76, z + 2.5), (x + s * 3.2, 1.76, z - 2.3), (x, 4.12, z - 2.3)], '#6a4a34')
+        for k in range(12): u, v = k / 12, (k + 1) / 12; r_ = .19 + .05 * math.sin(k * 2.1); tube(snow, (x + s * 3.26 * u, 4.24 - 2.38 * u, z + 2.45 + rnd(0, .1)), (x + s * 3.26 * v, 4.24 - 2.38 * v, z + 2.45 + rnd(0, .1)), r_, r_, 10, '#eef3fa')
+        quad(snow, [(x, 4.36, z + 2.5), (x + s * 3.3, 1.98, z + 2.5), (x + s * 3.3, 1.98, z - 2.3), (x, 4.36, z - 2.3)], '#e8eef8')
+        for k in range(9): X_ = x + s * (.4 + k * .33); Y_ = 4.20 - 2.38 * (.4 + k * .33) / 3.26 - .16; tube(surf(None, rough=.08, name='gelo'), (X_, Y_, z + 2.55), (X_, Y_ - rnd(.12, .34), z + 2.55), .025, .002, 6, '#dfeeff')
+    window(x - 1.45, .45, z + 1.96, .95, .85, True, glow=3.4); window(x + 1.45, .45, z + 1.96, .95, .85, True, glow=3.4); window(x, 2.7, z + 1.96, .5, .5, True, glow=3.0); box(surf(None, rough=.45, name='porta'), x, -.5, z + 1.96, .8, 1.75, .08, '#6a2a22'); ball(lamp(26, 'soleira'), x + .62, 1.42, z + 2.1, .06, '#ffd08a', 8); halo(x + .62, 1.42, z + 2.2, .9, '#ffb060', .6)
+    box(stone, x + 1.4, 2.2, z - .5, .7, 2.5, .7); box(snow, x + 1.4, 4.7, z - .5, .8, .16, .8, '#eef3fa'); [halo(x + 1.5 + i * .16, 5.1 + i * .42, z - .4, .5 + i * .18, '#b8c4dc', .16) for i in range(9)]; halo(x, 1, z + 2.6, 3.8, '#ffb060', .30); [bulb((x + q, 1.0, z + 3), '#ffb870', 190) for q in (-1.4, 1.4)]
+    for i in range(7): X_ = x + .2 + i * .9 * (1 if i % 2 else .6); tube(logw, (x - 1 + i * 1.6, 0, -11.2 - i * .5), (x - 1 + i * 1.6, .95, -11.2 - i * .5), .05, n=7); ball(lamp(18, 'lanterna'), x - 1 + i * 1.6, 1.04, -11.2 - i * .5, .09, '#ffc070', 10); halo(x - 1 + i * 1.6, 1.04, -11.0 - i * .5, .8, '#ffb060', .6); bulb((x - 1 + i * 1.6, 1.2, -10.9 - i * .5), '#ffb060', 40, .1)
+    line(-19, 19, 0, -7.8, .84, .24, .12); line(-19, 19, 0, -8.7, .8, .22, .14)
     for i in range(22): X_ = -16 + i * 1.5; tube(wood, (X_, 0, -9.4), (X_, 1.0, -9.4), .06, n=7); i < 21 and [tube(wood, (X_, y, -9.4), (X_ + 1.5, y + rnd(-.05, .05), -9.4), .04, n=6) for y in (.45, .82)]
     for x0, x1 in ((-11, 11),):
         p = wire(surf(None, rough=.8, name='fio'), (x0, 5.6, -9.6), (x1, 5.6, -9.6), 1.1, .012, n=33); [quad(surf('cotton_jersey', 1, name=None), [(q[0] - .22, q[1] - .52, q[2]), (q[0] + .16, q[1] - .46, q[2] + .08), (q[0] + .18, q[1], q[2]), (q[0] - .18, q[1], q[2])], pick(['#b83a34', '#d8b03a', '#3a6ab0', '#e8e4dc', '#3a8a5c'])) for q in p[1:-1]]
@@ -193,9 +220,10 @@ def templo():
     for x, h, b in ((-15, 6.2, 0), (-11.2, 6.2, 0), (-7.6, 3.9, 1), (7.6, 6.2, 0), (11.2, 6.2, 0), (15, 3.2, 1)): column(x, -10.2, h, broken=bool(b))
     box(st, -13.1, 6.94, -10.2, 6.6, .8, 1.9, '#9a8cb8'); box(st, 9.4, 6.94, -10.2, 6.6, .8, 1.9, '#9a8cb8')
     rune = lamp(9, 'runa'); [box(rune, x + dx, y, -9.55, .05, .34, .03, '#b878ff') for x in (-11.2, 7.6, 11.2) for y in (1.5, 2.3, 3.1, 3.9) for dx in (-.13, .1)]
-    for x in (-5.6, 5.6): tube(st, (x, 0, -10), (x, 1.5, -10), .22, .34, 14); tube(surf(None, rough=.4, metal=.7, name='bronze'), (x, 1.5, -10), (x, 1.85, -10), .30, .62, 20, '#6a4a30'); [ball(lamp(16, 'fogo'), x + rnd(-.2, .2), 1.95 + i * .13, -10 + rnd(-.1, .1), .24 - i * .035, ('#ffd0ff', '#d88aff', '#a050ff')[min(2, i // 2)], 10) for i in range(6)]; halo(x, 2.2, -9.4, 2.6, '#b868ff', 1); bulb((x, 2.4, -9.2), '#c080ff', 900, .3)
+    for x in (-5.6, 5.6): tube(st, (x, 0, -10), (x, 1.5, -10), .22, .34, 14); tube(surf(None, rough=.4, metal=.7, name='bronze'), (x, 1.5, -10), (x, 1.85, -10), .30, .62, 20, '#6a4a30'); halo(x, 2.2, -9.4, 2.6, '#b868ff', 1); bulb((x, 2.4, -9.2), '#c080ff', 900, .3)
     [thing('concrete_cat_statue', x, 0, -9.6, 2.0, yaw) for x, yaw in ((-3.4, 25), (3.4, -25))]
-    area((0, 7, 4), (0, 1, -11), '#c8a8ff', 420, 9, 3)
+    line(-18, 18, 0, -7.9, .84, .24, .12); line(-18, 18, .4, -11.2, .9, .3, .1); line(-18, 18, 1.24, -13.4, 1.0, .34, .1)
+    area((0, 7, 4), (0, 1, -11), '#d8c0ff', 360, 9, 3); area((-9, 6, -2), (0, 1, -12), '#ffb070', 90, 3, 3)
 
 @place
 def avenida():
@@ -221,7 +249,11 @@ def avenida():
         for k in range(5): X = x + (k - 2) * .8; tube(steel, (X, 8.7, -12.3), (X, 8.4, -11.9), .16, .24, 14, '#20222c'); c = ['#ff4a9a', '#ffc84a', '#4ad0ff', '#a05aff', '#4affb0'][k]; ball(lamp(50, 'canhao'), X, 8.38, -11.86, .17, c, 12); beam(X, 8.3, -11.6, X - s * (4 + k), 1, .12, 1.8, c, .30); halo(X, 8.3, -11.5, 1.4, c, 1.1)
     trus((-11.8, 9.2, -13), (11.8, 9.2, -13), .07); trus((-11.8, 8.5, -13), (11.8, 8.5, -13), .07); [(trus((-11.8 + i * .98, 8.5 + (i % 2) * .7, -13), (-10.82 + i * .98, 9.2 - (i % 2) * .7, -13))) for i in range(24)]
     for i in range(17): x = -10.4 + i * 1.3; tube(steel, (x, 8.4, -12.9), (x, 8.05, -12.7), .12, .18, 12, '#20222c'); c = pick(['#ff4a9a', '#ffc84a', '#4ad0ff', '#fff0dc']); ball(lamp(40, 'canhao'), x, 8.03, -12.66, .12, c, 10); halo(x, 8, -12.4, .9, c, .7)
-    area((0, 8, 4), (0, 1, -12), '#ffc8e8', 500, 12, 3)
+    arc = lambda a, r: (math.sin(a) * r * 1.12, -math.cos(a) * r + 7.5); mid = lambda a: abs(a) < .20
+    stand(arc, 17.6, .55, 9, -1.02, 1.02, .36, .62, .96, '#7a2a6a', skip=mid)
+    for s in (-1, 1): [(lambda x, z: (box(lamp(4, 'faixa led2'), x, 3.95, z, 22.8 * .05, .10, .05, pick(['#ff4a9a', '#ffc84a', '#4ad0ff']), -math.degrees(a)), box(surf('concrete_wall_008', 3), x, 3.4, z - .2, 22.8 * .055, .55, .3, '#4a3a5a', -math.degrees(a))))(*arc(a, 23.3)) for a in s * np.arange(.24, 1.02, .05)]
+    line(-4.4, 4.4, 0, -8.0, .74, .2, .12); fog(-15, 0, 6, '#c84a94', .14, 24)
+    [spot((s * 3, 9, -2), (s * 9, 2, -14), '#ffd8ec', 2400, .8, 90) for s in (-1, 1)]; area((0, 8, 4), (0, 1, -12), '#ffd8ee', 380, 12, 3)
 
 @place
 def coroa():
@@ -235,8 +267,9 @@ def coroa():
     near(); box(black, 0, -.4, -13, 46, .9, 4.4, '#3a3c4a'); box(gold, 0, .5, -10.82, 46, .07, .08, '#ffc860')
     for x in (-16.4, -12, -7.8, 7.8, 12, 16.4): z = -12; tube(black, (x, .5, z), (x, 6.0, z), .50, .42, 8, '#3c4050'); [tube(gold, (x, y, z), (x, y + h, z), r, r2, 8, '#ffc860') for y, h, r, r2 in ((.5, .35, .72, .56), (3.0, .12, .54, .54), (6.0, .3, .46, .68), (6.3, 1.4, .30, .02))]; box(lamp(7, 'veio'), x, .95, z + .47, .05, 1.9, .03, '#45ffe1'); box(lamp(7, 'veio'), x, 3.3, z + .45, .05, 2.4, .03, '#45ffe1')
     for x0, x1 in ((-12, -7.8), (7.8, 12)): p = [(x0 + (x1 - x0) * t, 7.2 + math.sin(t * math.pi) * 1.5, -12) for t in np.linspace(0, 1, 18)]; [tube(gold, u, v, .10, n=8, col='#ffc860', caps=False) for u, v in zip(p, p[1:])]
-    for x in (-5, 5): tube(gold, (x, .5, -11.6), (x, 1.7, -11.6), .14, .20, 12, '#ffc860'); tube(gold, (x, 1.7, -11.6), (x, 2.0, -11.6), .24, .56, 20, '#ffc860'); [ball(lamp(20, 'fogo2'), x + rnd(-.16, .16), 2.1 + i * .13, -11.6, .22 - i * .03, ('#fff0c0', '#ffc050', '#ff8a2a')[min(2, i // 2)], 10) for i in range(6)]; halo(x, 2.4, -11, 2.4, '#ffb040', .9); bulb((x, 2.6, -10.8), '#ffb860', 800, .3)
-    area((-5, 8, 5), (0, 1, -12), '#ffdca8', 560, 8, 3)
+    for x in (-5, 5): tube(gold, (x, .5, -11.6), (x, 1.7, -11.6), .14, .20, 12, '#ffc860'); tube(gold, (x, 1.7, -11.6), (x, 2.0, -11.6), .24, .56, 20, '#ffc860'); halo(x, 2.4, -11, 2.4, '#ffb040', .9); bulb((x, 2.6, -10.8), '#ffb860', 800, .3)
+    line(-19, -5.8, .5, -10.9, .8, .2, .1); line(5.8, 19, .5, -10.9, .8, .2, .1); line(-4.2, 4.2, .5, -10.9, .9, .3, .1)
+    area((-5, 8, 5), (0, 1, -12), '#ffe4c0', 480, 8, 3)
 
 @place
 def abissal():
@@ -254,7 +287,8 @@ def abissal():
         z = -10.6; tube(marble, (x, .5, z), (x, 5.2, z), .34, .28, 20, '#b8d8d4'); [tube(gold, (x, y, z), (x, y + h, z), a, b, 20, '#f0b850') for y, h, a, b in ((.5, .3, .56, .40), (5.0, .36, .32, .60), (2.8, .09, .35, .35))]
     for x0, x1 in ((-16.8, -10.8), (-10.8, -4.8), (-4.8, 4.8), (4.8, 10.8), (10.8, 16.8)): p = [(x0 + (x1 - x0) * t, 5.5 + math.sin(t * math.pi) * (x1 - x0) * .30, -10.6) for t in np.linspace(0, 1, 26)]; [tube(gold, u, v, .11, n=8, col='#e8b050', caps=False) for u, v in zip(p, p[1:])]; m = (x0 + x1) / 2; [tube(gold, (m, 5.5 + (x1 - x0) * .30, -10.6), (m + s * (x1 - x0) * .25, .5, -10.6), .04, n=6, col='#c8943a') for s in ()]
     for x in (-7.8, 7.8): tube(gold, (x, .5, -9.8), (x, 1.5, -9.8), .10, .16, 12, '#f0b850'); ball(lamp(10, 'perola'), x, 1.85, -9.8, .34, '#c8fff4', 24); halo(x, 1.85, -9.3, 2.0, '#8affea', .8); bulb((x, 1.9, -9.2), '#a8ffee', 500, .3)
-    area((0, 8, 4), (0, 1, -10), '#b8fff4', 480, 11, 3)
+    line(-19, 19, .5, -8.9, .84, .26, .1); line(-19, 19, .5, -9.6, 1.0, .36, .1)
+    area((0, 8, 4), (0, 1, -10), '#d0fff8', 420, 11, 3)
 
 @place
 def vestiario(): # the room of the menus: where the match starts before the match

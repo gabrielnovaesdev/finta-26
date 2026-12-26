@@ -47,7 +47,7 @@ export function paint(o: Paint) {
 
   if (gloss === 'skin') {
     const t: any = texture(SKIN), r: any = texture(SKIN_REL); tone = base.mul(t.rgb).mul(o.leg ? vec3(2.44, 2.62, 2.62) : 2); rough = saturate(r.b.mul(.80).add(.20)); bump = r.rg.mul(2).sub(1).mul(.55);
-    if (o.roots) { const grain: any = fract(sin(dot(positionLocal.mul(900).floor(), vec3(12.98, 78.2, 37.7))).mul(43758.5)); tone = mix(tone, color(o.roots).mul(.55), smoothstep(.25, .85, mask.g.add(grain.sub(.5).mul(.25))).mul(o.dense ?? .8)); }
+    if (o.roots) { const grain: any = fract(sin(dot(positionLocal.mul(900).floor(), vec3(12.98, 78.2, 37.7))).mul(43758.5)); tone = mix(tone, color(o.roots).mul(.55), smoothstep(.25, .85, mask.g.add(grain.sub(.5).mul(.25))).mul(o.dense ?? .8)); rough = mix(rough, float(1), smoothstep(.2, .6, mask.g)); }
   }
   if (o.decal) { const d: any = texture(o.decal, gloss === 'skin' ? uv(1) : U); tone = mix(tone, d.rgb, d.a); }
   if (o.tip) tone = mix(tone, color(o.tip), smoothstep(.30, .92, mask.g));
@@ -62,7 +62,7 @@ export function paint(o: Paint) {
 
   if (gloss === 'cloth') {
     const n = o.knit ?? 40, k: any = texture(KNIT, U.mul(vec2(n, n))), rel = o.relief; bump = k.rg.mul(2).sub(1).mul(.55);
-    if (rel) { const e = 1.6 / ((rel.image as any)?.width ?? 1024), h: any = texture(rel, U).r, hx: any = texture(rel, U.add(vec2(e, 0))).r, hy: any = texture(rel, U.add(vec2(0, e))).r; bump = bump.add(vec2(h.sub(hx), h.sub(hy)).mul(2.6)); tone = tone.mul(mix(float(1), h.mul(2), .45)); }
+    if (rel) { const e = 1.6 / ((rel.image as any)?.width ?? 1024), h: any = texture(rel, U).r, hx: any = texture(rel, U.add(vec2(e, 0))).r, hy: any = texture(rel, U.add(vec2(0, e))).r, f = 9 / 1024, wx: any = (texture(rel, U.add(vec2(f, 0))) as any).level(2).r.sub((texture(rel, U.sub(vec2(f, 0))) as any).level(2).r), wy: any = (texture(rel, U.add(vec2(0, f))) as any).level(2).r.sub((texture(rel, U.sub(vec2(0, f))) as any).level(2).r); bump = bump.add(vec2(h.sub(hx), h.sub(hy)).mul(2.6)).sub(vec2(wx, wy).mul(2.0)); tone = tone.mul(mix(float(1), h.mul(2), .42)); }
     shine = shine.add(tone.mul(pow(float(1).sub(facing).max(.0001), 3)).mul(.10).mul(light.dim).mul(seen)); // the fuzz of the knit catches light at the edge
   }
   if (gloss === 'boot' && o.relief) { const h: any = texture(o.relief).r; tone = tone.mul(mix(float(1), h.mul(2), .6)); const e = 1.5 / 512; bump = vec2(h.sub(texture(o.relief, U.add(vec2(e, 0))).r), h.sub(texture(o.relief, U.add(vec2(0, e))).r)).mul(3); }
@@ -73,7 +73,7 @@ export function paint(o: Paint) {
   if (gloss === 'hair') {
     // Cards of strands. The highlight runs across the direction in which the hair falls, once clear and once in its own colour.
     const s: any = texture(STRANDS), dp1: any = dFdx(positionWorld), dp2: any = dFdy(positionWorld), d1: any = dFdx(U), d2: any = dFdy(U), T: any = normalize(dp2.mul(d1.x).sub(dp1.mul(d2.x)).add(vec3(0, 1e-7, 0)));
-    tone = tone.mul(s.r.mul(1.7)).mul(mix(float(.45), float(1), mask.r)); m.alphaTestNode = float(.38); m.alphaToCoverage = true; m.side = DoubleSide; m.opacityNode = s.a;
+    tone = tone.mul(s.r.mul(1.7)).mul(mix(float(.45), float(1), mask.r)); m.alphaTestNode = float(.27); m.alphaToCoverage = true; m.side = DoubleSide; m.opacityNode = s.a;
     const lobe = (L: any, power: number, shift: number): any => { const H: any = normalize(L.add(Vw)), th: any = dot(normalize(T.add(N.mul(shift))), H); return pow(sqrt(saturate(float(1).sub(th.mul(th)))), power); };
     const strand: any = s.r.mul(1.4), key: any = lobe(light.key, 110, .10).mul(.035).add(lobe(light.key, 30, -.12).mul(tone).mul(2.2)).mul(saturate(ndk.mul(.7).add(.45))), back: any = lobe(light.rim, 40, 0).mul(light.rimColor).mul(saturate(dot(N, light.rim).add(.3))).add(lobe(light.rimLeft, 40, 0).mul(light.rimColor2).mul(saturate(dot(N, light.rimLeft).add(.3))));
     shine = shine.add(key.mul(strand).mul(o.hot ?? .5).add(back.mul(tone.add(.004)).mul(.8)).mul(light.dim).mul(mask.r)); rough = float(1);
@@ -91,7 +91,7 @@ export function paint(o: Paint) {
   m.outputNode = vec4(min(output.rgb, vec3(9)), output.a); // no pixel may burn the lens on its own
   if (bump) m.normalNode = normalMap(packed(bump));
   if (shell) { const p = m as MeshPhysicalNodeMaterial; p.clearcoat = gloss === 'boot' ? .30 : 1; p.clearcoatRoughness = gloss === 'boot' ? .22 : .04; }
-  let p: any = positionLocal; if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any)); if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6))); if (o.bulk || o.sway) m.positionNode = front(p, o);
+  let p: any = positionLocal; if (o.bulk) p = p.add(normalize(normalLocal).mul(o.bulk as any)); if (o.sway) p = p.add((o.sway as any).mul(pow(mask.g, 1.6))); if (o.roots) p = p.sub(normalize(normalLocal).mul(smoothstep(.35, .9, mask.g).mul(.006))); if (o.bulk || o.sway || o.roots) m.positionNode = front(p, o);
   if (o.twoSided || gloss === 'cloth') m.side = DoubleSide;
   return Object.assign(m, { base });
 }

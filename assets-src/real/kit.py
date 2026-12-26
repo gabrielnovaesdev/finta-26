@@ -20,8 +20,9 @@ B3 = lambda p: (p[0], -p[2], p[1])
 def nodes(m): m.use_nodes = True; t = m.node_tree; t.nodes.clear(); return t.nodes, t.links
 def image(p, data): i = bpy.data.images.load(p, check_existing=True); i.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return i
 MATS = {}
-def surf(tex=None, scale=1., rough=None, metal=None, bump=.35, tint='#ffffff', wet=0., dirt=0., name=None, coat=0.):
-    k = name or f'{tex}{scale}{rough}{metal}{tint}{wet}{dirt}'
+def surf(tex=None, scale=1., rough=None, metal=None, bump=.35, tint='#ffffff', wet=0., dirt=0., name=None, coat=0., grey=0.):
+    # grey: the photo gives only light and dirt, times this; the colour comes from the paint
+    k = name or f'{tex}{scale}{rough}{metal}{tint}{wet}{dirt}{grey}'
     if k in MATS: return MATS[k]
     m = MATS[k] = bpy.data.materials.new(k); N, L = nodes(m); o = N.new('ShaderNodeOutputMaterial'); s = N.new('ShaderNodeBsdfPrincipled'); L.new(s.outputs[0], o.inputs[0]); a = N.new('ShaderNodeAttribute'); a.attribute_name = 'tom'; s.inputs['Coat Weight'].default_value = coat; s.inputs['Coat Roughness'].default_value = .1
     mul = lambda x, y: (lambda q: (setattr(q, 'data_type', 'RGBA'), setattr(q, 'blend_type', 'MULTIPLY'), q.inputs[0].__setattr__('default_value', 1), L.new(x, q.inputs[6]), L.new(y, q.inputs[7]) if hasattr(y, 'links') else q.inputs[7].__setattr__('default_value', (*y, 1)), q.outputs[2])[-1])(N.new('ShaderNodeMix'))
@@ -30,7 +31,9 @@ def surf(tex=None, scale=1., rough=None, metal=None, bump=.35, tint='#ffffff', w
         g = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / scale,) * 3; L.new(g.outputs['Object'], mp.inputs[0])
         def T(n, data):
             t = N.new('ShaderNodeTexImage'); t.image = image(os.path.join(PH, 'texturas', tex, n + '.jpg'), data); t.projection = 'BOX'; t.projection_blend = .15; L.new(mp.outputs[0], t.inputs[0]); return t.outputs[0]
-        c = mul(T('cor', False), base); arm = N.new('ShaderNodeSeparateColor'); L.new(T('arm', True), arm.inputs[0])
+        pic = T('cor', False)
+        if grey: bw = N.new('ShaderNodeRGBToBW'); L.new(pic, bw.inputs[0]); up = N.new('ShaderNodeMath'); up.operation = 'MULTIPLY'; up.use_clamp = True; up.inputs[1].default_value = grey; L.new(bw.outputs[0], up.inputs[0]); pic = up.outputs[0]
+        c = mul(pic, base); arm = N.new('ShaderNodeSeparateColor'); L.new(T('arm', True), arm.inputs[0])
         if rough is None: L.new(arm.outputs[1], s.inputs['Roughness'])
         if metal is None: L.new(arm.outputs[2], s.inputs['Metallic'])
         bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .03 * scale; L.new(T('alt', True), bp.inputs['Height']); L.new(bp.outputs[0], s.inputs['Normal'])
@@ -108,23 +111,81 @@ def sky(stops, strength=1., clouds=None, stars=0., cloudk=.5, scale=2.2, sharp=.
 
 # ---- things
 WARM = ['#ffb765', '#ffc98a', '#ffd9a0', '#ffe3b8', '#ffad55']; COLD = ['#9fd8ff', '#cfe8ff', '#8fb8ff']
-def window(x, y, z, w, h, lit, frame=None, glow=3.2, cross=True):
-    f = frame or surf(None, rough=.5, name='esquadria'); box(f, x, y, z, w + .10, h + .10, .06, '#2a2624'); g = lamp(glow, 'janela') if lit else surf(None, rough=.08, metal=0, name='vidro'); c = lin(pick(WARM if rnd() < .8 else COLD)); k = rnd(.25, 1); quad(g, [(x - w / 2, y + .05, z + .035), (x + w / 2, y + .05, z + .035), (x + w / 2, y + .05 + h, z + .035), (x - w / 2, y + .05 + h, z + .035)], tuple(v * k for v in c) if lit else '#0b0e14')
-    if cross: box(f, x, y + .05, z + .05, .035, h, .03, '#1a1614'); box(f, x, y + .05 + h * .5, z + .05, w, .03, .03, '#1a1614')
+def window(x, y, z, w, h, lit, frame=None, glow=1.7, cross=True, bars=None):
+    f = frame or surf(None, rough=.5, name='esquadria'); wood = pick(['#d8d2c6', '#4a3a30', '#5a6a6a', '#e4e0d8', '#6a4a34']) if frame is None else '#2a2624'; g = lamp(glow, f'janela{glow}') if lit else surf(None, rough=.06, metal=0, name='vidro'); y += .05
+    for a, b, p, q in ((x - w / 2 - .035, y - .05, .07, h + .10), (x + w / 2 + .035, y - .05, .07, h + .10), (x, y - .07, w + .14, .07), (x, y + h, w + .14, .07)): box(f, a, b, z, p, q, .10, wood)
+    box(surf('concrete_wall_008', 2), x, y - .13, z + .05, w + .26, .06, .18, '#b8b0a4')
+    if lit: # a room behind the glass: curtains in folds, darker above, a lamp somewhere
+        c = np.array(lin(pick(WARM if rnd() < .86 else COLD))); n, m = 10, 5; gap = pick([0, .22, .36, .5]); lampx = rnd(.2, .8)
+        for a in range(n):
+            u = (a + .5) / n; drawn = u < gap or u > 1 - gap; fold = .62 + .30 * math.sin(a * 2.3 + x * 5) if drawn else .34
+            for b in range(m): v = (b + .5) / m; k = fold * (1.05 - .55 * v) + (0 if drawn else .75 * math.exp(-((u - lampx) ** 2 * 14 + (v - .55) ** 2 * 7))); X0, X1, Y0, Y1 = x - w / 2 + a * w / n, x - w / 2 + (a + 1) * w / n, y + b * h / m, y + (b + 1) * h / m; quad(g, [(X0, Y0, z - .01), (X1, Y0, z - .01), (X1, Y1, z - .01), (X0, Y1, z - .01)], tuple(np.clip(c * k * (np.array([1, .9, .8]) if drawn else 1), 0, 1)))
+    else: quad(g, [(x - w / 2, y, z - .01), (x + w / 2, y, z - .01), (x + w / 2, y + h, z - .01), (x - w / 2, y + h, z - .01)], '#0a0d12')
+    if cross: box(f, x, y, z + .02, .04, h, .05, wood); box(f, x, y + h * .62, z + .02, w, .035, .05, wood)
+    if bars if bars is not None else rnd() < .28: [box(surf(None, rough=.5, metal=.6, name='ferro'), x - w / 2 + (k + .5) * w / 6, y - .02, z + .10, .018, h + .04, .018, '#22242a') for k in range(6)]
+def garment(q, w, h, col): # what hangs on a line has the shape of what it is
+    m = surf('cotton_jersey', .7, name=None); x, y, z = q; k = pick(['camisa', 'camisa', 'calca', 'toalha', 'short']); s = rnd(-.05, .05); P = lambda l: quad(m, [(x + a * w, y - b * h, z + .03 + s * b + .015 * math.sin(a * 9)) for a, b in l], col)
+    if k == 'camisa': P([(-.30, .02), (-.12, 0), (0, .06), (.12, 0), (.30, .02), (.55, .24), (.42, .36), (.29, .24), (.31, .92), (-.29, .95), (-.29, .24), (-.42, .36), (-.55, .24)][::-1])
+    elif k == 'calca': P([(-.26, 0), (.26, 0), (.29, 1.2), (.05, 1.22), (0, .36), (-.05, 1.2), (-.29, 1.18)][::-1])
+    elif k == 'short': P([(-.28, 0), (.28, 0), (.36, .52), (.04, .54), (0, .28), (-.04, .52), (-.36, .5)][::-1])
+    else: P([(-.42, 0), (.42, 0), (.43, .98), (.1, 1.02), (-.41, .97)][::-1])
+PAINT = ['#d8b06a', '#7fa8a4', '#c8745a', '#8f9ec0', '#d8d0bc', '#a8bc8a', '#c898a0', '#5f8aa8', '#e0c890', '#b8604a']
 def house(x, y, z, w, h, d, lit=.5, floors=1, rich=False):
-    m = surf('broken_brick_wall', 2.6, dirt=.6) if rnd() < .55 else surf('damaged_plaster', 3.2, dirt=.55); tone = '#ffffff' if 'brick' in m.name else pick(['#c9b48c', '#9fb4ad', '#c98a72', '#b8a8b4', '#8fa6b8', '#d8c8a8', '#a8705c']); slab = surf('concrete_wall_008', 3, dirt=.4); box(m, x, y, z, w, h, d, tone); fh = h / floors
+    raw = rnd() < .30; m = surf('broken_brick_wall', 2.6, dirt=.5) if raw else surf('damaged_plaster', 3.2, dirt=.42); tone = pick(['#ffffff', '#e8d8cc', '#d8c8bc']) if raw else pick(PAINT); slab = surf('concrete_wall_008', 3, dirt=.4); iron = surf(None, rough=.5, metal=.6, name='ferro'); box(m, x, y, z, w, h, d, tone); fh = h / floors; front = z + d / 2
+    if not raw and rnd() < .6: box(m, x, y, z + .01, w + .02, .55, d + .02, pick(['#6a5a50', '#8a4a3a', '#4a5a5a']))
     for i in range(floors + 1): box(slab, x, y + i * fh - .07, z, w + .16, .14, d + .16, '#a89f96')
-    for s in (-1, 1): box(slab, x + s * (w / 2 - .06), y, z + d / 2 - .02, .16, h, .10, '#9a928a')
+    for s in (-1, 1): box(slab, x + s * (w / 2 - .06), y, front - .02, .16, h, .10, '#9a928a')
+    if rnd() < .6: X = x + pick((-1, 1)) * (w / 2 - .28); tube(iron, (X, y, front + .06), (X, y + h, front + .06), .045, n=7, col=pick(['#c8c4b8', '#5a5a60', '#8a5a40']))
     for i in range(floors):
-        n = max(1, int(w / 1.25)); 
+        n = max(1, int(w / 1.25)); balcony = floors > 1 and i > 0 and rnd() < .42
+        if balcony: box(slab, x, y + i * fh - .02, front + .38, w * .92, .10, .8, '#a89f96'); [box(iron, x - w * .45 + k * w * .9 / 14, y + i * fh + .06, front + .75, .02, .55, .02, '#2a2c32') for k in range(15)]; box(iron, x, y + i * fh + .60, front + .75, w * .92, .035, .035, '#2a2c32'); BALCONY.append((x, y + i * fh + .08, front + .42, w * .8))
         for k in range(n):
             wx = x - w / 2 + (k + .5) * w / n + rnd(-.1, .1)
-            if i == 0 and k == n // 2 and rnd() < .6: box(surf(None, rough=.45, name='porta'), wx, y + .02, z + d / 2 + .02, .62, min(1.55, fh * .74), .07, pick(['#3a5a6a', '#6a3a2c', '#4a4a44', '#7a6a3a']))
-            elif rnd() < .85: window(wx, y + i * fh + fh * .34, z + d / 2 + .02, rnd(.55, .8), fh * .42, rnd() < lit)
+            if i == 0 and k == n // 2 and rnd() < .7:
+                c = pick(['#3a6a8a', '#8a3a2c', '#4a6a4a', '#b8903a', '#d8d0c0']); q = surf(None, rough=.45, name='porta'); hd = min(1.55, fh * .74); box(q, wx, y + .02, front + .02, .66, hd, .07, c); [box(q, wx, y + .12 + r_ * hd * .31, front + .065, .46, hd * .24, .02, tuple(v * .7 for v in lin(c))) for r_ in range(3)]; box(slab, wx, y, front + .2, .9, .10, .4, '#9a928a')
+                if rnd() < .7: ball(lamp(22, 'soleira'), wx + .5, y + hd + .12, front + .14, .055, '#ffd08a', 8); bulb((wx + .5, y + hd + .1, front + .34), '#ffb868', 34, .08); halo(wx + .5, y + hd + .12, front + .2, .7, '#ffb060', .5)
+            elif rnd() < .88:
+                ww = rnd(.58, .86); window(wx, y + i * fh + fh * .34, front + .02, ww, fh * .42, rnd() < lit)
+                if rnd() < .16: box(surf(None, rough=.5, name='ar'), wx + .1, y + i * fh + fh * .10, front + .20, .52, .36, .34, '#c8c8c4'); box(surf(None, rough=.5, name='ar'), wx + .1, y + i * fh + fh * .10 + .05, front + .38, .30, .26, .02, '#3a3c40')
+                elif rnd() < .2: box(surf(None, rough=.7, name='vaso'), wx, y + i * fh + fh * .30, front + .14, ww * .8, .13, .16, '#8a4a34'); leaves(wx, y + i * fh + fh * .30 + .2, front + .16, .2, 50, ('#4a7a3a', '#6a9a4a', '#c85a6a'), .06)
     top = y + h + .07
-    if rnd() < .5: t = surf(None, rough=.45, name='caixa'); r = min(w, d) * .17; X, Z = x + rnd(-.25, .25) * w, z + rnd(-.1, .25) * d; tube(t, (X, top, Z), (X, top + r * 1.9, Z), r, r * .92, 18, '#2b6fa8'); tube(t, (X, top + r * 1.9, Z), (X, top + r * 2.2, Z), r * 1.02, r * .4, 18, '#2b6fa8')
-    elif rnd() < .6: c = surf('corrugated_iron_02', 2.2); quad(c, [(x - w * .56, top + .25, z + d * .56), (x + w * .56, top + .25, z + d * .56), (x + w * .56, top + .8, z - d * .5), (x - w * .56, top + .8, z - d * .5)], '#c8beb4'); box(m, x, top, z, w * .96, .3, d * .9, tone)
-    if rnd() < .4: q = surf(None, rough=.5, metal=.6, name='ferro'); X = x + rnd(-.3, .3) * w; tube(q, (X, top, z), (X, top + 1.1, z), .02, n=5, col='#3a3a40'); [box(q, X, top + .75 + i * .12, z, .5 - i * .1, .02, .02, '#3a3a40') for i in range(3)]
+    if rnd() < .5: t = surf(None, rough=.45, name='caixa'); r = min(w, d) * .15; X, Z = x + rnd(-.25, .25) * w, z + rnd(-.1, .25) * d; tube(t, (X, top, Z), (X, top + r * 1.9, Z), r, r * .92, 28, '#2b6fa8'); tube(t, (X, top + r * 1.9, Z), (X, top + r * 2.2, Z), r * 1.04, r * .4, 28, '#2b6fa8'); [tube(t, (X, top + r * g_, Z), (X, top + r * (g_ + .06), Z), r * 1.02, r * 1.02, 28, '#235c8c') for g_ in (.5, 1.1)]
+    elif rnd() < .6: c = surf('corrugated_iron_02', 2.2); quad(c, [(x - w * .56, top + .25, z + d * .56), (x + w * .56, top + .25, z + d * .56), (x + w * .56, top + .8, z - d * .5), (x - w * .56, top + .8, z - d * .5)], pick(['#c8beb4', '#a86a50', '#8a9aa0'])); box(m, x, top, z, w * .96, .3, d * .9, tone)
+    else: [box(slab, x + s * (w / 2 - .1), top - .1, z + d / 2 - .1, .1, .7, .1, '#8a827a') for s in (-1, 1)]
+    if rnd() < .5: X = x + rnd(-.3, .3) * w; tube(iron, (X, top, z), (X, top + 1.1, z), .018, n=5, col='#3a3a40'); [box(iron, X, top + .75 + i * .12, z, .5 - i * .1, .016, .016, '#3a3a40') for i in range(3)]
+    if rnd() < .34: X = x + rnd(-.35, .35) * w; r = .3; a = np.linspace(0, TAU, 20, endpoint=False); Y = top + .5; tube(iron, (X, top - .1, front - .2), (X, Y, front - .2), .025, n=6, col='#6a6c72'); pile(iron).add([(X, Y, front - .16)] + [(X + r * math.cos(t), Y + .1 + r * .85 * math.sin(t), front + .02 + r * .4 * math.sin(t)) for t in a], [[0, 1 + i, 1 + (i + 1) % 20] for i in range(20)], '#c4c8cc')
+BALCONY = []
+
+# ---- people: posed once (plateia.py), repeated by the hundred; the party of a goal swaps every one of them
+FOLK, LIVE = [], []
+def person(x, y, z, yaw=0, s=1., who=None):
+    if not FOLK:
+        with bpy.data.libraries.load(os.path.join(HERE, '..', '..', 'material-baixado', 'trabalho', 'plateia.blend')) as (a, b): b.meshes = [n for n in a.meshes if n.startswith('g') and '_' in n]
+        d = {m.name.split('.')[0]: m for m in b.meshes}; FOLK.extend((d[f'g{i}_0'], d[f'g{i}_1']) for i in range(len(d) // 2))
+    k = R.randrange(len(FOLK)) if who is None else who; o = bpy.data.objects.new(f'p{len(LIVE)}', FOLK[k][0]); o.location = B3((x, y, z)); o.rotation_euler = (0, 0, math.radians(yaw + rnd(-16, 16))); o.scale = (s,) * 3; put(o); LIVE.append((o, k, rnd() < .86)); return o
+def party(on):
+    for o, k, glad in LIVE: o.data = FOLK[k][1 if on and glad else 0]; on and glad and rnd() < .4 and setattr(o, 'location', o.location + Vector((0, 0, rnd(.02, .14))))
+def line(x0, x1, y, z, step=.62, skip=.12, deep=0., s=1.02): # a loose row of people
+    x = x0
+    while x < x1:
+        if rnd() > skip: person(x, y, z + rnd(-deep, deep), 0, s * rnd(.93, 1.06))
+        x += step * rnd(.72, 1.35)
+def stand(arc, r, y, rows, a0, a1, rise=.34, deep=.62, full=.9, seat='#24406a', aisle=.22, step=.56, skip=lambda a: False): # rows of seats on a curve, with stairs, rails and who came
+    conc, plast, rail = surf('concrete_wall_008', 3, dirt=.35), surf(None, rough=.38, name='cadeira'), surf(None, rough=.35, metal=.7, name='guarda')
+    for i in range(rows):
+        q, Y = r + i * deep, y + i * rise; n = int((a1 - a0) * q / step); 
+        for a, b in zip(np.linspace(a0, a1, 40), np.linspace(a0, a1, 40)[1:]):
+            if skip((a + b) / 2): continue
+            (x0, z0), (x1, z1), (u0, v0), (u1, v1) = arc(a, q - .30), arc(b, q - .30), arc(a, q + deep - .30), arc(b, q + deep - .30); quad(conc, [(x0, Y, z0), (x1, Y, z1), (u1, Y, v1), (u0, Y, v0)], '#6a6e78'); quad(conc, [(x0, Y - rise, z0), (x1, Y - rise, z1), (x1, Y, z1), (x0, Y, z0)], '#565a64')
+        for k in range(n):
+            a = a0 + (k + .5) * (a1 - a0) / n; x, z = arc(a, q); yaw = -math.degrees(a)
+            if skip(a): continue
+            if abs(((a - a0) / aisle) % 1 - .5) < .055: box(conc, x, Y, z + .12, step * .98, rise * .5, .3, '#8a8e98', yaw); (i % 2 == 0) and tube(rail, (x, Y, z), (x, Y + .62, z), .018, n=6, col='#c8ccd4'); continue
+            box(plast, x, Y + .16, z + .02, .42, .05, .36, seat, yaw); xb, zb = arc(a, q + .17); box(plast, xb, Y + .18, zb, .42, .38, .05, seat, yaw)
+            if rnd() < full: person(x, Y - .12, z + .06, yaw, rnd(.94, 1.05))
+    q = r - .5; pts = [arc(a, q) for a in np.linspace(a0, a1, 60)]
+    for (x0, z0), (x1, z1), a in zip(pts, pts[1:], np.linspace(a0, a1, 60)):
+        if not skip(a): [tube(rail, (x0, y + h_, z0), (x1, y + h_, z1), .02, n=6, col='#c8ccd4', caps=False) for h_ in (.30, .52)]; tube(rail, (x0, y - .2, z0), (x0, y + .52, z0), .02, n=6, col='#c8ccd4', caps=False)
 def tower(x, z, w, h, d, col='#8088a0', lit=.3, cell=(.8, .9), y=0, glow=2.4, crown=None):
     m = surf('concrete_wall_008', 6, rough=.5, dirt=.3); box(m, x, y, z, w, h, d, col); nx, ny = max(1, int(w / cell[0])), max(1, int(h / cell[1])); W, H = w / nx, h / ny; g, dark = lamp(glow, f'torre{glow}'), surf(None, rough=.12, name='vidro'); warm = rnd() < .7
     for i in range(nx):
@@ -173,7 +234,7 @@ def thing(name, x, y, z, h, yaw=0): # a photographed object, scaled to a height
 # ---- camera of the match and the two pictures
 EYE, SPAN, TOP, BOTTOM = (0, 2.15, 17), 7.7, 5.75, -.95
 def frame(eye, span, top, bottom): global EYE, SPAN, TOP, BOTTOM; EYE, SPAN, TOP, BOTTOM = eye, span, top, bottom
-def shoot(out, name, width=2048, samples=48, layers=(0, 1), exposure=0., blur=0.):
+def shoot(out, name, width=2048, samples=48, layers=(0, 1, 2), exposure=0., blur=0.):
     flush(); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); SC.collection.objects.link(cam); SC.camera = cam; cam.location = B3(EYE); cam.rotation_euler = (math.pi / 2, 0, 0); c = cam.data; c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 36; c.lens = 36 * EYE[2] / (2 * SPAN); c.shift_y = ((TOP + BOTTOM) / 2 - EYE[1]) / (2 * SPAN); c.dof.use_dof = blur > 0; c.dof.focus_distance = 17; c.dof.aperture_fstop = blur or 1; c.clip_start = .5; c.clip_end = 600
     r = SC.render; r.resolution_x = width; r.resolution_y = round(width * (TOP - BOTTOM) / (2 * SPAN)); r.engine = 'CYCLES'; r.image_settings.file_format = 'PNG'; SC.view_settings.view_transform = 'AgX'; SC.view_settings.look = 'AgX - Medium High Contrast'; SC.view_settings.exposure = exposure; k = SC.cycles; k.samples = samples; k.use_denoising = True; k.denoiser = 'OPENIMAGEDENOISE'; k.max_bounces = 5; k.diffuse_bounces = 2; k.glossy_bounces = 3; k.transparent_max_bounces = 24; k.sample_clamp_indirect = 3; k.use_adaptive_sampling = True; k.adaptive_threshold = .03; r.use_persistent_data = False; k.use_auto_tile = True; k.tile_size = 512
     pr = bpy.context.preferences.addons['cycles'].preferences
@@ -181,6 +242,9 @@ def shoot(out, name, width=2048, samples=48, layers=(0, 1), exposure=0., blur=0.
         try: pr.compute_device_type = t; pr.get_devices(); [setattr(d, 'use', d.type == t) for d in pr.devices]; k.device = 'GPU'; k.denoising_use_gpu = True; break
         except Exception as e: print('sem', t, e)
     for i in layers:
-        for col, on in ((FAR, i == 0), (NEAR, i == 1)):
+        if i == 2:
+            if not LIVE: continue
+            party(True)
+        for col, on in ((FAR, i == 0), (NEAR, i > 0)):
             for o in col.all_objects: o.visible_camera = on
-        r.film_transparent = i == 1; r.image_settings.color_mode = 'RGBA' if i else 'RGB'; r.filepath = os.path.join(out, f'{name}_{i}.png'); bpy.ops.render.render(write_still=True); print('FOTO', name, i)
+        r.film_transparent = i > 0; r.image_settings.color_mode = 'RGBA' if i else 'RGB'; r.filepath = os.path.join(out, f'{name}_{i}.png'); bpy.ops.render.render(write_still=True); print('FOTO', name, i)

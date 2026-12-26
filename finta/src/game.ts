@@ -52,7 +52,7 @@ export class Game {
   step() {
     this.snap(); if (this.duel) { const l = this.duel.step(this.paused ? 0 : input.take(0)); if (l) this.tell(l, this.duel.done && !this.over); return; }
     const a = input.take(0), b = this.setup.mode === 'versus' ? input.take(1) : 0; this.tape.add(a, b);
-    const list = this.m.step({ player: a, bot: b }); this.tell(list, this.m.phase === 'over' && !this.over);
+    const list = this.m.step({ player: a, bot: b }); if (this.m.live) for (const side of ['player', 'bot'] as const) sound.walk(this.m[side], side, this.m.surface.id); this.tell(list, this.m.phase === 'over' && !this.over);
   }
   // What one step produced goes to the screen, the sound, the diary and the replay.
   private tell(list: Event[], over: boolean) {

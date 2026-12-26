@@ -29,7 +29,7 @@ const id = [m.sky, m.glow, m.floor, m.key, m.rim, m.rim2].join(); if (this.look 
   wash(c: Color) { (light.rimColor.value as Color).set(this.look.rim).lerp(c, .55); (light.rimColor2.value as Color).set(this.look.rim2).lerp(c, .35); }
   update(scenes: Scene[]) {
     const d = light.dim.value as number, put = (l: DirectionalLight, v: Vector3, c: Color, p: number) => { l.position.copy(v).multiplyScalar(13).add(this.at); l.target.position.copy(this.at); l.target.updateMatrixWorld(); l.color.copy(c); l.intensity = p; };
-    put(this.key, light.key.value as Vector3, light.keyColor.value as Color, (light.power.value as number) * d * this.lift); put(this.rim, light.rim.value as Vector3, light.rimColor.value as Color, this.look.back * this.lift); put(this.rim2, light.rimLeft.value as Vector3, light.rimColor2.value as Color, this.look.back * .8 * this.lift); for (const s of scenes) s.environmentIntensity = this.look.fill * (.35 + .65 * d);
+    put(this.key, light.key.value as Vector3, light.keyColor.value as Color, (light.power.value as number) * d * this.lift); put(this.rim, light.rim.value as Vector3, light.rimColor.value as Color, this.look.back * 1.3 * this.lift); put(this.rim2, light.rimLeft.value as Vector3, light.rimColor2.value as Color, this.look.back * 1.05 * this.lift); for (const s of scenes) s.environmentIntensity = this.look.fill * (.35 + .65 * d);
   }
   // What shines on wet eyes, leather and metal: a dark sky, four banks of lamps and the ground.
   private bake(renderer: WebGPURenderer, m: Mood3) {

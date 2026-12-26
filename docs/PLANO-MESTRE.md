@@ -878,6 +878,16 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 ---
 
+### Etapa 15. Polimento
+
+**Pedido:** melhorar fundos, luz, personagens, roupas, personalização e efeitos sonoros, consertar o placar e recomendar os próximos passos visuais.
+
+**Feito na branch `evolucao`:** onze arenas refeitas com gente, arquibancadas e casas detalhadas; festa do gol na torcida; foco de câmera e névoa; motor de som novo; placar novo; dobras no tecido, raiz do cabelo e número do short corrigidos; vestiário com manequim; trailer, capa e miniaturas refeitos.
+
+**Próximos passos possíveis, cada um depende de aprovação:** movimento capturado; rostos escaneados; tecido simulado; sons gravados; câmera de replay; teste em celular de verdade.
+
+---
+
 ## 10. Metas de desempenho e qualidade
 
 | Item | Meta |

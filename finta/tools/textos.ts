@@ -1,7 +1,7 @@
 // Every Portuguese text a person can read, taken from the source. Run it to see what a language still lacks.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../src/', import.meta.url)), SKIP = /estudio|voices|render\/|lingua|trilha|sound\.ts|temas|feel\.ts|input\.ts|text\.ts/;
+const root = fileURLToPath(new URL('../src/', import.meta.url)), SKIP = /estudio|oficina|render\/|lingua|trilha|sound\.ts|temas|feel\.ts|input\.ts|text\.ts/;
 const TEXT = /[À-ú]|[A-Za-z,.!?0-9}] [a-zA-Z0-9{×]|^[A-ZÀ-Ú][a-zà-ú]+[!.]?$|^[A-Z]{4,}$/, NOT = /\.ts$|rgba?\(|gradient|\dpx|^M-?\d|cap \{|[=;]$|^(Key|Digit|Arrow|Numpad)|^[a-z.-]+$|^[a-z]+(\.[a-z-]+)+|^#|\bvar\(|x\.x|^\.|sans-serif|italic|^\w+:\d|tabindex|^(Space|Escape|HERO|FINTA 26|Português|English|Español)$|^[A-ZÀ-Ú]{10}|^ÚÃÕÇ/;
 export function texts(): string[] {
   const out = new Set<string>(), files = (readdirSync(root, { recursive: true }) as string[]).map(p => p.replaceAll('\\', '/')).filter(p => p.endsWith('.ts') && !SKIP.test(p)).sort();
