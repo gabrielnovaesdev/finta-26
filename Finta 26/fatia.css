@@ -1,0 +1,305 @@
+/* Vertical slice only: every rule needs html.fatia, set by rivals.js when the page opens with ?fatia=1. */
+.fatia .rival-card{position:absolute;left:50%;bottom:4%;translate:-50% 0;z-index:4;display:flex;align-items:center;gap:14px;
+  width:min(46%,430px);padding:0 18px 0 0;overflow:hidden;background:#0c1219e8;border:1px solid #ff829180;border-radius:8px;color:#f3f6fa;
+  font:600 clamp(11px,1.5cqw,15px)/1.3 var(--font-header);animation:rival-in .28s cubic-bezier(.2,.8,.2,1) both}
+.fatia .rival-card canvas{width:clamp(60px,10cqw,104px);height:auto;flex:none;background:linear-gradient(160deg,#3b2434,#171d29)}
+.fatia .rival-card small{display:block;color:#aab7c6;font-size:.85em}
+.fatia .rival-card strong{display:block;font:italic clamp(22px,3.4cqw,38px)/1 var(--display);color:#ff8291}
+.fatia .rival-card .traits{margin:4px 0 0}
+.fatia .rival-card i{font-style:normal;color:#69f5da}
+.fatia .rival-next{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 10px;width:100%;padding:8px 12px;border-radius:8px;
+  background:#070f1870;border:1px solid #69f5da55;font:600 13px/1.25 var(--font-header);text-align:left}
+.fatia .rival-next small{grid-column:1/-1;color:#aab7c6;font-size:12px}
+.fatia .rival-next strong{font:italic 1.25rem/1 var(--display);color:#69f5da}
+.fatia #map-choice:disabled{opacity:.7;cursor:not-allowed}
+@keyframes rival-in{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.fatia .rival-card{animation:none}}
+
+/* Ladder and contracts, inside the match setup dialog. */
+.fatia #difficulty-modal .modal-container{max-width:640px!important}
+.fatia .ladder,.fatia .contracts{display:grid;gap:8px}
+.fatia .ladder{grid-template-columns:repeat(4,1fr)}
+.fatia .contracts{grid-template-columns:repeat(3,1fr);margin-top:6px}
+.fatia #ladder .traits{margin:7px 0 8px;text-align:left;font:600 14px/1.3 var(--font-header);color:#f3f6fa}
+.fatia .setup{grid-template-columns:1fr!important}
+.fatia .setup label{display:flex;align-items:center;gap:10px}
+.fatia .setup select{width:auto;flex:1;margin:0;padding:7px 9px}
+.fatia #difficulty-modal .panel-header{margin-bottom:8px!important}
+.fatia #difficulty-modal .difficulty-options{margin-bottom:0!important}
+.fatia #difficulty-modal .difficulty-options .btn{padding-block:9px!important}
+.fatia #difficulty-modal .modal-actions{margin-top:10px!important;padding-top:0}
+.fatia #difficulty-modal .modal-container{padding-block:14px!important;max-height:97vh}
+.fatia .setup label:has(#map-choice){display:none}
+.fatia #ladder i{font-style:normal;color:#69f5da}
+.fatia #contracts{margin-bottom:10px;text-align:left}
+.fatia #contracts>small{color:#aab7c6;font:600 13px/1.3 var(--font-header)}
+.fatia .rung,.fatia .contract{display:block;padding:10px;text-align:left;cursor:pointer;color:#f3f6fa;background:#182330;border:1px solid #394858;border-radius:8px;transition:background-color .15s,border-color .15s}
+.fatia .rung strong,.fatia .contract strong{display:block;font:italic 1.1rem/1.1 var(--display)}
+.fatia .contract strong{font:800 14px/1.2 var(--font-header)}
+.fatia .rung small,.fatia .contract small{display:block;margin-top:3px;font:500 12px/1.25 var(--font-header);color:#aab7c6}
+.fatia .rung:hover:not(:disabled),.fatia .contract:hover{background:#223142;border-color:#5b7fae}
+.fatia .rung[aria-pressed=true],.fatia .contract[aria-pressed=true]{background:#12383a;border-color:#69f5da}
+.fatia .rung:focus-visible,.fatia .contract:focus-visible{outline:2px solid #69f5da;outline-offset:2px}
+.fatia .rung:disabled{cursor:not-allowed;opacity:.62}
+.fatia .rung.top:disabled{opacity:1;border-color:#94784f;color:#ffde92}
+.fatia .rung.beaten small{color:#69f5da}
+.fatia #difficulty-modal .difficulty-options{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+.fatia .contract-paid{display:flex;flex-wrap:wrap;gap:2px 10px;width:100%;padding:7px 12px;border-radius:8px;background:#070f1870;border:1px solid #7b8d9b55;font:600 13px/1.3 var(--font-header);text-align:left;color:#aab7c6}
+.fatia .contract-paid.ok{border-color:#f2c55c80}
+.fatia .contract-paid.ok strong{color:#f2c55c}
+@media(max-width:560px){.fatia .ladder{grid-template-columns:1fr 1fr}.fatia .contracts{grid-template-columns:1fr}}
+
+/* Pause: a button beside the way out and a sheet over the pitch. */
+.fatia #btn-pause{position:absolute;top:12px;left:190px;z-index:3;display:flex;align-items:center;gap:8px;height:36px;margin:0;padding:0 14px;font-size:.72rem;letter-spacing:1px;touch-action:none}
+.fatia #btn-pause i{width:10px;height:12px;border:solid currentColor;border-width:0 3px}
+.fatia .game-container:has(#game-result-screen[style*="flex"]) #btn-pause{visibility:hidden}
+.fatia #game-canvas:focus{outline:none}
+.fatia #pause-screen{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:10px;padding:16px;text-align:center;background:#060b12d9;color:#f3f6fa;font:600 14px/1.35 var(--font-header)}
+.fatia #pause-screen[hidden]{display:none}
+.fatia #pause-screen h2{margin:0;font:italic clamp(2rem,6cqw,3.4rem)/1 var(--display);color:#fff}
+.fatia .pause-rival strong{color:#ff8291}
+.fatia .pause-rival i{font-style:normal;color:#69f5da}
+.fatia #pause-screen .result-actions{grid-area:auto;width:min(100%,380px);margin:6px 0 0}
+.fatia #pause-screen .btn{min-height:48px}
+.fatia #pause-screen .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.fatia .pause-note,.fatia .pause-keys{color:#aab7c6;font-size:13px}
+.fatia #pause-screen .sound-panel{width:min(100%,380px);margin:8px 0 4px}
+@media(hover:none){.fatia .pause-keys{display:none}}
+@media(max-width:1024px){.fatia #btn-pause,.fatia #btn-game-exit-to-creator{top:8px;height:44px}.fatia #btn-pause{left:102px}}
+
+/* Copa Eclipse, second tab of the match dialog. */
+@media(min-width:561px){
+  .fatia #difficulty-modal[data-tab=desafio] .modal-body{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:center}
+  .fatia #difficulty-modal .modal-body>*{grid-column:1/-1;min-width:0}
+  .fatia #difficulty-modal .modal-body>.setup{grid-column:1}
+  .fatia #difficulty-modal .modal-body>.series{grid-column:2}
+  .fatia #difficulty-modal .modal-body>:is(.setup,.series){margin:0}
+  .fatia #difficulty-modal .modal-container h3{font-size:1.9rem!important}
+}
+.fatia .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border-radius:10px;background:#0c141d}
+.fatia .tabs button{min-height:40px;border:0;border-radius:7px;background:none;color:#aab7c6;font:800 14px/1 var(--font-header);cursor:pointer}
+.fatia .tabs button[aria-selected=true]{background:#223142;color:#fff}
+.fatia .tabs button:focus-visible,.fatia .cup-leave:focus-visible{outline:2px solid #69f5da;outline-offset:2px}
+.fatia #difficulty-modal[data-tab=desafio] #cup,.fatia #difficulty-modal[data-tab=copa] .modal-body>:not(.tabs,#cup){display:none!important}
+.fatia #cup{display:grid;gap:12px;text-align:left;font:600 14px/1.35 var(--font-header);color:#f3f6fa}
+.fatia #cup ol,.fatia #cup ul{margin:0;padding:0;list-style:none}
+.fatia #cup .contracts{margin:0}
+.fatia #cup .cup-go{min-height:48px;margin:0;padding:0 22px;white-space:nowrap}
+.fatia #cup li.rung{cursor:default;transition:none}
+.fatia #cup li.rung:hover{background:#182330;border-color:#394858}
+.fatia #cup li.rung.now,.fatia #cup li.rung.now:hover{background:#12383a;border-color:#69f5da}
+.fatia #cup .won small{color:#69f5da}
+.fatia #cup .tied small{color:#ffde92}
+.fatia #cup .lost small{color:#ff9aa6}
+.fatia .cup-next{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:8px;background:#0c141d}
+.fatia .cup-next strong{display:block;font:italic 1.6rem/1.05 var(--display)}
+.fatia .cup-next small{color:#aab7c6;font-size:12px}
+.fatia .cup-next .traits{margin-top:3px}
+.fatia .cup-next i{font-style:normal;color:#69f5da}
+.fatia .cup-columns{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}
+.fatia .cup-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fatia .cup-table th{padding:0 6px 5px;color:#aab7c6;font-size:12px;font-weight:600;text-align:right}
+.fatia .cup-table td{padding:7px 6px;border-top:1px solid #2b3948;text-align:right}
+.fatia .cup-table :is(th,td):nth-child(2){text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fatia .cup-table td:last-child{font-weight:800}
+.fatia .cup-table .me td{background:#12383a;color:#fff}
+.fatia .cup-goals{display:grid;gap:8px}
+.fatia .cup-goals li{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
+.fatia .cup-goals small{grid-row:2;color:#aab7c6;font-size:12px}
+.fatia .cup-goals b{grid-area:1/2;color:#aab7c6;font-size:12px;white-space:nowrap}
+.fatia .cup-goals .done :is(strong,b){color:#f2c55c}
+.fatia .cup-goals .failed strong{color:#8696a6}
+.fatia .cup-lead{color:#c9d3de}
+.fatia .cup-notice{color:#ffde92}
+.fatia .cup-leave{justify-self:start;min-height:32px;padding:0;border:0;background:none;color:#aab7c6;font:600 13px/1.3 var(--font-header);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:560px){.fatia .cup-columns{grid-template-columns:1fr}.fatia .cup-next{flex-wrap:wrap}.fatia #cup .cup-go{width:100%}.fatia .cup-table :is(th,td):nth-child(2){max-width:none}}
+
+/* The preview turns at once, so the selected view must not lag behind it. */
+.fatia .btn-view{transition:none}
+.fatia .items-grid[data-category] .item-card{background:linear-gradient(160deg,#5b6a7c,#2c3846)}
+
+/* Match presentation: one bar with both shirts, the pitch as large as the screen allows, the goal and the result. */
+.fatia{--display:'Barlow Condensed',Impact,'Arial Black',sans-serif;--lime:#69f5da}
+.fatia .saves-container{border-color:#ffffff24!important;box-shadow:none!important;background:#0d1522}
+.fatia .save-slot-card{border-color:#ffffff24;background:#16212e;box-shadow:none}
+.fatia #screen-saves{background:#070c16}
+.fatia #screen-game{padding:0;background:#070c16}
+.fatia .game-container{border:0;border-radius:0;box-shadow:none;background:#070c16}
+.fatia .canvas-wrapper{border:0;border-radius:10px;box-shadow:0 0 0 1px #ffffff1f}
+.fatia .game-hud{border:1px solid #ffffff24;border-radius:10px;background:#0d1522;box-shadow:none}
+.fatia :is(.hud-player,.hud-bot){letter-spacing:.01em;font-weight:700;min-width:0}
+.fatia :is(#game-player-name,#game-bot-name){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fatia #game-bot-name[data-level]::after{content:attr(data-level);margin-left:8px;color:#aab7c6;font-weight:600;font-size:.82em}
+.fatia .hud-player::before,.fatia .hud-bot::after{content:'';flex:none;width:14px;height:14px;border-radius:4px;background:var(--me,#f4d74a);box-shadow:0 0 0 1px #ffffff40}
+.fatia .hud-bot::after{background:var(--foe,#ff8291)}
+.fatia .game-hud .hud-score{margin:0 0 0 auto;min-width:44px;padding:0 6px;border:0;background:none;font:italic 2.5rem/1 var(--display)}
+.fatia .hud-bot .hud-score{margin:0 auto 0 0}
+.fatia .game-hud .hud-score{position:relative;padding-bottom:7px}
+.fatia .hud-score::after{content:'';position:absolute;left:50%;bottom:0;width:38px;height:4px;margin-left:-19px;background:linear-gradient(90deg,var(--me,#f4d74a) calc(var(--goals,0)*20%),#ffffff38 0);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,#0000 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,#0000 6px 8px)}
+.fatia .hud-bot .hud-score::after{background:linear-gradient(90deg,var(--foe,#ff8291) calc(var(--goals,0)*20%),#ffffff38 0)}
+.fatia #result-title[data-why]:not([data-why=""])::after{content:attr(data-why);display:block;margin-top:6px;color:#dbe3ec;font:600 15px/1.2 var(--font-header);letter-spacing:0}
+.fatia .rival-card>div{padding:8px 0}
+.fatia .rival-card em{display:block;margin-top:4px;color:#fff;font-style:normal;font-weight:700}
+.fatia .rulebook{margin:3px 0 6px}
+.fatia .win-rule{margin:6px 0 0;color:#dbe3ec;font:600 14px/1.35 var(--font-header);text-align:left}
+.fatia .pause-rule{color:#f3f6fa;font-size:14px}
+.fatia .hud-timer-wrapper{border-inline:1px solid #ffffff24;border-radius:0}
+.fatia .hud-center .hud-timer{min-width:2ch;color:#fff;text-align:center;font:2.1rem/1 var(--display);font-variant-numeric:tabular-nums}
+.fatia .hud-center .hud-timer.last{color:#ffb35c;animation:last-second .9s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes last-second{from{scale:1.28}}
+.fatia #venue{color:var(--place,#69f5da);text-transform:none;letter-spacing:0;font:700 14px/1.2 var(--font-header)}
+.fatia .power{text-transform:none;font-size:14px}
+.fatia #power-player{color:#8fe9fb}
+.fatia .rival-card strong,.fatia .pause-rival strong{color:var(--place,#ff8291)}
+.fatia .rival-card{border-color:#ffffff33}
+
+.fatia #game-countdown{top:38%;padding:0;clip-path:none;background:none;color:#fff;font:italic min(34cqh,19cqw,15rem)/1 var(--display);letter-spacing:0;-webkit-text-stroke:.07em #070c16;paint-order:stroke fill}
+.fatia #game-goal-banner{top:25%;left:0;display:flex;align-items:baseline;justify-content:center;gap:.22em;width:100%;padding:.02em 0 .06em;transform:translateY(-50%);clip-path:inset(0 100% 0 0);opacity:1;
+  background:var(--team,#f4d74a);color:#070c16;font:italic min(23cqh,13cqw,9.6rem)/.9 var(--display);letter-spacing:0;transition:clip-path .24s cubic-bezier(.2,.8,.2,1)}
+.fatia #game-goal-banner.active{transform:translateY(-50%);clip-path:inset(0)}
+.fatia #game-goal-banner:not(.active){visibility:hidden;transition:none}
+.fatia #game-goal-banner b{font-weight:800}
+.fatia #game-goal-banner span{font-size:.42em;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* The whole pitch becomes the result: who won stands on the left, the numbers and the next step on the right. */
+.fatia #game-result-screen{inset:0;transform:none;width:100%;max-width:none;height:100%;max-height:100%;justify-content:center;align-items:stretch;gap:12px;padding:20px 5% 20px 45%;border:0;border-radius:0;
+  background:radial-gradient(60% 90% at 21% 62%,color-mix(in srgb,var(--team,#69f5da) 26%,transparent),transparent 70%),linear-gradient(90deg,#070c1680,#070c16f2 46%);animation:result-in .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes result-in{from{opacity:0}}
+.fatia #podium{position:absolute;inset:0 auto 0 0;width:44%;max-height:none;margin:0;display:block;overflow:hidden}
+.fatia #podium canvas{position:absolute;left:50%;bottom:-3%;width:auto;height:101%;max-width:none;translate:-50% 0;filter:drop-shadow(0 14px 18px #000a)}
+.fatia #podium canvas:nth-child(1):nth-last-child(2){left:31%;height:88%}
+.fatia #podium canvas:nth-child(2){left:69%;height:88%}
+.fatia #winner-name{display:none}
+.fatia #game-result-screen #result-title{margin:0;text-align:left;font:italic 4rem/.85 var(--display);letter-spacing:0;text-transform:none;color:#fff;text-shadow:none}
+.fatia #game-result-screen #result-title.win{color:#69f5da}
+.fatia #game-result-screen #result-title.lose{color:#ff9aa6}
+.fatia #game-result-screen #result-desc{display:flex;align-items:center;gap:16px;font:italic 3.4rem/1 var(--display);white-space:pre;text-align:left}
+.fatia #result-desc::before,.fatia #result-desc::after{content:attr(data-me);overflow:hidden;text-overflow:ellipsis;font:700 16px/1.2 var(--font-header);letter-spacing:0;color:#dbe3ec}
+.fatia #result-desc::after{content:attr(data-foe)}
+.fatia #stats{font-size:16px;line-height:1.75}
+.fatia #stats span{display:flex;align-items:center;align-self:stretch!important;background:none;border-color:#ffffff1f}
+.fatia #stats span:nth-child(3n+1){text-align:left;color:#fff}
+.fatia #stats span:nth-child(3n){justify-content:flex-end;color:#fff}
+.fatia #stats span:nth-child(3n+2){justify-content:center;text-transform:none;letter-spacing:0;color:#aab7c6}
+.fatia .reward{border:0;padding:4px 0 0;letter-spacing:0}
+.fatia .reward strong{color:#69f5da;font-size:1.8rem}
+.fatia .reward i{background:linear-gradient(90deg,#69f5da var(--fill),#ffffff24 var(--fill))}
+.fatia .reward em{background:#69f5da}
+.fatia .rival-next,.fatia .contract-paid{border-color:#ffffff24;background:#0d1522d9}
+.fatia .result-actions .btn{min-height:50px}
+.fatia .btn-neon-blue,.fatia #btn-play-game{box-shadow:0 4px 0 #1f8f7d;background:#69f5da;color:#06231f}
+@container (max-height:430px){.fatia #podium{display:none}}
+@media(prefers-reduced-motion:reduce){.fatia .hud-center .hud-timer.last,.fatia #game-result-screen{animation:none}.fatia #game-goal-banner{transition:none}}
+
+/* Wide screen: everything above the pitch fits in one line. */
+@media(min-width:1025px){
+  .fatia .game-container{display:grid;grid-template:58px minmax(0,1fr)/auto auto minmax(0,1fr) minmax(420px,560px) minmax(0,1fr) auto;gap:0 12px;max-width:none;max-height:none;height:100%;padding:4px 18px 14px}
+  .fatia .game-container>*,.fatia #power-strip>*{grid-row:1;align-self:center}
+  .fatia #btn-game-exit-to-creator,.fatia #btn-pause{position:static;height:40px;margin:0!important;border-radius:9px}
+  .fatia #btn-game-exit-to-creator{grid-column:1;align-self:center!important}
+  .fatia #btn-pause{grid-column:2}
+  .fatia #power-strip{display:contents}
+  .fatia #power-player{grid-column:3;justify-content:flex-end}
+  .fatia #power-bot{grid-column:5;justify-content:flex-start}
+  .fatia .game-hud{grid-column:4;max-width:none;height:50px;margin:0;padding:0 16px}
+  .fatia #venue{position:static;grid-column:6}
+  .fatia .arena-space{grid-area:2/1/3/-1;align-self:stretch}
+  .fatia .canvas-wrapper{max-width:none}
+}
+
+/* Upright phone: the pitch keeps its shape; the pause and the result open to the whole height of the middle. */
+@media(max-width:700px) and (orientation:portrait){
+  .fatia #game-canvas{object-fit:contain}
+  .fatia .canvas-wrapper:has(#game-result-screen[style*="flex"]),.fatia .canvas-wrapper:has(#pause-screen:not([hidden])){aspect-ratio:auto;height:100%}
+  .fatia .game-hud{padding:0 10px}
+  .fatia :is(.hud-player,.hud-bot){gap:8px}
+  .fatia #game-bot-name[data-level]::after{display:none}
+  .fatia .hud-timer-wrapper{padding:0 8px}
+  .fatia .rival-card{width:94%}
+  .fatia .rival-card canvas{width:72px}
+  .fatia #game-result-screen{justify-content:flex-end;gap:9px;padding:0 18px 18px;background:radial-gradient(90% 40% at 50% 24%,color-mix(in srgb,var(--team,#69f5da) 26%,transparent),transparent 72%),#070c16f2;scrollbar-width:thin;scrollbar-color:#668496 #111720}
+  .fatia #podium{inset:0 0 auto;width:100%;height:calc(100% - 410px)}
+  .fatia #game-result-screen #result-title{font-size:3rem}
+  .fatia #game-result-screen #result-desc{font-size:2.6rem;gap:10px}
+}
+
+/* Phone in landscape: score in one slim bar, thumbs in the side columns, nothing over the pitch. */
+@media(max-width:1024px) and (max-height:540px) and (orientation:landscape){
+  .fatia:has(#screen-game.active),.fatia:has(#screen-game.active) body{overflow:hidden;height:100%}
+  .fatia #screen-game{padding:0}
+  .fatia .btn-touch{touch-action:none}
+  /* Result in two columns: the score on the left, what it earned and the next step on the right. */
+  .fatia #game-result-screen{padding:10px 18px;scrollbar-width:thin;scrollbar-color:#668496 #111720;background:#070c16ed}
+  .fatia #game-result-screen[style*="flex"]{display:grid!important;grid-template-columns:1fr 1.2fr;grid-auto-rows:auto;align-content:center;align-items:center;gap:7px 22px}
+  .fatia #podium,.fatia #winner-name{display:none}
+  .fatia #game-result-screen #result-title{grid-area:1/1;margin:0;font-size:2.2rem}
+  .fatia #game-result-screen #result-desc{grid-area:2/1;gap:9px;font-size:2.2rem}
+  .fatia #result-desc::before,.fatia #result-desc::after{font-size:12.5px}
+  .fatia #stats{grid-area:3/1/6/1;align-self:start}
+  .fatia #reward{grid-area:1/2/3/2;border:0;padding:0}
+  .fatia .contract-paid{grid-area:3/2}
+  .fatia .rival-next{grid-area:4/2}
+  .fatia .result-actions{grid-area:5/2;margin:0;width:100%}
+  .fatia .result-actions .btn{padding:12px 4px;font-size:13px}
+  .fatia .game-container{--thumb:clamp(92px,13.4vw,126px);display:grid;grid-template:36px minmax(0,1fr)/var(--thumb) minmax(0,1fr) var(--thumb);gap:0 6px;
+    max-width:none;max-height:none;padding:2px 6px 4px;border:0;border-radius:0;box-shadow:none}
+  .fatia #btn-game-exit-to-creator{position:static;grid-area:1/1;align-self:center;height:30px;margin:0!important;padding:0 8px!important;overflow:hidden;white-space:nowrap;font-size:0!important}
+  .fatia #btn-game-exit-to-creator::before{content:'◀ Sair';font-size:12px}
+  .fatia #difficulty-modal .panel-tag{display:none}
+  .fatia #difficulty-modal .modal-container h3{margin:0!important;font-size:1.4rem!important}
+  .fatia #difficulty-modal .panel-header{padding-bottom:6px}
+  .fatia #btn-pause{position:static;grid-area:2/3;align-self:start;justify-content:center;width:100%;height:48px;margin-top:6px;padding:0;border-radius:14px}
+  .fatia #pause-screen{gap:7px;padding:8px}
+  .fatia #venue{grid-area:1/3;position:static;align-self:center;text-align:right;font-size:11.5px;line-height:1.1}
+  .fatia #pause-screen .sound-panel label:nth-child(2),.fatia #pause-screen .sound-mute{display:none}
+  .fatia .game-hud{grid-area:1/2;align-self:center;max-width:none;height:32px;margin:0;padding:0 10px}
+  .fatia .game-hud .hud-score{font-size:1.5rem;min-width:28px;padding:0 4px 6px}
+  .fatia .hud-score::after{height:3px}
+  .fatia .game-hud .hud-timer{font-size:1.5rem}
+  .fatia .hud-timer-wrapper{padding:0 10px}
+  .fatia .hud-player,.fatia .hud-bot{gap:8px}
+  .fatia .arena-space{grid-area:2/2;height:100%}
+  .fatia #power-strip{grid-area:2/2;z-index:3;align-self:start;justify-self:center;width:70%;margin:6px 0 0;min-height:0;height:auto;pointer-events:none}
+  .fatia .mobile-controls{display:contents}
+  .fatia .dpad,.fatia .action-buttons{grid-row:2;align-self:end;z-index:3;padding-bottom:10px;gap:6px}
+  .fatia .dpad{grid-column:1}
+  .fatia .action-buttons{grid-column:3;flex-direction:column}
+  .fatia .dpad .btn-touch{flex:1;width:auto;min-width:0;height:84px;border-radius:14px}
+  .fatia .action-buttons .btn-touch{width:100%;height:68px;border-radius:14px;font-size:13px}
+}
+
+/* Training: the score bar gives its place to the three skills, and the task is written over the sky. */
+.fatia .training-bar{display:none}
+.fatia [data-training] :is(.game-hud,#power-bot){display:none}
+.fatia [data-training] .training-bar{display:flex;align-items:center;justify-content:center;gap:26px;width:100%;max-width:560px;height:50px;border:1px solid #ffffff24;border-radius:10px;background:#0d1522;color:#aab7c6;font:700 15px/1 var(--font-header)}
+.fatia .training-bar span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.fatia .training-bar i{width:14px;height:6px;border-radius:2px;background:#ffffff2e}
+.fatia .training-bar span i:first-of-type{margin-left:4px}
+.fatia .training-bar .now{color:#fff}
+.fatia .training-bar .now i{background:none;box-shadow:inset 0 0 0 1.5px #fff}
+.fatia .training-bar .won{color:#69f5da}
+.fatia .training-bar i.won{background:#69f5da!important;box-shadow:none!important}
+.fatia .training-cue{position:absolute;left:0;right:0;top:3.5%;z-index:3;display:grid;gap:4px;padding:0 4%;text-align:center;pointer-events:none;text-wrap:balance}
+.fatia .training-cue[hidden]{display:none}
+.fatia .training-cue strong{font:italic clamp(20px,4.1cqw,46px)/1 var(--display);color:#fff;-webkit-text-stroke:.12em #070c16;paint-order:stroke fill}
+.fatia .training-cue span{font:600 clamp(12px,1.55cqw,17px)/1.3 var(--font-header);color:#f3f6fa;text-shadow:0 0 3px #070c16,0 1px 5px #070c16,0 0 10px #070c16}
+.fatia .training-cue b{font-weight:800}
+@media(hover:none){.fatia .training-cue b{display:none}}
+.fatia .training-cue[data-tone=pass] strong{color:#69f5da}
+.fatia .training-cue[data-tone=miss] strong{color:#ffde92}
+.fatia #training-end{position:absolute;inset:0;z-index:20;display:grid;align-content:center;justify-items:center;gap:12px;padding:16px;background:#070c16d9;color:#f3f6fa;text-align:center}
+.fatia #training-end[hidden]{display:none}
+.fatia #training-end h2{margin:0;font:italic clamp(2.2rem,7cqw,4.6rem)/.9 var(--display);color:#69f5da}
+.fatia #training-end p{margin:0;max-width:46ch;font:600 clamp(13px,1.6cqw,17px)/1.4 var(--font-header);text-wrap:balance}
+.fatia #training-end .result-actions{grid-area:auto;grid-template-columns:repeat(3,1fr);width:min(100%,520px);margin:8px 0 0}
+.fatia #training-end .btn{min-height:50px}
+.fatia #training-end .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(min-width:1025px){.fatia .training-bar{grid-column:4;grid-row:1;align-self:center}}
+@media(max-width:700px) and (orientation:portrait){
+  .fatia [data-training] .training-bar{gap:14px;font-size:13px}
+  .fatia .canvas-wrapper:has(#training-end:not([hidden])){aspect-ratio:auto;height:100%}
+}
+@media(max-width:1024px) and (max-height:540px) and (orientation:landscape){
+  .fatia [data-training] .training-bar{grid-area:1/2;align-self:center;justify-self:center;height:32px;font-size:13px}
+}

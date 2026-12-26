@@ -50,9 +50,9 @@ const Progress = (() => {
     }
 
     // Reward a finished match and report what changed for the result screen.
-    function finish({ result, goals, powers, difficulty }) {
+    function finish({ result, goals, powers, difficulty, bonus = 0 }) {
         const before = { ...data }, lvl = level().level;
-        let gain = { win: 100, tie: 40, loss: 20 }[result] + goals * 15 + powers * 10;
+        let gain = { win: 100, tie: 40, loss: 20 }[result] + goals * 15 + powers * 10 + bonus;
         if (result === 'win') {
             data.streak++;
             data.wins++;
@@ -70,6 +70,12 @@ const Progress = (() => {
         return { gain, streak: data.streak, from: lvl, ...level(), opened };
     }
 
+    // Ladder step reached in the slice. Saves made before it have no rung and start at zero.
+    function climb(step) { data.rung = Math.max(data.rung || 0, step); save(); }
+    // Beating the DEUS rival opens the whole ladder, also in saves older than it.
+    function rung() { return data.proWins > 0 ? 4 : data.rung || 0; }
+    // Another tab may have saved since this one opened.
+    function reload() { data = load(); }
     function reset() { data = { ...blank, owned: [] }; save(); }
-    return { get data() { return data; }, level, unlocked, requirement, finish, reset, need, adopt, wearable, open };
+    return { get data() { return data; }, level, unlocked, requirement, finish, climb, rung, reload, reset, need, adopt, wearable, open };
 })();

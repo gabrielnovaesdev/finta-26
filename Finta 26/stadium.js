@@ -104,6 +104,7 @@ const Stadium=(()=>{
  }
  function draw(c,map,t){
     const theme=map.bgStyle;
+    if(SLICE)return Arena.draw(c,theme,t,map.platforms);
     if(!cache[theme]){
         const layer=document.createElement('canvas');
         layer.width=1120;layer.height=630;

@@ -755,6 +755,8 @@ let gameCanvas = document.getElementById('game-canvas');
 let gameCtx = gameCanvas ? gameCanvas.getContext('2d') : null;
 let gameLoopId = null;
 const PHYSICS_STEP_MS = 1000 / 60;
+// Match timers. In the slice they stop and go on with the pause.
+const Timers = SLICE ? Pause : { every: (run, ms) => setInterval(run, ms), after: (run, ms) => setTimeout(run, ms), clear: id => clearInterval(id) };
 let lastFrameTime = null;
 let physicsRemainder = 0;
 let gameCountdownInterval = null;
@@ -763,7 +765,7 @@ let isGameCountdown = false;
 let isGoalScored = false;
 let goalTimeout;
 // Athletes ~80 px tall; CHAR_SCALE maps the 256 px kit drawing onto them.
-const CHAR_SCALE = 0.397 * 80 / 85;
+const CHAR_SCALE = BODY.scale;
 const BALL_GROUND_BOUNCE = 0.68;
 
 let keys = {};
@@ -774,6 +776,7 @@ const GAME_HEIGHT = 630;
 const PITCH_GROUND_Y = 540;
 const GOAL_WIDTH = 70;
 const GOAL_HEIGHT = 175;
+const GOALS_TO_WIN = 5; // the match ends at once
 
 
 // Placar de Sessão / Vitórias Acumuladas
@@ -827,7 +830,7 @@ let soccerState = {
         y: 100,
         vx: 0,
         vy: 0,
-        radius: 16,
+        radius: BODY.ball,
         elasticity: 0.84, // Quique altíssimo
         gravity: 0.165,   // Bola leve
         angle: 0
@@ -835,11 +838,11 @@ let soccerState = {
     charGravity: 0.65,    // Gravidade dos personagens (pulo mais firme)
     player: {
         x: 150,
-        y: PITCH_GROUND_Y - 80,
+        y: PITCH_GROUND_Y - BODY.height,
         vx: 0,
         vy: 0,
         width: 89,
-        height: 80,
+        height: BODY.height,
         scale: CHAR_SCALE,
         isGrounded: false,
         facing: 1, // 1 = right, -1 = left
@@ -849,11 +852,11 @@ let soccerState = {
     },
     bot: {
         x: GAME_WIDTH - 150 - 89,
-        y: PITCH_GROUND_Y - 80,
+        y: PITCH_GROUND_Y - BODY.height,
         vx: 0,
         vy: 0,
         width: 89,
-        height: 80,
+        height: BODY.height,
         scale: CHAR_SCALE,
         isGrounded: false,
         facing: -1,
@@ -883,6 +886,7 @@ document.addEventListener('visibilitychange', () => {
 // Keyboard inputs binding
 window.addEventListener('keydown', (e) => {
     if (soccerState.active) {
+        if (SLICE && Pause.key(e)) return;
         if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
             e.preventDefault();
         }
@@ -966,7 +970,11 @@ async function startHeadSoccerGame() {
     soccerState.playerName = avatarState.nome || "HERO";
     
     // Setup Bot
-    const botSetup = generateRandomBotState();
+    const cup = soccerState.cup = SLICE ? Cup.take() : null;
+    if (cup) soccerState.difficulty = cup.level;
+    soccerState.rival = cup ? cup.rival : SLICE ? Rivals.choose(soccerState.difficulty) : null;
+    const botSetup = soccerState.rival ? Rivals.dress(soccerState.rival, avatarState) : generateRandomBotState();
+    if (soccerState.rival) currentMapIndex = soccerState.rival.arena;
     soccerState.botName = botSetup.nome || "RIVAL";
     
     const diffLabel = (BOT_LEVELS[soccerState.difficulty] || BOT_LEVELS.normal).label;
@@ -984,7 +992,7 @@ async function startHeadSoccerGame() {
 
     // Tempo da partida personalizável
     const timeSelect = document.getElementById('game-time-select');
-    const selectedTimer = timeSelect ? parseInt(timeSelect.value) : 90;
+    const selectedTimer = cup ? cup.time : timeSelect ? parseInt(timeSelect.value) : 90;
     
     // Reset Scores, Timers & Session Wins display
     soccerState.playerScore = 0;
@@ -1009,14 +1017,18 @@ async function startHeadSoccerGame() {
     soccerState.active = true;
     
     startCountdown();
+    if (SLICE) { Show.start(); Rivals.intro(soccerState.rival, cup?.note); }
 }
 
 function cancelRoundTimers() {
     Powers.reset();
-    clearTimeout(goalTimeout);
+    if (SLICE) Training.stop();
+    if (SLICE) Rivals.hide();
+    if (SLICE) Pause.reset();
+    Timers.clear(goalTimeout);
     cameraShakeTime = 0;
-    clearInterval(gameCountdownInterval);
-    clearInterval(matchTimerInterval);
+    Timers.clear(gameCountdownInterval);
+    Timers.clear(matchTimerInterval);
     isGameCountdown = isGoalScored = false;
     document.getElementById('game-goal-banner').classList.remove('active');
     document.getElementById('game-countdown').classList.remove('active');
@@ -1032,15 +1044,15 @@ function startCountdown(restart = false) {
     countDiv.innerText = restart ? "GO!" : "3";
     countDiv.classList.add('active');
     
-    if (gameCountdownInterval) clearInterval(gameCountdownInterval);
-    gameCountdownInterval = setInterval(() => {
+    if (gameCountdownInterval) Timers.clear(gameCountdownInterval);
+    gameCountdownInterval = Timers.every(() => {
         soccerState.countdown--;
         if(soccerState.countdown>=0)AudioSynth.play(soccerState.countdown?'count':'start');
         
         if (soccerState.countdown === 0) {
             countDiv.innerText = "GO!";
         } else if (soccerState.countdown < 0) {
-            clearInterval(gameCountdownInterval);
+            Timers.clear(gameCountdownInterval);
             countDiv.classList.remove('active');
             isGameCountdown = false;
             
@@ -1058,11 +1070,12 @@ function startCountdown(restart = false) {
 }
 
 function startGameClock() {
-    if (matchTimerInterval) clearInterval(matchTimerInterval);
-    matchTimerInterval = setInterval(() => {
+    if (matchTimerInterval) Timers.clear(matchTimerInterval);
+    matchTimerInterval = Timers.every(() => {
         if (!isGameCountdown && !isGoalScored && soccerState.active) {
             soccerState.timer--;
             document.getElementById('game-timer').innerText = soccerState.timer;
+            if (SLICE) Show.clock(soccerState.timer);
             
             if (soccerState.timer <= 0) {
                 endGameMatch();
@@ -1074,11 +1087,15 @@ function startGameClock() {
 function endGameMatch() {
     Powers.stats();
     const result = soccerState.playerScore > soccerState.botScore ? 'win' : soccerState.playerScore < soccerState.botScore ? 'loss' : 'tie';
-    showReward(Progress.finish({result, goals: soccerState.playerScore, powers: Powers.state.stats.player[2], difficulty: soccerState.difficulty}));
+    const summary = {result, goals: soccerState.playerScore, conceded: soccerState.botScore, powers: Powers.state.stats.player[2], difficulty: soccerState.difficulty};
+    const cup = soccerState.cup;
+    showReward(Progress.finish({...summary, bonus: !SLICE ? 0 : cup ? Cup.settle(summary) : Career.settle(summary)}));
+    if (cup) Cup.result();
+    else if (SLICE) Rivals.result(result, soccerState.rival);
     Powers.reset();
     soccerState.active = false;
     clearGameInput();
-    clearInterval(matchTimerInterval);
+    Timers.clear(matchTimerInterval);
     if (gameLoopId) {
         cancelAnimationFrame(gameLoopId);
         gameLoopId = null;
@@ -1104,7 +1121,7 @@ function endGameMatch() {
     if (soccerState.playerScore > soccerState.botScore) {
         resultTitle.innerText = "VITÓRIA!";
         resultTitle.className = "win";
-        AudioSynth.play('save');
+        AudioSynth.play(SLICE ? 'win' : 'save');
         
         // Adiciona vitória ao jogador
         sessionWins.player++;
@@ -1112,7 +1129,7 @@ function endGameMatch() {
     } else if (soccerState.playerScore < soccerState.botScore) {
         resultTitle.innerText = "DERROTA";
         resultTitle.className = "lose";
-        AudioSynth.play('back');
+        AudioSynth.play(SLICE ? 'loss' : 'back');
         
         // Adiciona vitória ao bot
         sessionWins.bot++;
@@ -1120,8 +1137,9 @@ function endGameMatch() {
     } else {
         resultTitle.innerText = "EMPATE!";
         resultTitle.className = "";
-        AudioSynth.play('random');
+        AudioSynth.play(SLICE ? 'draw' : 'random');
     }
+    if (SLICE) Show.result();
 }
 
 // Career panel shared by the menu and the result screen.
@@ -1151,7 +1169,7 @@ function showReward(r){
         if(tier==='DEUS')tag.className='deus';
         el.append(tag);
     }
-    if(r.level>r.from||r.opened.length)AudioSynth.play('save');
+    if(r.level>r.from||r.opened.length)AudioSynth.play(SLICE?'level':'save');
     renderCareer();
 }
 
@@ -1189,12 +1207,13 @@ function resetPositions() {
 }
 
 function bufferJump(){
+    if (SLICE && Pause.frozen) return;
     if (soccerState.active && !isGoalScored && !isGameCountdown) soccerState.player.jumpBuffer=6;
 }
 
 function jump(side) {
     const char=soccerState[side];
-    char.vy=-6.8*(Powers.state.buffs[side]?.type==='jump'?Math.sqrt(1.35):1);
+    char.vy=-BODY.jump*(Powers.state.buffs[side]?.type==='jump'?Math.sqrt(1.35):1);
     char.grace=char.jumpBuffer=0;
     AudioSynth.play("jump");
     char.isGrounded=false;
@@ -1202,6 +1221,7 @@ function jump(side) {
 }
 
 function triggerKick(side) {
+    if (SLICE && Pause.frozen) return;
     if(soccerState.active && !isGoalScored && !isGameCountdown) soccerState[side].kickBuffer=6;
 }
 
@@ -1290,14 +1310,22 @@ function resolveBallPlatformCollision(ball) {
     for (let platform of map.platforms) {
         // Encontrar ponto mais próximo na caixa AABB da plataforma
         const closestX = Math.max(platform.x, Math.min(ball.x, platform.x + platform.width));
-        const closestY = Math.max(platform.y, Math.min(ball.y, platform.y + platform.height));
+        let closestY = Math.max(platform.y, Math.min(ball.y, platform.y + platform.height));
         
         const dx = ball.x - closestX;
-        const dy = ball.y - closestY;
-        const dist = Math.sqrt(dx*dx + dy*dy);
+        let dy = ball.y - closestY;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        if (SLICE && !dist) {
+            // A body squeezed the centre into the platform: it leaves by the nearest face.
+            const under = ball.y > platform.y + platform.height / 2;
+            closestY = platform.y + (under ? platform.height : 0);
+            dist = 1e-9;
+            dy = under ? dist : -dist;
+        }
         
         if (dist < ball.radius && dist > 0) {
             Powers.contact();
+            if (SLICE && Math.hypot(ball.vx, ball.vy) > 1.5) AudioSynth.play('deck', Math.hypot(ball.vx, ball.vy) / 12);
             const nx = dx / dist;
             const ny = dy / dist;
             
@@ -1337,13 +1365,13 @@ function resolvePlayerBotCollision() {
     const b = soccerState.bot;
     
     // Dimensões do colisor com pequena margem interna nos ombros para um toque mais suave
-    const pMinX = p.x + 8;
-    const pMaxX = p.x + p.width - 8;
+    const pMinX = p.x + BODY.side;
+    const pMaxX = p.x + p.width - BODY.side;
     const pMinY = p.y;
     const pMaxY = p.y + p.height;
     
-    const bMinX = b.x + 8;
-    const bMaxX = b.x + b.width - 8;
+    const bMinX = b.x + BODY.side;
+    const bMaxX = b.x + b.width - BODY.side;
     const bMinY = b.y;
     const bMaxY = b.y + b.height;
     
@@ -1465,7 +1493,7 @@ function updatePhysics() {
     }
 
     // Resolve character-to-character physics collision
-    resolvePlayerBotCollision();
+    if (!soccerState.training) resolvePlayerBotCollision();
     
     stepKick(player);
     stepKick(bot);
@@ -1509,9 +1537,9 @@ function updatePhysics() {
     ball.angle = ((ball.angle || 0) + ball.vx / ball.radius) % (2*Math.PI);
     const {x:oldX,y:oldY}=ball;
     const flight=Powers.state.flight;
-    Powers.freeStep(ball,flight,flight?Powers.state.tick-flight.start:0);
     ball.elasticity=Powers.bounce(.84);
-    resolveBallPlatformCollision(ball);
+    Powers.travel(ball,flight,flight?Powers.state.tick-flight.start:0,resolveBallPlatformCollision);
+    if(!SLICE)resolveBallPlatformCollision(ball);
     if(ball.y+ball.radius>=PITCH_GROUND_Y){
         Powers.contact();
         if(ball.vy>2)AudioSynth.play("bounce",Math.min(1,ball.vy/10));
@@ -1536,13 +1564,14 @@ function updatePhysics() {
         }else strike(a?'player':'bot',ball);
     }else{
         const first=resolvePlayerBallCollision(player);
-        const second=resolvePlayerBallCollision(bot);
+        const second=!soccerState.training&&resolvePlayerBallCollision(bot);
         if(first&&second){
             // Separate a trapped ball above the shoulders instead of ping-ponging inside both bodies.
             ball.y=Math.max(ball.radius,Math.min(player.y,bot.y)-ball.radius-1);
             ball.vy=-4;
             Powers.state.owner=null;
         }
+        if(SLICE)resolveBallPlatformCollision(ball); // A head cannot push the ball through a platform.
         ball.y=Math.min(PITCH_GROUND_Y-ball.radius,Math.max(ball.radius,ball.y));
         ball.x=Math.max(ball.radius,Math.min(GAME_WIDTH-ball.radius,ball.x));
         Powers.collect(oldX,oldY,ball);
@@ -1551,6 +1580,8 @@ function updatePhysics() {
     if(speed>22){ball.vx*=22/speed;ball.vy*=22/speed}
     if(ball.x<GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.player+ball.radius+2)triggerGoal('bot');
     else if(ball.x>GAME_WIDTH-GOAL_WIDTH && ball.y>PITCH_GROUND_Y-Powers.state.bars.bot+ball.radius+2)triggerGoal('player');
+
+    if (soccerState.training) Training.step();
 
     if (ball.comet > 0) ball.comet--;
     // Record ball trail
@@ -1603,22 +1634,24 @@ function resolvePlayerBallCollision(char) {
     const ball = soccerState.ball;
     
     const side=char===soccerState.player?'player':'bot';
-    const k=char.scale/.397, hr=20*k, half=16*k;
+    const hr=BODY.headR, half=BODY.torsoHalf;
     const cx=char.x+char.width/2;
-    const cy=char.y+19*k;
+    const cy=char.y+BODY.headY;
     const dx=ball.x-cx,dy=ball.y-cy;
     const distance=Math.hypot(dx,dy);
     const head=distance<ball.radius+hr;
     const x=Math.max(cx-half,Math.min(cx+half,ball.x));
-    const y=Math.max(char.y+36*k,Math.min(char.y+char.height-1,ball.y));
+    const y=Math.max(char.y+BODY.torsoTop,Math.min(char.y+char.height-1,ball.y));
     const torso=Math.hypot(ball.x-x,ball.y-y);
     if(!head&&torso>=ball.radius)return false;
     Powers.contact(side);
+    if(soccerState.training)Training.touch(head?'head':'body');
     const nx=head?(distance?dx/distance:0):(torso?(ball.x-x)/torso:Math.sign(ball.x-cx)||char.facing);
     const ny=head?(distance?dy/distance:-1):(torso?(ball.y-y)/torso:0);
     ball.x=head?cx+nx*(ball.radius+hr):(torso?x:cx+half*nx)+nx*ball.radius;
     ball.y=head?cy+ny*(ball.radius+hr):y+ny*ball.radius;
     const dot=Math.min(0,ball.vx*nx+ball.vy*ny);
+    if (SLICE && dot < -1.2) AudioSynth.play(head ? 'header' : 'body', -dot / 11);
     ball.vx-=1.65*dot*nx;
     ball.vy-=1.65*dot*ny;
     const transfer=head ? .5 : .4;
@@ -1636,6 +1669,7 @@ function kickContact(char,ball){
 function strike(side,ball){
     const char=soccerState[side],foot=Kit.foot(char,char.frame),prev=Kit.foot(char,char.frame-1);
     char.hit=true;
+    if(soccerState.training)Training.touch('kick');
     const lift=Math.max(0,Math.min(1,(prev.y-foot.y)/12));
     const forward=Math.max(0,Math.min(1,(foot.x-prev.x)*char.facing/25));
     ball.vx=char.facing*(9.5+forward*1.3);
@@ -1654,11 +1688,13 @@ function strike(side,ball){
 
 let goalStart = 0;
 function triggerGoal(scorer) {
+    if (soccerState.training) return Training.goal(scorer);
     Powers.reset();
     goalStart = performance.now();
     isGoalScored = true;
     
-    AudioSynth.playGoalSFX();
+    AudioSynth.playGoalSFX(scorer);
+    if (SLICE) Show.goal(scorer);
     
     // Trigger screen camera vibration
     cameraShakeTime = reducedMotion.matches ? 0 : 10;
@@ -1686,17 +1722,17 @@ function triggerGoal(scorer) {
     const goalBanner = document.getElementById('game-goal-banner');
     goalBanner.classList.add('active');
     
-    goalTimeout = setTimeout(() => {
+    goalTimeout = Timers.after(() => {
         goalBanner.classList.remove('active');
         
-        if (soccerState.playerScore >= 5 || soccerState.botScore >= 5) {
+        if (soccerState.playerScore >= GOALS_TO_WIN || soccerState.botScore >= GOALS_TO_WIN) {
             isGoalScored = false;
             endGameMatch();
         } else if (soccerState.active) {
             resetPositions();
             isGameCountdown = true;
             isGoalScored = false;
-            goalTimeout = setTimeout(() => startCountdown(true), 200);
+            goalTimeout = Timers.after(() => startCountdown(true), 200);
         }
     }, 1200);
 }
@@ -1706,20 +1742,24 @@ function drawSoccerScene() {
     if (!gameCtx) return;
     
     // Apply camera shake if active
+    if (SLICE) Camera.fit(gameCanvas);
     gameCtx.save();
+    if (SLICE) gameCtx.scale(gameCanvas.width / GAME_WIDTH, gameCanvas.width / GAME_WIDTH);
     if (cameraShakeTime > 0) {
         const shakeX = (Math.random() - 0.5) * 8;
         const shakeY = (Math.random() - 0.5) * 8;
         gameCtx.translate(shakeX, shakeY);
     }
     
+    if (SLICE) Camera.apply(gameCtx, soccerState, performance.now(), reducedMotion.matches);
+
     const activeMap = maps[currentMapIndex];
     const bgStyle = activeMap.bgStyle;
     
     Stadium.draw(gameCtx, activeMap, reducedMotion.matches ? 0 : performance.now());
     for (const p of [...steamParticles, ...jumpParticles]) {
         gameCtx.globalAlpha = Math.max(0, p.alpha);
-        gameCtx.fillStyle = p.color || '#ffffff6b';
+        gameCtx.fillStyle = SLICE ? '#dfe9e06b' : p.color || '#ffffff6b';
         gameCtx.beginPath();
         gameCtx.arc(p.x,p.y,p.radius || p.size || 3,0,Math.PI*2);
         gameCtx.fill();
@@ -1735,8 +1775,9 @@ function drawSoccerScene() {
     }
 
     // --- 6. SHADOWS UNDERNEATH PLAYERS ---
+    if (soccerState.training) Training.draw(gameCtx);
     drawPlayerShadow(gameCtx, soccerState.player);
-    drawPlayerShadow(gameCtx, soccerState.bot);
+    if (!soccerState.training) drawPlayerShadow(gameCtx, soccerState.bot);
 
     // Full DEUS set scoring: a short solar eclipse over the stadium behind the scorer.
     for (const char of [soccerState.player, soccerState.bot]) {
@@ -1760,11 +1801,11 @@ function drawSoccerScene() {
         }
     }
     drawCharacter(gameCtx, soccerState.player);
-    drawCharacter(gameCtx, soccerState.bot);
+    if (!soccerState.training) drawCharacter(gameCtx, soccerState.bot);
 
     // --- 8. NAME TAGS ABOVE HEADS ---
     drawCharacterNameTag(gameCtx, soccerState.player, soccerState.playerName, bgStyle === 'neon' ? '#00f0ff' : '#00ffcc');
-    drawCharacterNameTag(gameCtx, soccerState.bot, soccerState.botName, bgStyle === 'neon' ? '#ff00ff' : '#ffd700');
+    if (!soccerState.training) drawCharacterNameTag(gameCtx, soccerState.bot, soccerState.botName, bgStyle === 'neon' ? '#ff00ff' : '#ffd700');
     
     // Ball shadow and trails
     const ball = soccerState.ball;
@@ -1797,7 +1838,7 @@ function drawSoccerScene() {
             gameCtx.save();
             gameCtx.beginPath();
             gameCtx.arc(pos.x, pos.y, ball.radius * ratio, 0, 2 * Math.PI);
-            gameCtx.fillStyle = bgStyle === 'neon' ? `rgba(0, 240, 255, ${0.25 * ratio})` : `rgba(255, 215, 0, ${0.22 * ratio})`;
+            gameCtx.fillStyle = SLICE ? `rgba(219, 232, 250, ${0.2 * ratio})` : bgStyle === 'neon' ? `rgba(0, 240, 255, ${0.25 * ratio})` : `rgba(255, 215, 0, ${0.22 * ratio})`;
             gameCtx.fill();
             gameCtx.restore();
         }
@@ -1806,8 +1847,11 @@ function drawSoccerScene() {
     gameCtx.save();
     gameCtx.translate(ball.x, ball.y);
     if(!reducedMotion.matches&&Powers.state.freeze)gameCtx.scale(.89,1.12);
-    gameCtx.rotate(ball.angle || 0);
-    drawMatchBall(gameCtx,ball.radius);
+    if (SLICE) drawLitBall(gameCtx, ball.radius, ball.angle || 0, ball.comet > 0);
+    else {
+        gameCtx.rotate(ball.angle || 0);
+        drawMatchBall(gameCtx,ball.radius);
+    }
     gameCtx.restore();
     if (isGoalScored && !reducedMotion.matches) {
         const age = (performance.now() - goalStart) / 1000;
@@ -1818,7 +1862,7 @@ function drawSoccerScene() {
             gameCtx.save();
             gameCtx.translate(x,y);
             gameCtx.rotate(i+age*8);
-            gameCtx.fillStyle=['#ffe339','#3affce','#ff606d','#fafafa'][i%4];
+            gameCtx.fillStyle=(SLICE?Show.confetti:['#ffe339','#3affce','#ff606d','#fafafa'])[i%4];
             gameCtx.fillRect(-4,-2,9,5);
             gameCtx.restore();
         }
@@ -1849,7 +1893,7 @@ function drawPlayerShadow(ctx, char) {
     
     if (heightAboveSurface < maxDistance) {
         const factor = 1 - (heightAboveSurface / maxDistance);
-        const shadowWidth = (char.width * 0.5) * factor;
+        const shadowWidth = (char.width * BODY.shadow) * factor;
         const shadowHeight = 6 * factor;
         const opacity = 0.4 * factor;
         
@@ -1879,12 +1923,13 @@ function drawPlayerShadow(ctx, char) {
 
 
 function drawCharacterNameTag(ctx, char, name, color) {
+    if (SLICE) return Show.tag(ctx, char, name);
     ctx.save();
     ctx.font = '600 11px Outfit, Rajdhani, sans-serif';
     const label = name.toUpperCase();
     const width = Math.min(190, Math.max(72, Math.ceil(ctx.measureText(label).width) + 18));
     const left = Math.max(3, Math.min(GAME_WIDTH - width - 3, char.x + (char.width - width) / 2));
-    const top = Math.max(3, char.y - 29);
+    const top = Math.max(3, char.y - BODY.tag);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
     ctx.fillRect(left, top, width, 18);
     ctx.strokeStyle = color;
@@ -1899,6 +1944,7 @@ function drawCharacterNameTag(ctx, char, name, color) {
 
 // Play the full follow-through after a single valid hit.
 function drawCharacter(ctx, char) {
+    if (SLICE) return Athlete.match(ctx, char);
     const t = performance.now() / 1000;
     const move = !isGameCountdown && char.isGrounded && Math.abs(char.vx)>0.1;
     const reduced = reducedMotion.matches;
@@ -1929,6 +1975,22 @@ function advancePhysics(timestamp) {
     lastFrameTime = timestamp;
 }
 
+// The pause stops the loop between two frames. On the way back the last frame moves with it, so physics and
+// match timers agree on how much was played.
+function holdMatch() {
+    cancelAnimationFrame(gameLoopId);
+    gameLoopId = null;
+}
+function resumeMatch(ms) {
+    goalStart += ms;
+    if (lastFrameTime !== null) lastFrameTime += ms;
+    gameLoopId = requestAnimationFrame(timestamp => {
+        // The browser may stamp this frame a little before the resume.
+        if (lastFrameTime > timestamp) lastFrameTime = timestamp;
+        gameLoop(timestamp);
+    });
+}
+
 function gameLoop(timestamp) {
     if (!soccerState.active && !isGameCountdown) {
         gameLoopId = null;
@@ -1936,6 +1998,7 @@ function gameLoop(timestamp) {
     }
     
     advancePhysics(timestamp);
+    if (SLICE) Sound.follow(soccerState, !isGameCountdown && !isGoalScored);
     drawSoccerScene();
     
     gameLoopId = requestAnimationFrame(gameLoop);
@@ -2038,6 +2101,7 @@ function initGameModeTriggers() {
     
     if (btnRestart) {
         btnRestart.addEventListener('click', () => {
+            if (soccerState.cup) return Cup.open();
             AudioSynth.play('tap');
             startHeadSoccerGame();
         });
@@ -2067,8 +2131,9 @@ function initGameModeTriggers() {
             gameLoopId = null;
             cancelRoundTimers();
             
-            // Return to character creator cabin
-            openCreator();
+            // Return to character creator cabin. In the slice the hub is home.
+            if (SLICE) { showScreen(DOM.screenMenu); checkExistingSave(); }
+            else openCreator();
         });
     }
 

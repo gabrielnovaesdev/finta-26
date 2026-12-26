@@ -84,7 +84,7 @@ const Powers = (() => {
             if(type==='elastic')state.flight={side,type,start,end:state.buffs[side].end};
         }
         state.stats[side][2]++;
-        AudioSynth.play("power");
+        AudioSynth.play(SLICE&&side==='bot'?"stolen":"power");
         state.item=state.credit=null;
         hud();
         try{
@@ -129,6 +129,16 @@ const Powers = (() => {
         b.vy+=gravity(b,f,age);b.vx*=.992;b.vy*=.995;
         const k=Math.min(1,22/(Math.hypot(b.vx,b.vy)||1));
         b.vx*=k;b.vy*=k;b.x+=b.vx;b.y+=b.vy;
+    }
+    // Slice: at full speed the ball covers 22 px in one step, enough to jump over the bar or a platform. It walks the
+    // same step in short stretches and meets the frame, and what the match adds, on the way.
+    function travel(b,f,age,meet){
+        const {x,y}=b;
+        freeStep(b,f,age);
+        if(!SLICE)return;
+        const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)/6));
+        b.x=x;b.y=y;
+        for(let k=0;k<n;k++){b.x+=b.vx/n;b.y+=b.vy/n;meet?.(b);frameBounce(b,meet&&ring)}
     }
     function segment(x,y,b,i){
         const dx=b.x-x,dy=b.y-y;
@@ -190,6 +200,7 @@ const Powers = (() => {
         const wall=state.buffs[side];
         if(wall?.type==='wall'&&state.tick>=wall.start+24&&Math.abs(d-133)<r+10&&b.y+r>PITCH_GROUND_Y-102&&sign*b.vx<0&&d>124){
             contact();
+            AudioSynth.play('barrier',Math.abs(b.vx)/14);
             if(state.flight?.type==='fire')delete state.buffs[side];
             else{
                 b.x=left?134+r+10:GAME_WIDTH-134-r-10;b.vx=-b.vx*bounce(.8);
@@ -197,7 +208,14 @@ const Powers = (() => {
                 return;
             }
         }
-        frameBounce(b,contact);
+        frameBounce(b,SLICE?ring:contact);
+    }
+    // Slice: the frame rings by how hard the ball meets it. The boards behind the goal stay silent.
+    function ring(){
+        const b=soccerState.ball,d=b.x<GAME_WIDTH/2?b.x:GAME_WIDTH-b.x;
+        contact();
+        const speed=Math.abs(d>=GOAL_WIDTH?b.vx:b.vy);
+        if(d>=b.radius&&speed>1.2)AudioSynth.play('post',speed/11);
     }
     // AI trajectory forecasts use the same goal frame without mutating credit.
     function frameBounce(b,onHit){
@@ -236,6 +254,8 @@ const Powers = (() => {
             const h=state.bars[side],y=PITCH_GROUND_Y-h,col=colors[side];
             c.save();
             if(!left){c.translate(GAME_WIDTH,0);c.scale(-1,1)}
+            if(SLICE)Show.frame(c,y,h,col,v&&{col:colors[v.type==='giant'?other(side):side],giant:v.type==='giant',soon:v.start>t});
+            else{
             c.fillStyle='#071932cd';c.fillRect(0,y,70,h);
             c.fillStyle=col+'65';
             for(let j=0;j<70;j+=10)c.fillRect(j,y,1,h);
@@ -248,6 +268,7 @@ const Powers = (() => {
             if(v&&v.start>t){
                 c.fillStyle=colors[v.type==='giant'?other(side):side];
                 c.fillRect(0,v.type==='giant'?310:410,70,5);
+            }
             }
             if(w?.type==='wall'){
                 c.globalAlpha=t<w.start ? .38 : 1;
@@ -299,6 +320,6 @@ const Powers = (() => {
         }
         c.restore()
     }
-    return {state,catalog,reset,tick,contact,shoot,collect,arena,frameBounce,bounce,freeStep,stats,draw};
+    return {state,catalog,reset,tick,contact,shoot,collect,arena,frameBounce,bounce,freeStep,travel,stats,draw};
 })();
 

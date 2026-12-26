@@ -8,6 +8,12 @@ const BOT_LEVELS = {
     pro:    { label: 'PROFISSIONAL', speed: 4.6, reaction: 3,  replan: 1, horizon: 90, error: 3,  timing: .97, header: .97, block: .95, shot: .15 }
 };
 
+// A named rival bends the chosen level with its own style. Without one the level is untouched.
+function botLevel() {
+    const base = BOT_LEVELS[soccerState.difficulty] || BOT_LEVELS.normal;
+    return soccerState.rival ? { ...base, ...soccerState.rival.style(base) } : base;
+}
+
 // Seeded generator so a match, and every test, can be replayed exactly.
 let botSeed = 1;
 function seedBot(seed) { botSeed = (seed >>> 0) || 1; }
@@ -30,7 +36,7 @@ const BotAI = (() => {
     function path(start, n) {
         const b = { ...start }, out = [], flight = Powers.state.flight;
         for (let k = 1; k <= n; k++) {
-            Powers.freeStep(b, flight, flight ? Powers.state.tick - flight.start + k : 0);
+            Powers.travel(b, flight, flight ? Powers.state.tick - flight.start + k : 0);
             if (b.y + b.radius >= PITCH_GROUND_Y) {
                 b.y = PITCH_GROUND_Y - b.radius;
                 b.vy = Math.abs(b.vy) < .35 ? 0 : -Math.abs(b.vy) * Powers.bounce(BALL_GROUND_BOUNCE);
@@ -61,14 +67,14 @@ const BotAI = (() => {
 
     // Head height after k ticks of a jump started now.
     function jumpHead(bot, k) {
-        const v = 6.8 * (Powers.state.buffs.bot?.type === 'jump' ? Math.sqrt(1.35) : 1);
-        return bot.y + 19 * bot.scale / .397 - (v * k - .22 * k * (k + 1) / 2);
+        const v = BODY.jump * (Powers.state.buffs.bot?.type === 'jump' ? Math.sqrt(1.35) : 1);
+        return bot.y + BODY.headY - (v * k - .22 * k * (k + 1) / 2);
     }
 
     // Earliest point on the route the bot can meet, standing or with a timed jump.
     function intercept(bot, route, limit, level, side) {
-        const center = bot.x + bot.width / 2, k0 = bot.scale / .397;
-        const stand = bot.y + 19 * k0, run = level.speed;
+        const center = bot.x + bot.width / 2;
+        const stand = bot.y + BODY.headY, run = level.speed;
         for (let k = 0; k < Math.min(limit, route.length); k++) {
             const q = route[k], x = q.x + side;
             if (q.y >= stand - 24) {
@@ -129,7 +135,7 @@ const BotAI = (() => {
                 plan.jumpIn = hit.jumpIn;
             } else {
                 plan.mode = 'shadow';
-                plan.target = Math.max(GAME_WIDTH * .6, Math.min(ownLine - 60, seen.x + 110)) + err;
+                plan.target = Math.max(GAME_WIDTH * (level.hold || .6), Math.min(ownLine - 60, seen.x + 110)) + err;
             }
         }
         plan.target = Math.max(40, Math.min(GAME_WIDTH - 40, plan.target));
@@ -152,7 +158,7 @@ const BotAI = (() => {
     }
 
     function think(bot) {
-        const level = BOT_LEVELS[soccerState.difficulty] || BOT_LEVELS.normal;
+        const level = botLevel();
         bot.vx = 0;
         if (!mind.enabled || isGoalScored) return;
         if (mind.cool > 0) mind.cool--;
@@ -163,13 +169,22 @@ const BotAI = (() => {
             mind.mode = mind.plan.mode;
         }
         const plan = mind.plan, gap = plan.target - (bot.x + bot.width / 2);
+        // A rival that bites rolls once per kick it sees nearby, even one that never touches the ball.
+        if (level.bite) {
+            if (seen.kicking && !mind.lured && bot.isGrounded && Math.abs(seen.px - bot.x - bot.width / 2) < 260 && botRandom() < level.bite) {
+                plan.jumpIn = 0;
+                mind.hop = 0;
+            }
+            mind.lured = seen.kicking;
+        }
         if (Math.abs(gap) > 6) {
             bot.facing = Math.sign(gap);
-            bot.vx = Math.sign(gap) * Math.min(level.speed, Math.abs(gap));
+            // pace only slows a rival down in the modes it is bad at.
+            bot.vx = Math.sign(gap) * Math.min(level.speed * (level.pace?.[plan.mode] ?? 1), Math.abs(gap));
         } else bot.facing = -1;
         if (plan.jumpIn === 0 && bot.isGrounded && mind.hop <= 0) {
             // Headers need nerve: lower levels sometimes stay on the ground.
-            if (plan.mode === 'evade' || plan.mode === 'recover' || botRandom() < level.header) jump('bot');
+            if (plan.mode === 'evade' || plan.mode === 'recover' || (level.bite && seen.kicking) || botRandom() < level.header) jump('bot');
             else mind.hop = 24;
             plan.jumpIn = -1;
         } else if (plan.jumpIn > 0) plan.jumpIn--;

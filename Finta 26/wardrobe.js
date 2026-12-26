@@ -1,3 +1,12 @@
+// Vertical slice behind ?fatia=1. Without the parameter every value below is the published game.
+const SLICE=typeof location!=='undefined'&&new URLSearchParams(location.search).get('fatia')==='1';
+// One body shared by physics, rival and drawing. Match pixels, measured from the top of the box.
+const BODY=(()=>{
+    const build=(height,rest)=>{const scale=.397*height/85;return {height,scale,k:scale/.397,...rest(scale/.397)}};
+    return SLICE
+      ? build(92,()=>({headY:10.12,headR:11.04,torsoHalf:10.12,torsoTop:22.08,side:20,jump:6.43,ball:13,tag:36,shadow:.34}))
+      : build(80,k=>({headY:19*k,headR:20*k,torsoHalf:16*k,torsoTop:36*k,side:8,jump:6.8,ball:16,tag:29,shadow:.5}));
+})();
 // IDs are stable across saved profiles. Rarity never enters the simulation.
 const grades=['Comum','Incomum','Rara','Épica','Lendária','Mítica','Imortal','DEUS'];
 const gems=['#c4d1dc','#76e5aa','#66bbff','#c09aff','#ffcb51','#ff7898','#68fff6','#ffe9a3'];

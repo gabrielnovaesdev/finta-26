@@ -67,6 +67,7 @@ const AudioSynth=(()=>{
         }
     }
     window.addEventListener('DOMContentLoaded',()=>{
+        if(SLICE)return; // audio.js takes over
         sync();
         control.addEventListener('click',()=>{
             enabled=!enabled;localStorage.setItem('finta26.sound',enabled?'on':'off');init();sync();play('save');

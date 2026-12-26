@@ -1,0 +1,120 @@
+/* Hub of the slice. Every rule needs html.fatia. --ground is the touchline, set by hub.js with the drawing. */
+.fatia #screen-menu>:not(#hub){display:none}
+.fatia #screen-menu{background:#070c16}
+.fatia #hub{position:absolute;inset:0;overflow:hidden;color:#f3f6fa;font:600 15px/1.35 var(--font-header);--ink:#070c16}
+.fatia #hub>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fatia #hub button{font-family:var(--font-header);cursor:pointer;touch-action:manipulation}
+.fatia #hub :is(button,input):focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+.fatia .hub-top{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;gap:12px;padding:16px clamp(14px,2.6vw,40px)}
+.fatia .hub-brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.fatia .hub-brand img{width:34px;height:34px;border-radius:8px}
+.fatia .hub-brand h1{margin:0;font:italic 1.7rem/1 var(--display);letter-spacing:.01em}
+.fatia .hub-profile,.fatia .hub-tool{min-height:44px;border:1px solid #ffffff2e;border-radius:10px;background:#0a121ee0;color:#f3f6fa;transition:background-color .15s,border-color .15s}
+.fatia .hub-profile{display:grid;grid-template-columns:auto auto;align-items:center;gap:1px 14px;padding:5px 14px;text-align:left}
+.fatia .hub-profile strong{font-weight:800;font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fatia .hub-profile span{color:#c3cfdb;font-size:13px;text-align:right}
+.fatia .hub-profile i{grid-column:1/-1;height:4px;border-radius:4px;background:linear-gradient(90deg,#69f5da var(--fill,0%),#ffffff29 0)}
+.fatia .hub-tool{padding:0 16px;font-size:14px;font-weight:700}
+.fatia :is(.hub-profile,.hub-tool):hover,.fatia .hub-tool[aria-expanded=true]{background:#1b2838;border-color:#ffffff66}
+.fatia .hub-sound{position:absolute;right:clamp(14px,2.6vw,40px);top:68px;width:min(300px,calc(100vw - 28px));padding:16px;border:1px solid #ffffff2e;border-radius:12px;background:#0d1522;box-shadow:0 18px 40px #0008}
+.fatia .hub-sound[hidden],.fatia .hub-note[hidden],.fatia .hub-keys[hidden]{display:none}
+.fatia .hub-note{position:absolute;left:50%;top:74px;translate:-50% 0;z-index:2;width:max-content;max-width:calc(100% - 28px);padding:8px 14px;border-radius:8px;background:#3a2a10;color:#ffe0a6;font-size:14px}
+
+/* Names cross the athletes at shin height, like the print on a fight poster. */
+.fatia .hub-side{position:absolute;top:calc(var(--ground) - 1.6vw);z-index:1;width:36vw;translate:-50% 0;text-align:center;pointer-events:none}
+.fatia .hub-side.mine{left:22.5%}
+.fatia .hub-side.foe{left:77.5%}
+.fatia .hub-side strong{display:block;font:italic min(6.4rem,11.5vh,calc(58vw/var(--n)))/.86 var(--display);text-transform:uppercase;color:#fff;-webkit-text-stroke:.09em var(--ink);paint-order:stroke fill;white-space:nowrap}
+.fatia .hub-side.foe strong{color:var(--place)}
+.fatia .hub-side .traits{display:block;margin-top:6px;font-size:15px;text-shadow:0 1px 6px var(--ink)}
+.fatia .hub-side .traits b{font-weight:700}
+.fatia .hub-side .traits i{font-style:normal;color:#69f5da}
+
+.fatia .hub-mid{position:absolute;left:50%;top:44%;z-index:2;display:grid;justify-items:center;gap:8px;width:min(32vw,400px);translate:-50% -50%;text-align:center}
+.fatia .hub-when{font-weight:700;color:var(--place)}
+.fatia .hub-ball{width:min(112px,15.5vh);height:min(112px,15.5vh);margin:4px 0}
+.fatia .hub-go{min-width:min(100%,270px);min-height:66px;margin-top:10px;padding:0 30px;border:0;border-radius:12px;background:#69f5da;color:#06231f;font:italic 2.1rem/1 var(--display)!important;letter-spacing:.02em;box-shadow:0 5px 0 #1f8f7d;transition:background-color .15s,translate .08s,box-shadow .08s}
+.fatia .hub-go:hover{background:#a5ffee}
+.fatia .hub-go:active{translate:0 4px;box-shadow:0 1px 0 #1f8f7d}
+.fatia .hub-terms{margin-top:6px;color:#dbe3ec}
+.fatia .hub-link{min-height:36px;padding:0 10px;border:0;background:none;color:#fff;font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:#ffffff73;text-underline-offset:4px}
+.fatia .hub-link:hover{text-decoration-color:#fff}
+.fatia .hub-keys{color:#c3cfdb;font-size:14px}
+@media(hover:none){.fatia .hub-keys{display:none}}
+
+/* One bar, four places, each with its state. */
+.fatia .hub-nav{position:absolute;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);padding:0 clamp(0px,1.6vw,26px);border-top:1px solid #ffffff24;background:#0a111de6}
+.fatia .hub-tile{position:relative;display:grid;align-content:center;gap:3px;min-height:92px;padding:12px 18px;border:0;border-left:1px solid #ffffff17;background:none;color:#f3f6fa;text-align:left;transition:background-color .15s}
+.fatia .hub-tile:first-child{border-left:0}
+.fatia .hub-tile strong{font:italic 1.45rem/1 var(--display);letter-spacing:.01em}
+.fatia .hub-tile small{color:#bccad7;font-size:14px;font-weight:600;line-height:1.25}
+.fatia .hub-tile:hover{background:#172434}
+.fatia .hub-tile::before{content:'';position:absolute;inset:-1px 0 auto;height:3px;background:#69f5da;scale:0 1;transition:scale .18s cubic-bezier(.2,.8,.2,1)}
+.fatia .hub-tile:hover::before,.fatia .hub-tile:focus-visible::before{scale:1}
+.fatia #hub-deus strong{color:#ffde92}
+.fatia #hub-deus::before{background:#f2c55c}
+.fatia .pips{position:absolute;right:18px;top:18px;display:flex;gap:4px}
+.fatia .pips i{width:16px;height:6px;border-radius:2px;background:#ffffff2e}
+.fatia .pips .won{background:#69f5da}
+.fatia .pips .tied{background:#ffde92}
+.fatia .pips .lost{background:#ff8291}
+.fatia .pips .now{background:none;box-shadow:inset 0 0 0 1.5px #fff}
+
+/* Volume, shared by the hub and the pause. */
+.fatia .sound-panel{display:grid;gap:12px;text-align:left;font:600 14px/1.2 var(--font-header);color:#f3f6fa}
+.fatia .sound-panel label{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:10px}
+.fatia .sound-panel label.off{opacity:.55}
+.fatia .sound-panel output{text-align:right;font-variant-numeric:tabular-nums;color:#c3cfdb}
+.fatia .sound-panel input{appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer;touch-action:none}
+.fatia .sound-panel input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#69f5da var(--fill),#ffffff2e 0)}
+.fatia .sound-panel input::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#69f5da var(--fill),#ffffff2e 0)}
+.fatia .sound-panel input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0009}
+.fatia .sound-panel input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+.fatia .sound-panel input:focus-visible{outline:2px solid #69f5da;outline-offset:2px;border-radius:6px}
+.fatia .sound-mute{justify-self:start;min-height:36px;padding:0 14px;border:1px solid #ffffff2e;border-radius:8px;background:#182330;color:#f3f6fa;font:700 13px/1 var(--font-header);cursor:pointer}
+.fatia .sound-mute:hover{background:#223142}
+
+/* Phone in landscape. */
+@media(max-height:540px) and (orientation:landscape){
+  .fatia .hub-top{padding:8px 14px;gap:8px}
+  .fatia .hub-brand img{width:26px;height:26px}
+  .fatia .hub-brand h1{font-size:1.25rem}
+  .fatia .hub-sound{top:56px}
+  .fatia .hub-note{top:56px;font-size:12px;padding:5px 10px}
+  .fatia .hub-mid{top:43%;gap:3px;width:34vw}
+  .fatia .hub-when,.fatia .hub-terms{font-size:12.5px}
+  .fatia .hub-ball{width:12vh;height:12vh;margin:0}
+  .fatia .hub-go{min-width:200px;min-height:52px;font-size:1.6rem!important;margin-top:6px}
+  .fatia .hub-side{top:calc(var(--ground) - 3vw)}
+  .fatia .hub-side .traits{margin-top:3px;font-size:12px}
+  .fatia .hub-nav{padding:0}
+  .fatia .hub-tile{min-height:58px;padding:6px 12px;gap:1px}
+  .fatia .hub-tile strong{font-size:1.1rem}
+  .fatia .hub-tile small{font-size:11.5px}
+  .fatia .pips{right:10px;top:11px;gap:2px}
+  .fatia .pips i{width:9px;height:4px}
+}
+/* Phone upright: the two athletes, then the button, then the places two by two. */
+@media(orientation:portrait){
+  .fatia .hub-top{padding:12px 14px;gap:8px}
+  .fatia .hub-side{width:48vw;top:calc(var(--ground) - 4vw)}
+  .fatia .hub-side.mine{left:27%}
+  .fatia .hub-side.foe{left:73%}
+  .fatia .hub-side strong{font-size:min(4.4rem,calc(84vw/var(--n)))}
+  .fatia .hub-side .traits{margin-top:4px;font-size:0}
+  .fatia .hub-side .traits :is(b,i){display:block;font-size:12.5px;line-height:1.3}
+  .fatia .hub-mid{top:calc(var(--ground) + 84px);width:calc(100% - 32px);translate:-50% 0;gap:4px}
+  .fatia .hub-ball{display:none}
+  .fatia .hub-go{width:100%;max-width:420px}
+  .fatia .hub-nav{grid-template-columns:1fr 1fr;padding:0}
+  .fatia .hub-tile{min-height:78px;padding:10px 14px;border-top:1px solid #ffffff17}
+  .fatia .hub-tile:nth-child(odd){border-left:0}
+  .fatia .pips{top:14px;right:12px;gap:3px}
+  .fatia .pips i{width:10px;height:5px}
+}
+@media(prefers-reduced-motion:reduce){.fatia .hub-tile::before{transition:none}}
+
+.fatia .hub-links{display:flex;justify-content:center;gap:14px;white-space:nowrap}
+@media(max-height:540px),(orientation:portrait){.fatia .hub-links{gap:2px}.fatia .hub-links .hub-link{min-height:44px}}
+@media(max-height:540px) and (orientation:landscape){.fatia .hub-links .hub-link{padding:0 7px;font-size:12.5px}}

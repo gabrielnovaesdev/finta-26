@@ -1,5 +1,25 @@
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
+// Slice ball: the panels turn and the light stays still. Gold seams mark a DEUS shot.
+function drawLitBall(c,r,spin,deus){
+    c.save();c.scale(r/100,r/100);
+    c.beginPath();c.arc(0,0,99,0,Math.PI*2);c.fillStyle='#f4f8ff';c.fill();
+    c.save();c.clip();c.rotate(spin);
+    c.fillStyle='#0a1637';c.strokeStyle=deus?'#f2c55c':'#0a1637';c.lineWidth=deus?8:4;
+    for(let j=0;j<5;j++){
+        c.rotate(Math.PI*2/5);
+        c.stroke(new Path2D('M0 -32L0 -76M-58 -74L-25 -89L25 -89L58 -74'));
+        c.fill(new Path2D('M0 -70L-32 -88L-24 -104L24 -104L32 -88Z'));
+        c.fill(new Path2D('M0 0L0 -36L35 -11Z'));c.fill(new Path2D('M0 0L0 -36L-35 -11Z'));
+    }
+    c.restore();
+    const g=c.createRadialGradient(0,-46,8,0,-14,116);
+    g.addColorStop(0,'#ffffff8c');g.addColorStop(.4,'#ffffff00');g.addColorStop(.68,'#14265a14');g.addColorStop(1,'#14265aa6');
+    c.beginPath();c.arc(0,0,99,0,Math.PI*2);c.fillStyle=g;c.fill();
+    c.strokeStyle='#071129';c.lineWidth=12;c.stroke();
+    c.restore()
+}
+
 function drawMatchBall(c,r){
     c.save();
     c.scale(r/100,r/100);
@@ -30,7 +50,7 @@ function drawMatchBall(c,r){
           : 'Experimente no vestiário com Provar DEUS. Vença o Profissional para liberar as seis peças.';
         sheet.showModal();
     });
-    const city=Stadium.backdrop('neon');
+    const city=SLICE?null:Stadium.backdrop('neon');
     let id,look=star;
     function draw(now){
         if(!menu.classList.contains('active')||!canvas.clientHeight)return;
@@ -77,11 +97,12 @@ function drawMatchBall(c,r){
         c.save();c.translate(30,292);c.scale(-2.49,2.49);c.translate(-128,-255);
         Kit.paint(c,look,'quarter',{frame,tilt:-.04+Math.sin(t*Math.PI)*.04,bob:Math.sin(t*Math.PI)*3,blink:phase>1.45&&phase<1.55});c.restore();
         c.save();c.translate(-267+32*Math.sin(Math.PI*u),28-338*4*u*(1-u));
-        c.rotate(t*2.3);drawMatchBall(c,54);c.restore();
+        if(SLICE)drawLitBall(c,54,t*2.3,true);else{c.rotate(t*2.3);drawMatchBall(c,54)}c.restore();
         c.restore();
         if(!reducedMotion.matches)id=requestAnimationFrame(draw)
     }
     function refresh(){
+        if(SLICE)return; // hub.js draws the menu
         try{look=JSON.parse(localStorage.getItem('finta26.character'))||star}catch{look=star}
         cancelAnimationFrame(id);id=requestAnimationFrame(draw)
     }
