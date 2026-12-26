@@ -61,6 +61,13 @@ export class Arena {
 
   // ---- pieces the places are made of
   add(...o: Object3D[]) { this.set.add(...o); }
+  // The set was built to be seen from the front. When the camera walks around a player the set walks along, as painted scenery does in a studio; the pitch and the goals stay where they are.
+  private field: Mesh | null = null; private turned = 0;
+  turn(yaw: number, x: number) {
+    if (!yaw && !this.turned) return; this.turned = yaw; const s = this.set, f = this.field, a = yaw * .8, k = yaw ? Math.min(1, Math.abs(yaw) / .2) * .7 * x : 0;
+    s.rotation.y = a; s.position.set(yaw ? x - k * Math.cos(a) : 0, 0, yaw ? k * Math.sin(a) : 0); if (!f) return;
+    f.position.set(0, 0, .6).sub(s.position).applyAxisAngle(Object3D.DEFAULT_UP, -a); f.rotation.set(-Math.PI / 2, 0, 0); f.quaternion.premultiply(s.quaternion.clone().invert());
+  }
   // The set, shot from the camera of the match. Each picture stands at its own depth, so the place opens and closes as the camera walks.
   // The near one was shot twice: people waiting and people celebrating. Where the two differ there is somebody, and there the picture breathes, jumps and changes pose, each at their own time.
   readonly gain = uniform(1);
@@ -128,7 +135,7 @@ export class Arena {
     const paint: any = max(marks.mul(o.mark ?? .5), line(abs(z), .020, aa).mul(.85)).mul(worn.mul(.6).add(.4)); g = mix(g, color(o.line ?? '#e8f0ea').mul(.62), paint); rough = mix(rough, float(.62), paint);
     // The lamps meet on the pitch: brighter where the match happens, falling into the dark of the place.
     const pool2: any = smoothstep(6.6, 1.2, length(vec2(x.mul(.80), z.mul(1.1)))); g = g.mul(pool2.mul(.75).add(.42)).mul(float(1).sub((near as any).mul(calm).mul(.42))); g = mix(g, color(o.far ?? '#05080c'), smoothstep(-4.6, -6.4, z).mul(.5)); glow = glow.add(color('#ffcf70').mul(this.eclipse).mul(smoothstep(3.2, .2, length(vec2(x.sub(this.eclipseAt.x), z)))).mul(.14)).add(this.partyColor.mul(this.party).mul(pool2).mul(.03));
-    const m = new MeshStandardNodeMaterial(); m.colorNode = vec4(g, 1); m.roughnessNode = rough; m.metalnessNode = metal; m.normalNode = normalMap(vec3(bump.mul(.5).add(.5), 1)); m.emissiveNode = glow.mul(light.dim); m.userData.maps = []; const geo = new PlaneGeometry(38, 14.4), k = geo.attributes.uv; for (let i = 0; i < k.count; i++) k.setXY(i, k.getX(i) * 38 / o.size, k.getY(i) * 14.4 / o.size); const field = new Mesh(geo, m); field.rotation.x = -Math.PI / 2; field.position.z = .6; field.receiveShadow = true; this.add(field);
+    const m = new MeshStandardNodeMaterial(); m.colorNode = vec4(g, 1); m.roughnessNode = rough; m.metalnessNode = metal; m.normalNode = normalMap(vec3(bump.mul(.5).add(.5), 1)); m.emissiveNode = glow.mul(light.dim); m.userData.maps = []; const geo = new PlaneGeometry(64, 40), k = geo.attributes.uv, q = geo.attributes.position; for (let i = 0; i < k.count; i++) k.setXY(i, (q.getX(i) + 19) / o.size, (q.getY(i) + 7.2) / o.size); const field = new Mesh(geo, m); field.rotation.x = -Math.PI / 2; field.position.z = .6; field.receiveShadow = true; this.add(field); this.field = field;
   }
 
   private goal(s: number) {

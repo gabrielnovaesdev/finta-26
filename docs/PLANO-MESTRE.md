@@ -896,6 +896,10 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 ---
 
+### Etapa 17. Câmera de cinema
+
+**Feito na branch `evolucao`:** close girando no chute de poder, câmera lenta no gol vista de trás da rede, corte para quem marcou, e replay em dois ou três ângulos, que também vale para o clipe salvo. Funciona no celular em pé e deitado. No online o ritmo não muda.
+
 ## 10. Metas de desempenho e qualidade
 
 | Item | Meta |

@@ -7,9 +7,9 @@ import { wx, wy } from './mundo';
 import type { Scene3 } from './stage';
 
 const paths: Record<string, Path2D> = {}; const icon = (t: string) => paths[t] ??= new Path2D(POWERS[t].icon);
-export function overlay(c: CanvasRenderingContext2D, v: { left: number; right: number; top: number; bottom: number }, k: Scene3, o: { bx: number; by: number; now: number; lift(s: Side): number }) {
+export function overlay(c: CanvasRenderingContext2D, v: { left: number; right: number; top: number; bottom: number }, k: Scene3, o: { off: boolean; bx: number; by: number; now: number; lift(s: Side): number }) {
   const cv = c.canvas, z = cv.width / ((v.right - v.left) * 100), P = k.m.powers, t = P.tick, pulse = k.still ? 0 : Math.sin(t * .13);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); if (o.off) return; // seen from another side, nothing flat has a place
   // x: match px 0 sits at wx(0); y: the ground sits at world 0.
   c.setTransform(z, 0, 0, z, (wx(0) - v.left) * 100 * z, (v.top - wy(0)) * 100 * z); c.lineCap = c.lineJoin = 'round';
   const i = P.item;

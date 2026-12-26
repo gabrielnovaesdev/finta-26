@@ -4,6 +4,15 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 17, câmera de cinema (26/12/2026).** Pedido: closes, câmera lenta e replay no gol e nos poderes, sem baixar nada.
+
+- **O tempo só dobra quando ninguém está no controle:** toque de poder já congelado, bola já dentro e replay. Os passos da física são os mesmos, só chegam mais devagar, então dificuldade, recordes e partidas repetidas não mudam. Exceção curta: 0,24 s ao ganhar um poder que não é chute.
+- **No online o ritmo é o de sempre** (os dois lados precisam andar juntos); fica só o close de quem marcou. Treino, desafios, laboratório e primeira partida também seguem sem câmera lenta. "Câmera de cinema" desligada ou "Menos movimento" ligado: volta a vista de lado e o replay simples.
+- **A lente gira o conjunto em torno do lance** (`Rig` em `mundo.ts`); sem giro é exatamente a vista de lado. O cenário e as luzes andam junto (`Arena.turn`, `Lamps.yaw`), porque o fundo foi feito para ser visto de frente e o chão estourava contra a luz.
+- **Planos** (`camera.ts`): poder, de frente e de baixo, girando no toque congelado; gol, de trás da rede e depois quem marcou; replay (`plan` em `reprise.ts`): toque, voo quando é longo, gol por trás da rede, e no clipe também a festa. Perto da trave a câmera passa para o lado do campo.
+- **O pé que cobre a bola** é calculado para a vista de lado e limitado ao alcance da perna; sem isso o corpo fugia do lugar na câmera lenta.
+- **Prova:** `tests/camera.test.ts` (104 poderes, 51 gols, 39 replays). Para filmar por script em navegador invisível, usar a captura de tela do navegador: copiar a tela do jogo para outra tela trava a placa.
+
 **Etapa 16, movimento capturado (26/12/2026).** Aprovado: 35 arquivos da universidade Carnegie Mellon (CMU) e o pacote de futebol de Anderson Rohr. Os arquivos originais ficam em `material-baixado/movimento/`, nunca no git; o pacote de futebol não pode ser redistribuído.
 
 - **O movimento gravado vira os mesmos números do esqueleto do jogo** (inclinação, quadril, tronco, braços, pés), com cinco novos: quadril inclinado, tronco de lado, quadril deslocado e joelhos abertos. Assim continuam valendo a trava do pé no chão, o encontro do pé com a bola e as medições automáticas.

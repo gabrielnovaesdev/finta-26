@@ -13,7 +13,7 @@ void dot;
 
 export class Lamps {
   lift = 1; // the match asks for a little more light on who plays
-  readonly group = new Group(); readonly key = new DirectionalLight('#ffffff', 3); private rim = new DirectionalLight('#ffffff', 3); private rim2 = new DirectionalLight('#ffffff', 3); private made: RenderTarget | null = null; private lit = ''; private gen: PMREMGenerator | null = null; private look = NIGHT; private at = new Vector3();
+  readonly group = new Group(); readonly key = new DirectionalLight('#ffffff', 3); private rim = new DirectionalLight('#ffffff', 3); private rim2 = new DirectionalLight('#ffffff', 3); private made: RenderTarget | null = null; private lit = ''; private gen: PMREMGenerator | null = null; private look = NIGHT; private at = new Vector3(); private up = new Vector3(0, 1, 0);
   constructor(shadow: number) {
     this.group.add(this.key, this.key.target, this.rim, this.rim.target, this.rim2, this.rim2.target); const s = this.key.shadow; s.radius = 2.6; s.bias = -.0009; s.normalBias = .012; Object.assign(s.camera, { near: 2, far: 26 }); this.quality(shadow); this.span(6.6);
   }
@@ -21,13 +21,16 @@ export class Lamps {
   // The shadow covers what the camera sees and nothing else, so it stays sharp.
   private wide = 0; span(w: number, x = 0, y = 1.6) { if (Math.abs(w - this.wide) > .02) { this.wide = w; Object.assign(this.key.shadow.camera, { left: -w, right: w, top: Math.min(w, 4.6), bottom: -Math.min(w, 3.6) }); this.key.shadow.camera.updateProjectionMatrix(); } this.at.set(x, y, 0); }
   mood(renderer: WebGPURenderer, scenes: Scene[], m: Mood3) {
-const id = [m.sky, m.glow, m.floor, m.key, m.rim, m.rim2].join(); if (this.look !== m || !this.made) { this.look = m; (light.key.value as Vector3).set(...m.dir).normalize(); (light.keyColor.value as Color).set(m.key); light.power.value = m.power; (light.rimColor.value as Color).set(m.rim); (light.rimColor2.value as Color).set(m.rim2); (light.bounce.value as Color).set(m.floor); }
+const id = [m.sky, m.glow, m.floor, m.key, m.rim, m.rim2].join(); if (this.look !== m || !this.made) { this.look = m; this.from[0].set(...m.dir).normalize(); (light.keyColor.value as Color).set(m.key); light.power.value = m.power; (light.rimColor.value as Color).set(m.rim); (light.rimColor2.value as Color).set(m.rim2); (light.bounce.value as Color).set(m.floor); }
     // One reflection map for the whole game, painted again when the place changes: the materials never notice.
     if (this.lit === id) return; this.lit = id; this.bake(renderer, m); for (const s of scenes) { s.environment = this.made!.texture; s.environmentIntensity = m.fill; }
   }
   // The menus: the light of the tunnel takes the colour of the screen.
   wash(c: Color) { (light.rimColor.value as Color).set(this.look.rim).lerp(c, .55); (light.rimColor2.value as Color).set(this.look.rim2).lerp(c, .35); }
+  // Every shot is lit again for its own side: the lamps walk with the camera, so faces and edges keep the light they were made for.
+  yaw = 0; private from = [light.key, light.rim, light.rimLeft].map(u => (u.value as Vector3).clone());
   update(scenes: Scene[]) {
+    [light.key, light.rim, light.rimLeft].forEach((u, i) => (u.value as Vector3).copy(this.from[i]).applyAxisAngle(this.up, this.yaw)); for (const s of scenes) s.environmentRotation.y = this.yaw;
     const d = light.dim.value as number, put = (l: DirectionalLight, v: Vector3, c: Color, p: number) => { l.position.copy(v).multiplyScalar(13).add(this.at); l.target.position.copy(this.at); l.target.updateMatrixWorld(); l.color.copy(c); l.intensity = p; };
     put(this.key, light.key.value as Vector3, light.keyColor.value as Color, (light.power.value as number) * d * this.lift); put(this.rim, light.rim.value as Vector3, light.rimColor.value as Color, this.look.back * 1.3 * this.lift); put(this.rim2, light.rimLeft.value as Vector3, light.rimColor2.value as Color, this.look.back * 1.05 * this.lift); for (const s of scenes) s.environmentIntensity = this.look.fill * (.35 + .65 * d);
   }
