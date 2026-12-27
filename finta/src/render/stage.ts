@@ -114,9 +114,9 @@ export class Stage {
   private night = new Color('#070c1c');
   private setting(place: boolean, cut = false) { this.arena.group.visible = place && !cut; this.room.group.visible = !place && !cut; this.bare.value = cut ? 1 : 0; this.scene.background = cut ? null : this.night; this.lamps.mood(this.renderer, [this.scene, this.wings], cut ? NIGHT : place ? this.arena.mood : ROOM_MOOD); }
   // A jump in time: the camera and the trail start again.
-  cut() { this.cine.cut(); this.trail.clear(); this.fx.sparks.clear(); this.trailOf = ''; this.scored = 0; }
+  cut() { this.cine.cut(); this.trail.clear(); this.fx.clear(); this.trailOf = ''; this.scored = 0; }
   private eye = new Vector3(); private clock = 0; // the time of the match: it slows down with it
-  reset() { this.trailOf = ''; this.clock = performance.now(); this.cine.cut(); this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.sparks.clear(); this.last = performance.now(); this.firstCount = true; }
+  reset() { this.trailOf = ''; this.clock = performance.now(); this.cine.cut(); this.view = { zoom: 1, left: 0 }; this.scored = 0; this.trail.clear(); this.fx.clear(); this.last = performance.now(); this.firstCount = true; }
 
   // Events of one physics step become dust, light and shake.
   hear(list: Event[], m: Match) {
@@ -140,7 +140,7 @@ export class Stage {
     }
   }
   match(real: number, k: Scene3) {
-    this.setting(true); motion.value = k.still ? 0 : 1; calm.value = 1; this.lamps.lift = 1.28; const { m, before, still } = k, life = Math.min(.05, (real - this.last) / 1000), dt = life * (k.rate ?? 1), now = this.clock += dt * 1000; this.last = real; const aspect = this.size(), t = k.blend, b = m.ball;
+    this.setting(true); motion.value = k.still ? 0 : 1; calm.value = 1; this.lamps.lift = 1.28; const { m, before, still } = k, life = clamp((real - this.last) / 1000, 0, .05), dt = life * (k.rate ?? 1), now = this.clock += dt * 1000; this.last = real; const aspect = this.size(), t = k.blend, b = m.ball;
     this.squash *= Math.exp(-dt * 16); const kicker = m.powers.last?.side ?? 'player'; if (kicker !== this.trailOf) { this.trailOf = kicker; this.trail.dress(trailOf(Number(this.cast[kicker].look.trail ?? 0))); }
     if (!still && k.zoomOn) this.view = follow(this.view, m, life); else this.view = { zoom: 1, left: 0 };
     const wait = m.phase === 'goal' ? (72 - m.wait) / 60 : m.phase === 'count' ? (m.rules.count - m.wait) / 60 : 0, base = flat(this.view.zoom, this.view.left), rig = this.cine.take(base, m, { dt: life, since: wait, first: this.firstCount, on: !still && k.zoomOn, film: !!k.film, slow: !!k.slow, cut: k.cut, index: k.index }), sh = still || !k.shakeOn ? 0 : this.shake * Math.min(1, rig.high / 5);
@@ -164,11 +164,11 @@ export class Stage {
       this.god[s].update(dt, a.look.hat === DEUS.hat && !still, st.frame, x, y, high, c.facing, now);
       if (c.celebrate > 0 && full(a.look)) { eclipse = Math.min(1, since / .25, c.celebrate / 20); this.dark.mesh.position.set(x, y + high * 1.25, -3.2); (this.arena.eclipseAt.value as any).set(x, y, 0); }
     }
-    if (this.fx.update(m, { bx: wx(bx), by: wy(by), r, dt, still, feet: {} as any })) this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = false;
+    this.fx.low = this.quality === 'low'; if (this.fx.update(m, { bx: wx(bx), by: wy(by), r, dt, still, feet: { player: this.cast.player.instep, bot: this.cast.bot.instep }, lens: this.lens, ground: this.arena.dust })) this.ball.mesh.visible = this.ball.line.visible = this.trail.mesh.visible = false;
     const under = m.platforms.find(p => bx > p.x && bx < p.x + p.width && by < p.y), floor = under ? wy(under.y) : 0; this.shade3.ball.set(wx(bx), floor, wy(by) - floor, .55);
     this.shade(eclipse);
     const party = this.scored ? (now - this.scored) / 1000 : 99; this.arena.party.value = party < 4 ? smooth(0, .25, party) * smooth(4, 2.6, party) : 0; this.paper.update(still ? -1 : party, wx(this.view.left), wx(this.view.left + WIDTH / this.view.zoom));
-    for (const s of SIDES) { const bar = m.powers.bars[s]; this.arena.goals[s].set(bar, teamColours(this.cast[s].look)[0], Math.abs(bar - m.bar) > 1 ? '#ffd257' : null); this.arena.goals[s].step(dt); }
+    for (const s of SIDES) { const bar = m.powers.bars[s]; this.arena.goals[s].set(bar, teamColours(this.cast[s].look)[0], Math.abs(bar - m.bar) > 1 ? bar < m.bar ? '#7fb4ff' : '#ffd257' : null); this.arena.goals[s].step(dt); }
     const chance = m.phase === 'play' ? clamp((Math.abs(b.x - 560) - 250) / 200) * clamp((speed - 3) / 6) : 0; this.hype += (chance - this.hype) * (1 - Math.exp(-dt * (chance > this.hype ? 9 : 1.6))); this.arena.hype.value = this.hype;
     this.arena.platforms(m.platforms); this.arena.live(m.wave.phase, m.wave.t, m.wave.dir || 1, dt, now); this.dust.update(dt); this.lamps.update([this.scene, this.wings]); this.film.render();
     overlay(this.pen, this.lens.view2, k, { off: Math.abs(rig.yaw) > .035,  bx, by, now, lift: (s: Side) => this.cast[s].look.hat ? .34 : .13 });
@@ -187,7 +187,7 @@ export class Stage {
   }
   // Menus: the same athletes in the same arena, seen by a still camera.
   menu(now: number, shot: Shot, still = false) {
-    const dt = Math.min(.05, (now - this.last) / 1000); this.last = now; const aspect = this.size(), H = BODIES.B.height;
+    const dt = clamp((now - this.last) / 1000, 0, .05); this.last = now; const aspect = this.size(), H = BODIES.B.height;
     // An upright phone: one athlete stands in the upper half, free of the buttons; two come closer together and the picture opens a little.
     if (aspect < .9 && shot.acts.length === 1 && !shot.cut && !still) { const H2 = shot.height * 1.9; shot = { ...shot, height: H2, shift: 0, cy: shot.cy - H2 * .165 }; }
     if (aspect < .8 && shot.acts.length > 1) shot = { ...shot, height: shot.height * 1.5, acts: shot.acts.map(a => ({ ...a, x: a.x * .55 })) };

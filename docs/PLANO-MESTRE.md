@@ -900,6 +900,10 @@ Os tempos foram medidos com quadros forçados em sequência, porque a janela de 
 
 **Feito na branch `evolucao`:** close girando no chute de poder, câmera lenta no gol vista de trás da rede, corte para quem marcou, e replay em dois ou três ângulos, que também vale para o clipe salvo. Funciona no celular em pé e deitado. No online o ritmo não muda.
 
+### Etapa 18. Poderes com efeito de cinema
+
+**Feito na branch `evolucao`:** os 20 poderes ganharam efeitos novos, cada um com forma própria, com fogo e fumaça simulados no Blender, raios, pedras, gelo e luz que atinge o campo e os atletas. As regras dos poderes são as mesmas. Funciona também na reserva WebGL, na qualidade baixa e com "Menos movimento".
+
 ## 10. Metas de desempenho e qualidade
 
 | Item | Meta |

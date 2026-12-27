@@ -4,6 +4,17 @@ A mais recente fica em cima. Cada decisão diz o que foi escolhido e por quê.
 
 ## 26/12/2026
 
+**Etapa 18, poderes com efeito de cinema (26/12/2026).** Pedido: refazer o visual dos 20 poderes para brilhar no close, sem mudar o que cada um faz.
+
+- **Fogo e fumaça vêm de simulação feita aqui no Blender** (`assets-src/real/efeitos`: `fluido.py` simula, `folhas.py` monta), nada baixado. São 64 momentos em quatro folhas cinza, 135 KB no total. A cor é do poder, então a mesma chama serve ao fogo e ao turbo.
+- **Base em `energia.ts`**, um desenho por tipo: partículas viradas para a lente, faixas em 3D que também se viram, marcas no chão, pedaços sólidos (pedra, folha, elo, cristal) que quicam e recebem a luz da arena, e a casca em volta da bola. Uma única lâmpada colore grama, muro e pernas.
+- **Cada poder tem uma forma só dele:** fogo com explosão, corrente com âncora, broca de aço, corpo de serpente com escamas, lâminas do bumerangue, nuvem e raio do trovão, dois túneis no redemoinho, blocos que sobem na barreira, gelo com cristais, placas na fortaleza. Nada de anéis iguais com outra cor.
+- **Cinco momentos no chute:** carga no pé, golpe, voo, fim e o que fica no chão. No toque congelado o efeito segue vivo, porque é a hora em que a câmera chega perto.
+- **O que não pode acontecer:** esconder a bola ou anunciar onde a do redemoinho vai sair. A miragem segue com a pista de antes: só a bola real leva o rastro do atleta, e ela é sempre a do meio. A lâmpada fica sempre na cena, apagada quando não há poder: tirá-la obrigaria a placa a reaprender todos os materiais.
+- **"Menos movimento"** mantém forma e aviso de cada poder, sem partículas nem clarões. Qualidade baixa usa metade das partículas.
+- **Tempo negativo:** se o relógio recuava no recomeço, as molas do corpo desmontavam o atleta. O passo agora nunca é menor que zero.
+- **Medido:** cerca de 6 ms por quadro em 1080p na GTX 1650, com cada um dos 20 poderes ativo; 7,19 MB no primeiro carregamento.
+
 **Etapa 17, câmera de cinema (26/12/2026).** Pedido: closes, câmera lenta e replay no gol e nos poderes, sem baixar nada.
 
 - **O tempo só dobra quando ninguém está no controle:** toque de poder já congelado, bola já dentro e replay. Os passos da física são os mesmos, só chegam mais devagar, então dificuldade, recordes e partidas repetidas não mudam. Exceção curta: 0,24 s ao ganhar um poder que não é chute.
